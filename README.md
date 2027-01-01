@@ -20,6 +20,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
   - [Mathematical model by layer](#mathematical-model-by-layer)
   - [Signalling and interface impact](#signalling-and-interface-impact)
   - [Scheduler deadlines and multi-user operation](#scheduler-deadlines-and-multi-user-operation)
+    - [RRM algorithms in the UPC scheduler](#rrm-algorithms-in-the-upc-scheduler)
   - [Security architecture](#security-architecture)
   - [Comparison policies](#comparison-policies)
 - [Getting started with open-source models](#getting-started-with-open-source-models)
@@ -514,7 +515,7 @@ $`\mathcal{U}_b`$ is the set of users that can be co-scheduled on beam $`b`$, $`
 
 - **Resource split:** data, CSI-RS, and sensing compete for the same slots.
 - **Link adaptation:** an overestimated rate raises the block error rate and HARQ retransmissions, so the MCS is selected with a margin based on forecast uncertainty.
-- **Scope:** M1 to M3 use one user, where this reduces to highest predicted rate. A multi-user extension follows in M4.
+- **Scope:** M1 to M3 use one user, where this reduces to highest predicted rate. A multi-user extension follows in M4. The full list of algorithms is in [RRM algorithms](#rrm-algorithms-in-the-upc-scheduler).
 
 #### NR constraints on the predictor
 
@@ -1220,6 +1221,76 @@ $`t_{\text{exp},u}`$ is the time at which the current beam expires (T4). Users w
 
 A deadline miss cannot be ruled out completely. The design limits how often it happens and what it costs, since a single late run only leads to an older forecast.
 
+#### RRM algorithms in the UPC scheduler
+
+In this document, the **UPC scheduler** is the part of the MAC scheduler that runs the radio resource management (RRM) algorithms. It first **estimates** what each user can achieve in a future slot, and then **allocates** beam, resource blocks, MCS, and power. AI supplies only the forecast. The allocation follows fixed rules, so each decision can be traced.
+
+![UPC scheduler: inputs, five estimation algorithms, six allocation algorithms, outputs, and an example resource grid for one DDDSU period](docs/images/rrm-scheduler.svg)
+
+**Estimation**
+
+| ID | Algorithm | Input | Output | Effect of beam prediction |
+| --- | --- | --- | --- | --- |
+| **E1** | Beam SINR at the target slot | `BeamForecast`: RSRP, interference, deviation | SINR per user and beam ID | Replaces the last report, which may be 20 ms old |
+| **E2** | Link adaptation offset | ACK and NACK | Offset $`\delta_{u,b}`$ | Kept per beam ID, as the error on beam 17 says little about beam 18 |
+| **E3** | Achievable rate | E1, E2 | $`\hat R_{u,b}`$ per resource block | Includes forecast uncertainty |
+| **E4** | Traffic demand | Downlink buffer, uplink buffer status report | Bytes waiting per user | None |
+| **E5** | Uplink budget | SRS, power headroom report, path loss of the predicted beam | Largest number of resource blocks | Path loss is taken from the future beam |
+
+**Allocation**
+
+| ID | Algorithm | Rule | Output |
+| --- | --- | --- | --- |
+| **A1** | Reserve resources | SSB, control, beam indications, sensing, and probing come first | Symbols left for data |
+| **A2** | Secrecy filter | Remove beam IDs with a secrecy outage above 5%, per user | Allowed user and beam pairs |
+| **A3** | Beam and user group | Highest proportional-fair sum per slot | One beam ID and its users |
+| **A4** | Resource blocks | Retransmissions first, then by proportional-fair metric, up to the demand from E4 | Resource blocks per user |
+| **A5** | MCS | Highest MCS supported by the SINR from E1 and E2 | MCS and transport block size |
+| **A6** | Uplink power | Resource blocks limited by E5, then a power command | Uplink grant and power command |
+
+**Estimated SINR.** The [MCS rule](#phy-from-rsrp-to-mcs) is extended with the offset learned from ACK and NACK:
+
+```math
+\gamma_{\text{MCS}} = \hat\gamma_{u,b}(t+\Delta) - z_\epsilon\,\sigma_\gamma + \delta_{u,b},
+\qquad
+\delta_{u,b} \leftarrow \delta_{u,b} + \begin{cases} s\,\dfrac{\epsilon}{1-\epsilon} & \text{ACK} \\ -s & \text{NACK} \end{cases}
+```
+
+With a 10% error target and a step $`s`$ of 1 dB, an ACK adds 0.11 dB and a NACK removes 1 dB. At 100 m NLOS, a forecast of 8.2 dB with 1 dB deviation and an offset of −0.5 dB gives 6.4 dB for MCS selection. After a beam switch, the offset stored for the new beam ID is used, or zero if there is none.
+
+**Uplink resource blocks.** A device has fixed maximum power, so more resource blocks mean less power in each. From the SINR $`\gamma_{264}`$ over all 264 blocks, the limit for a target SINR is:
+
+```math
+M_{\max} = \left\lfloor 264 \cdot 10^{\left(\gamma_{264} - \gamma_{\text{target}}\right)/10} \right\rfloor
+```
+
+For a 10 dB target, a device at 100 m NLOS (4.2 dB) can use 69 blocks. At 200 m NLOS (−6.4 dB) it can use only 6. A misaligned beam that loses 3 dB halves both values.
+
+**Example of beam and user choice.** User A is the vehicle of the [worked example](#how-the-beam-id-is-chosen). The other values are illustrative:
+
+| Beam ID | User: predicted rate / average rate | Proportional-fair sum | Outcome |
+| ---: | --- | ---: | --- |
+| 18 | A: 620 / 400, D: 540 / 600 | 2.45 | **Selected** |
+| 19 | A: 680 / 400, D: 600 / 600 | 2.70 | Removed by A2: outage is 9% |
+| 20 | C: 500 / 220 | 2.27 | Next slot, as its sum grows while it waits |
+
+The secrecy limit lowers the sum from 2.70 to 2.45, or by 9%. This is the scheduler's view of the security cost measured in M4.
+
+**Time scales.** Estimation and allocation must fit the slot budget below:
+
+| Part of the slot budget | Plan | Algorithms |
+| --- | ---: | --- |
+| Downlink, 45 µs | 10 + 15 + 15 + 5 µs | Estimate (E1 to E3); filter and group (A2, A3); resource blocks (A4); MCS (A5) |
+| Uplink, 30 µs | 6 + 8 + 12 + 4 µs | Estimate (E5); filter and group (A2, A3); resource blocks and power (A4, A6); MCS (A5) |
+
+Reading E4 and the ACK results for E2 is part of the 10 µs input step. Slow parameters, such as fairness weights, the sensing share, the secrecy limit, and the number of admitted users, are set by the near-RT RIC or by configuration, and not in the slot.
+
+| Release | RRM content |
+| --- | --- |
+| **v1.0**, one user | E1 to E3, A1, A2, and A5 |
+| **v2.0**, several users | E4, E5, A3, A4, and A6 |
+| **v3.0** | Measured time per algorithm, and load test |
+
 #### Timing profile of the MAC scheduler
 
 The first profile shows one slot, and then 16 slots with a beam switch and an uplink grant:
@@ -1453,7 +1524,7 @@ The first release is a **thin but complete version** of the whole idea: from mea
 
 ### Milestones and objectives
 
-![Release plan on a cumulative story point axis: first release 112 points, later releases 118 points](docs/images/release-roadmap.svg)
+![Release plan on a cumulative story point axis: first release 112 points, later releases 123 points](docs/images/release-roadmap.svg)
 
 | Milestone | Objective | What is delivered | Complete when | Decision that follows |
 | --- | --- | --- | --- | --- |
@@ -1480,7 +1551,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M0.4** | Link, SINR, secrecy, and energy functions | 5 | M0.3 | README values are reproduced |
 | **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | M0.3 | Path loss follows TR 38.901 |
 | **M0.6** | Slot timing with DDDSU and uplink limits | 5 | M0.2 | Slot assignments match the [uplink table](#uplink-timing-and-3gpp-limits) |
-| **M0.7** | Regret, outage, and throughput metrics with intervals | 5 | M0.4, M0.5 | Single-path test matches the analytical result |
+| **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | M0.4, M0.5 | Single-path test matches the analytical result |
 | | **v0.1 subtotal** | **34** | | |
 | **M1.1** | P0 with exhaustive and hierarchical search | 5 | M0.6, M0.7 | Measurement counts are 64 and 16 |
 | **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | M0.5 | No trajectory is shared between splits |
@@ -1502,7 +1573,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **R1.3** | Clean rebuild, licence check, tag | 3 | R1.1, R1.2 | A second person reproduces the results |
 | | **v1.0 subtotal** | **47** | | |
 
-**Later releases: 118 SP**
+**Later releases: 123 SP**
 
 | ID | Work item | SP | Release |
 | --- | --- | ---: | --- |
@@ -1517,7 +1588,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M4.5** | Joint and secure-null weights | 8 | v2.0 |
 | **M4.6** | Separate target and beam pair (UC5) | 8 | v2.0 |
 | **M4.7** | Spoofing, jamming, and false SRS (CC6) | 8 | v2.0 |
-| **M4.8** | Multi-user scheduler with secrecy limits (UC6) | 8 | v2.0 |
+| **M4.8** | Multi-user UPC scheduler with [RRM algorithms](#rrm-algorithms-in-the-upc-scheduler) and secrecy limits (UC6) | 13 | v2.0 |
 | **M4.9** | Neighbouring-cell beams and device rotation (UC7, CC16) | 5 | v2.0 |
 | **M4.10** | Sensing privacy (UC8) and full H4 experiment | 5 | v2.0 |
 | **M5.1** | Model export and beam ID comparison | 5 | v3.0 |
