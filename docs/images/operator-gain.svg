@@ -1,28 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 450" width="880" height="450" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="14" fill="#666666">
-<title id="t">Net throughput gain of sensing-aided selection (P2 over P0)</title><desc id="d">Dedicated sensing uses 5% of radio time. P0 is hierarchical search; prediction is assumed ideal.</desc><rect width="880" height="450" fill="#ffffff"/>
-<text x="20" y="30" font-size="18" font-weight="700" fill="#191919">Net throughput gain of sensing-aided selection (P2 over P0)</text><text x="20" y="53">Dedicated sensing uses 5% of radio time. P0 is hierarchical search; prediction is assumed ideal.</text>
-<text x="20" y="80">Net throughput change (%)</text>
-<line x1="78" x2="690" y1="372.0" y2="372.0" stroke="#e5e5e5"/><text x="70" y="377.0" text-anchor="end">−20</text>
-<line x1="78" x2="690" y1="316.0" y2="316.0" stroke="#e5e5e5"/><text x="70" y="321.0" text-anchor="end">0</text>
-<line x1="78" x2="690" y1="260.0" y2="260.0" stroke="#e5e5e5"/><text x="70" y="265.0" text-anchor="end">20</text>
-<line x1="78" x2="690" y1="204.0" y2="204.0" stroke="#e5e5e5"/><text x="70" y="209.0" text-anchor="end">40</text>
-<line x1="78" x2="690" y1="148.0" y2="148.0" stroke="#e5e5e5"/><text x="70" y="153.0" text-anchor="end">60</text>
-<line x1="78" x2="690" y1="92.0" y2="92.0" stroke="#e5e5e5"/><text x="70" y="97.0" text-anchor="end">80</text>
-<text x="78.0" y="393" text-anchor="middle">0</text>
-<text x="200.4" y="393" text-anchor="middle">20</text>
-<text x="322.8" y="393" text-anchor="middle">40</text>
-<text x="445.2" y="393" text-anchor="middle">60</text>
-<text x="567.6" y="393" text-anchor="middle">80</text>
-<text x="690.0" y="393" text-anchor="middle">100</text>
-<text x="384.0" y="416" text-anchor="middle">Share of time the conventional beam is 3 dB off (%)</text>
-<line x1="78" x2="690" y1="316.0" y2="316.0" stroke="#666666" stroke-width="1.5" stroke-dasharray="6 4"/>
-<polyline fill="none" stroke="#257de0" stroke-width="2.5" stroke-linejoin="round" points="78.0,329.6 90.2,329.6 102.5,329.6 114.7,329.6 127.0,329.6 139.2,329.6 151.4,329.6 163.7,329.6 175.9,329.6 188.2,329.6 200.4,329.6 212.6,329.6 224.9,329.6 237.1,329.6 249.4,329.6 261.6,329.6 273.8,329.6 286.1,329.6 298.3,329.6 310.6,329.6 322.8,329.6 335.0,329.6 347.3,329.6 359.5,329.6 371.8,329.6 384.0,329.6 396.2,329.6 408.5,329.6 420.7,329.6 433.0,329.6 445.2,329.6 457.4,329.6 469.7,329.6 481.9,329.6 494.2,329.6 506.4,329.6 518.6,329.6 530.9,329.6 543.1,329.6 555.4,329.6 567.6,329.6 579.8,329.6 592.1,329.6 604.3,329.6 616.6,329.6 628.8,329.6 641.0,329.6 653.3,329.6 665.5,329.6 677.8,329.6 690.0,329.6"/>
-<polyline fill="none" stroke="#f47230" stroke-width="2.5" stroke-linejoin="round" points="78.0,329.6 90.2,328.9 102.5,328.2 114.7,327.6 127.0,326.9 139.2,326.2 151.4,325.5 163.7,324.8 175.9,324.1 188.2,323.4 200.4,322.7 212.6,321.9 224.9,321.2 237.1,320.5 249.4,319.8 261.6,319.0 273.8,318.3 286.1,317.6 298.3,316.8 310.6,316.1 322.8,315.3 335.0,314.6 347.3,313.8 359.5,313.1 371.8,312.3 384.0,311.5 396.2,310.8 408.5,310.0 420.7,309.2 433.0,308.4 445.2,307.6 457.4,306.8 469.7,306.0 481.9,305.2 494.2,304.4 506.4,303.6 518.6,302.8 530.9,302.0 543.1,301.1 555.4,300.3 567.6,299.5 579.8,298.6 592.1,297.8 604.3,296.9 616.6,296.1 628.8,295.2 641.0,294.3 653.3,293.5 665.5,292.6 677.8,291.7 690.0,290.8"/>
-<polyline fill="none" stroke="#00b894" stroke-width="2.5" stroke-linejoin="round" points="78.0,329.6 90.2,328.1 102.5,326.6 114.7,325.1 127.0,323.5 139.2,322.0 151.4,320.4 163.7,318.8 175.9,317.2 188.2,315.5 200.4,313.9 212.6,312.2 224.9,310.5 237.1,308.8 249.4,307.0 261.6,305.3 273.8,303.5 286.1,301.7 298.3,299.9 310.6,298.0 322.8,296.1 335.0,294.2 347.3,292.3 359.5,290.4 371.8,288.4 384.0,286.4 396.2,284.4 408.5,282.4 420.7,280.3 433.0,278.2 445.2,276.1 457.4,273.9 469.7,271.7 481.9,269.5 494.2,267.2 506.4,265.0 518.6,262.7 530.9,260.3 543.1,257.9 555.4,255.5 567.6,253.1 579.8,250.6 592.1,248.1 604.3,245.5 616.6,242.9 628.8,240.3 641.0,237.6 653.3,234.9 665.5,232.2 677.8,229.4 690.0,226.6"/>
-<polyline fill="none" stroke="#f2a600" stroke-width="2.5" stroke-linejoin="round" points="78.0,329.6 90.2,327.2 102.5,324.8 114.7,322.4 127.0,319.9 139.2,317.4 151.4,314.8 163.7,312.1 175.9,309.5 188.2,306.7 200.4,303.9 212.6,301.1 224.9,298.2 237.1,295.2 249.4,292.2 261.6,289.1 273.8,286.0 286.1,282.8 298.3,279.5 310.6,276.2 322.8,272.8 335.0,269.3 347.3,265.7 359.5,262.1 371.8,258.4 384.0,254.6 396.2,250.7 408.5,246.7 420.7,242.7 433.0,238.5 445.2,234.2 457.4,229.8 469.7,225.4 481.9,220.8 494.2,216.1 506.4,211.3 518.6,206.3 530.9,201.2 543.1,196.0 555.4,190.7 567.6,185.2 579.8,179.5 592.1,173.7 604.3,167.8 616.6,161.6 628.8,155.3 641.0,148.8 653.3,142.1 665.5,135.2 677.8,128.1 690.0,120.8"/>
-<line x1="700" x2="716" y1="329.59712230215825" y2="329.59712230215825" stroke="#257de0" stroke-width="3"/><text x="722" y="334.59712230215825" fill="#191919">100 m LOS: −5%</text>
-<line x1="700" x2="716" y1="290.8326168786333" y2="290.8326168786333" stroke="#f47230" stroke-width="3"/><text x="722" y="295.8326168786333" fill="#191919">200 m LOS: +9%</text>
-<line x1="700" x2="716" y1="226.5544997963893" y2="226.5544997963893" stroke="#00b894" stroke-width="3"/><text x="722" y="231.5544997963893" fill="#191919">100 m NLOS: +32%</text>
-<line x1="700" x2="716" y1="120.79486680925524" y2="120.79486680925524" stroke="#f2a600" stroke-width="3"/><text x="722" y="125.79486680925524" fill="#191919">200 m NLOS: +70%</text>
-<text x="700" y="321.0">Break-even: 0%</text>
-<text x="20" y="440" font-size="13">Calculated from the system budgets. Not a measurement or a simulation result.</text></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 420" width="900" height="420" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="15">
+<title id="t">Remaining downlink rate against measurement period</title><desc id="d">Conventional search is best at a 40 ms period with 97.2 percent. Perfect prediction reaches 99.5 percent at 160 ms, 98.7 percent with sensing every 80 ms, and 92.8 percent with sensing every 10 ms.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<rect width="900" height="420" fill="#ffffff"/>
+<text x="20" y="28" text-anchor="start" fill="#1f2937" font-size="17" font-weight="700">Share of downlink rate that remains after measurement, sensing, and beam errors</text>
+<text x="20" y="50" text-anchor="start" fill="#4b5563" font-size="13">100 m NLOS, 16 elements per row, shared 64-beam sweep, DDDSU. Prediction is assumed to be perfect, so its curves are upper limits.</text>
+<line x1="70.0" y1="362.0" x2="630.0" y2="362.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="62" y="367.0" text-anchor="end" fill="#4b5563" font-size="13">88%</text>
+<line x1="70.0" y1="317.0" x2="630.0" y2="317.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="62" y="322.0" text-anchor="end" fill="#4b5563" font-size="13">90%</text>
+<line x1="70.0" y1="272.0" x2="630.0" y2="272.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="62" y="277.0" text-anchor="end" fill="#4b5563" font-size="13">92%</text>
+<line x1="70.0" y1="227.0" x2="630.0" y2="227.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="62" y="232.0" text-anchor="end" fill="#4b5563" font-size="13">94%</text>
+<line x1="70.0" y1="182.0" x2="630.0" y2="182.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="62" y="187.0" text-anchor="end" fill="#4b5563" font-size="13">96%</text>
+<line x1="70.0" y1="137.0" x2="630.0" y2="137.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="62" y="142.0" text-anchor="end" fill="#4b5563" font-size="13">98%</text>
+<line x1="70.0" y1="92.0" x2="630.0" y2="92.0" stroke="#e5e7eb" stroke-width="1"/>
+<text x="62" y="97.0" text-anchor="end" fill="#4b5563" font-size="13">100%</text>
+<text x="70.0" y="382" text-anchor="middle" fill="#4b5563" font-size="13">20</text>
+<text x="256.66666666666663" y="382" text-anchor="middle" fill="#4b5563" font-size="13">40</text>
+<text x="443.3333333333333" y="382" text-anchor="middle" fill="#4b5563" font-size="13">80</text>
+<text x="630.0" y="382" text-anchor="middle" fill="#4b5563" font-size="13">160</text>
+<line x1="70.0" y1="362.0" x2="630.0" y2="362.0" stroke="#6b7280" stroke-width="1.5"/>
+<text x="350.0" y="404" text-anchor="middle" fill="#1f2937" font-size="14">Measurement period in ms</text>
+<text x="26" y="78" text-anchor="start" fill="#1f2937" font-size="14">Remaining rate</text>
+<polyline points="70.0,178.5 256.7,135.3 443.3,113.6 630.0,102.8" fill="none" stroke="#15803d" stroke-width="2.5"/>
+<circle cx="70.0" cy="178.5" r="4.5" fill="#15803d" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="256.7" cy="135.3" r="4.5" fill="#15803d" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="443.3" cy="113.6" r="4.5" fill="#15803d" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="630.0" cy="102.8" r="4.5" fill="#15803d" stroke="#ffffff" stroke-width="1.5"/>
+<polyline points="70.0,197.4 256.7,154.2 443.3,132.5 630.0,121.7" fill="none" stroke="#7c3aed" stroke-width="2.5" stroke-dasharray="7 5"/>
+<circle cx="70.0" cy="197.4" r="4.5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="256.7" cy="154.2" r="4.5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="443.3" cy="132.5" r="4.5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="630.0" cy="121.7" r="4.5" fill="#7c3aed" stroke="#ffffff" stroke-width="1.5"/>
+<polyline points="70.0,184.5 256.7,155.7 443.3,182.8 630.0,330.4" fill="none" stroke="#1d4ed8" stroke-width="2.5"/>
+<circle cx="70.0" cy="184.5" r="4.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="256.7" cy="155.7" r="4.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="443.3" cy="182.8" r="4.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="630.0" cy="330.4" r="4.5" fill="#1d4ed8" stroke="#ffffff" stroke-width="1.5"/>
+<polyline points="70.0,330.0 256.7,286.7 443.3,265.1 630.0,254.2" fill="none" stroke="#d97706" stroke-width="2.5" stroke-dasharray="7 5"/>
+<circle cx="70.0" cy="330.0" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="256.7" cy="286.7" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="443.3" cy="265.1" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+<circle cx="630.0" cy="254.2" r="4.5" fill="#d97706" stroke="#ffffff" stroke-width="1.5"/>
+<text x="642" y="103.8" text-anchor="start" fill="#1f2937" font-size="13" font-weight="700">Perfect prediction: 99.5%</text>
+<text x="642" y="132.7" text-anchor="start" fill="#1f2937" font-size="13" font-weight="700">with sensing every 80 ms: 98.7%</text>
+<text x="642" y="335.4" text-anchor="start" fill="#1f2937" font-size="13" font-weight="700">Conventional search (P0): 89.4%</text>
+<text x="642" y="259.2" text-anchor="start" fill="#1f2937" font-size="13" font-weight="700">with sensing every 10 ms: 92.8%</text>
+<circle cx="256.7" cy="155.7" r="10" fill="none" stroke="#1d4ed8" stroke-width="2"/>
+<text x="260.7" y="183.7" text-anchor="start" fill="#1d4ed8" font-size="13">best P0 period: 97.2%</text>
+</svg>
