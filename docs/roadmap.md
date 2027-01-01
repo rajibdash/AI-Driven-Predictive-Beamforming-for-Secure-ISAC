@@ -99,7 +99,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M1.8** | L1 and L2 messages for beams: L1-RSRP and L1-SINR report, DCI formats 1_1 and 0_1, TCI activation, and beam failure | 8 | v0.2 | M0.8 | Bits match TS 38.212 and TS 38.321, and Python and C++ agree for 10,000 inputs | In review |
 | **M1.9** | L3 messages: device capability, beam measurement, TCI states, SRS, DRX, security activation, and re-establishment | 13 | v0.2 | M1.8 | RRC messages are written and read as defined in TS 38.331, and a device can be set up from them alone | In review |
 | **M1.10** | Messages inside the base station: slot commands, beam ID and weights to the radio, echo data, and sensing results | 8 | v0.2 | M1.8 | Each message has a format, and formats of this study are marked | In review |
-| **M1.11** | Messages between network units: context and QoS, ciphering state, limits, model version, neighbour beams, and counters | 8 | v0.2 | M1.9 | I1, I2, I15, and I16 pass as messages, and a missing ciphering state counts as off | Planned |
+| **M1.11** | Messages between network units: context and QoS, ciphering state, limits, model version, neighbour beams, and counters | 8 | v0.2 | M1.9 | I1, I2, I15, and I16 pass as messages, and a missing ciphering state counts as off | In review |
 | **M1.12** | Closed loop through messages | 8 | v0.2 | M1.5, M1.9, M1.10 | Results are equal with and without messages, and lost or damaged messages are handled | Planned |
 | **M3.1** | Sensed position of user and blocker, with error, age, and loss | 5 | v1.0 | M0.5 | Error statistics match the configuration | Planned |
 | **M3.2** | Target matching and trust gate | 5 | v1.0 | M3.1 | CC3, CC4, and CC5 pass | Planned |

@@ -399,7 +399,7 @@ void test_internal() {
         CHECK(data[room] == 0xA5);
     }
     CHECK(bm_internal_encode(1, 0, 0, row, 4, nullptr, 0, data, 64, &size) == BM_ERR_VALUE);
-    CHECK(bm_internal_encode(13, 0, 0, row, 5, nullptr, 0, data, 64, &size) == BM_ERR_CONFIG);
+    CHECK(bm_internal_encode(BM_INTERNAL_TYPES + 1, 0, 0, row, 5, nullptr, 0, data, 64, &size) == BM_ERR_CONFIG);
     // Octets that the caller does not have
     const double payload[] = {0, 1, 1, 9};
     const uint8_t octets[2] = {0xFF, 0x80};
@@ -428,6 +428,35 @@ void test_slot_rules() {
     CHECK(bm_slot_check(&rules, 0, e, 2, 2, &result) == BM_ERR_CONFIG);
 }
 
+void test_ciphering() {
+    bm_ciphering state{};
+    const bm_bearer_state on[2] = {{1, 1}, {32, 1}}, twice[2] = {{1, 1}, {1, 0}};
+    int32_t used = -1;
+    CHECK(bm_ciphering_active(&state, 1) == 0);  // no message yet
+    CHECK(bm_ciphering_update(&state, 0xFFFFFFFFU, on, 2, &used) == BM_OK && used == 1);
+    CHECK(bm_ciphering_active(&state, 0x80000001U) == 1);
+    CHECK(bm_ciphering_active(&state, 3) == 0 && bm_ciphering_active(&state, 0) == 0);
+    CHECK(bm_ciphering_update(&state, 0, nullptr, 0, &used) == BM_OK && used == 1);  // newer
+    CHECK(bm_ciphering_active(&state, 1) == 0);
+    CHECK(bm_ciphering_update(&state, 0xFFFFFFFFU, on, 2, &used) == BM_OK && used == 0);
+    CHECK(bm_ciphering_active(&state, 1) == 0);
+    CHECK(bm_ciphering_update(&state, 1, on, 2, &used) == BM_OK);
+    CHECK(bm_ciphering_update(&state, 2, twice, 2, &used) == BM_ERR_VALUE);
+    CHECK(bm_ciphering_active(&state, 1) == 0 && bm_ciphering_active(nullptr, 1) == 0);
+}
+
+void test_limits() {
+    const bm_limits configured{0.05, 1.0}, strict{0.01, 2.0}, loose{0.06, 2.0};
+    bm_limits used{};
+    CHECK(bm_limits_apply(&configured, &strict, 10, 20, 10, &used) == BM_OK);
+    CHECK(used.max_outage == 0.01 && used.min_rate == 2.0);
+    CHECK(bm_limits_apply(&configured, &strict, 10, 20, 20, &used) == BM_OK);
+    CHECK(used.max_outage == 0.05 && used.min_rate == 1.0);
+    CHECK(bm_limits_apply(&configured, &loose, 10, 20, 15, &used) == BM_ERR_VALUE);
+    CHECK(used.max_outage == 0.05);
+    CHECK(bm_limits_apply(&configured, &strict, 20, 20, 20, &used) == BM_ERR_VALUE);
+}
+
 // Every type with random octets and a right checksum. The sanitizers look for wrong accesses
 void test_random_internal() {
     std::mt19937 random(7);
@@ -437,7 +466,7 @@ void test_random_internal() {
         for (uint8_t& d : data) d = static_cast<uint8_t>(random() % 4 == 0 ? random() : 0);
         const auto size = static_cast<int32_t>(data.size());
         const auto content = static_cast<uint32_t>(size - 20);
-        const uint8_t head[4] = {0x53, 0x49, 1, static_cast<uint8_t>(1 + random() % 12)};
+        const uint8_t head[4] = {0x53, 0x49, 1, static_cast<uint8_t>(1 + random() % BM_INTERNAL_TYPES)};
         std::memcpy(data.data(), head, 4);
         data[12] = data[13] = 0;
         data[14] = static_cast<uint8_t>(content >> 8);
@@ -472,6 +501,8 @@ int main() {
     test_setup();
     test_internal();
     test_slot_rules();
+    test_ciphering();
+    test_limits();
     CHECK(allocations == before);
     test_allocation();
     test_block();

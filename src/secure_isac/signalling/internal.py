@@ -1,9 +1,9 @@
 # Author: Rajib Dash
-"""Messages inside the base station: S9, S10, S11, S16, S20, and I5 to I8, I11, I13 (M1.10).
+"""Messages without bits of a standard: inside the base station (M1.10), and between network
+units (M1.11).
 
-FORMAT OF THIS STUDY. The Small Cell Forum (FAPI) and O-RAN documents have not been checked, so
-these messages carry the same content as the interfaces there, but not their bits. They do not
-work with a product.
+FORMAT OF THIS STUDY. The messages carry the content of FAPI, O-RAN, F1, E1, and Xn, but not
+their bits, and do not work with a product. Messages to the device follow 3GPP (see uper.py).
 
     header   magic 0x5349, version, type, sequence number, slot, length of the content
     content  fields in the order of MESSAGES, most significant octet first
@@ -37,6 +37,15 @@ POLICIES = ("P0", "P0-SSB", "P1", "P2", "P3")
 SETTINGS = ("main", "extended")
 REASONS = ("KEEP", "DIRECT", "PROBE", "SEARCH", "LATE", "AI_OFF", "MODEL_CHECK", "INVALID",
            "NOT_SECURE")
+
+# Between network units
+CIPHERS = ("nea0", "nea1", "nea2", "nea3")  # nea0 leaves the data readable
+WISHES = ("REQUIRED", "PREFERRED", "NOT_NEEDED")  # ciphering of a bearer
+REFUSALS = ("NONE", "CAPABILITY")
+LINK_CAUSES = ("BEAM_RECOVERY_FAILED", "RANDOM_ACCESS_FAILED", "RLC_RETRANSMISSIONS")
+MODEL_COMMANDS = ("LOAD", "ACTIVATE", "ROLLBACK", "OFF")
+COUNTERS = ("DECISIONS", "SWITCHES", "PAUSED", "MEASUREMENT_SYMBOLS",
+            *(f"REASON_{r}" for r in REASONS))
 
 # Types of a number, with their code for struct
 NUMBERS = {"u8": "B", "u16": "H", "u32": "I", "i8": "b", "i16": "h", "i32": "i", "f32": "f",
@@ -75,6 +84,9 @@ _PLACE = (Field("first_symbol", "u8", 0, 13), Field("symbols", "u8", 1, 14),
           Field("first_block", "u16", 0, 274), Field("blocks", "u16", 1, 275))
 _DEVICE = Field("device", "u16", 1, 0xFFF2)  # C-RNTI (TS 38.321, Table 7.1-1)
 _FLOAT = (-3.4e38, 3.4e38)
+_BEARER = Field("bearer", "u8", 1, 32)
+_CONTEXT = Field("context", "u32", 0, U32)  # number of the device between CU and DU
+_MODEL = Field("model_id", "bytes", 1, 255)
 
 MESSAGES: dict[str, tuple[str, tuple[Field, ...]]] = {
     # I5 and I6: RLC and MAC
@@ -139,6 +151,48 @@ MESSAGES: dict[str, tuple[str, tuple[Field, ...]]] = {
         Field("top4_prob", "f64", 0, 1), Field("secrecy_outage", "f64", 0, 1),
         _flag("data_sent"), Field("blockage_warning_slot", "i32", -1, (1 << 31) - 1),
         _name("reason", REASONS))),
+    # I1 and I2: CU and DU, with the content of F1. RRC octets are those of TS 38.331
+    "ContextRequest": ("S8", (
+        _CONTEXT, Field("capability", "bytes", 1, 9000),  # UECapabilityInformation
+        _list("bearers", 1, 32, _BEARER, Field("priority", "u8", 1, 127),
+              Field("delay_budget_ms", "u16", 1, 1000), Field("loss_exponent", "u8", 1, 9),
+              Field("guaranteed_kbps", "u32", 0, U32)),
+        _list("flows", 1, 64, Field("flow", "u8", 0, 63), _BEARER))),  # S22
+    "ContextAnswer": ("S8", (
+        _CONTEXT, Field("device", "u16", 0, 0xFFF2), _name("refusal", REFUSALS),
+        Field("cell_group", "bytes", 0, 9000))),  # CellGroupConfig
+    "LinkFailure": ("S8", (_CONTEXT, _name("cause", LINK_CAUSES))),
+    "CellLoad": ("S8", (
+        Field("cell", "u16", 0, 1007), Field("downlink_share", "f32", 0, 1),
+        Field("uplink_share", "f32", 0, 1), Field("devices", "u16", 0, 0xFFFF))),
+    # I3: the two parts of the CU, with the content of E1. This study never sends a key
+    "BearerSecurity": ("S23", (_CONTEXT, _list(
+        "bearers", 1, 32, _BEARER, _name("cipher", CIPHERS), _name("wish", WISHES)))),
+    "BearerSecurityResult": ("S23", (_CONTEXT, _list(
+        "bearers", 1, 32, _BEARER, _flag("accepted"), _flag("ciphered")))),
+    # I15: CU to the policy in the DU. Bearers that are not listed are not ciphered
+    "CipheringState": ("I15", (_CONTEXT, _list(
+        "bearers", 0, 32, _BEARER, _flag("ciphered")))),
+    # I16: management and the policy. 64 bits, as 0.05 with 32 bits is above 0.05
+    "PolicyLimits": ("S12", (
+        Field("first_slot", *_SLOT), Field("end_slot", *_SLOT), Field("max_outage", "f64", 0, 1),
+        Field("min_rate", "f64", 0, 100), Field("max_sensing_error_m", "f64", 0, 1000),
+        Field("max_probe_symbols", "u16", 0, 0xFFFF), Field("max_power_w", "f64", 0, 1e6))),
+    "ModelCommand": ("S13", (
+        _name("command", MODEL_COMMANDS), _MODEL, Field("sha256", "bytes", 32, 32),
+        _flag("released"))),  # by a person
+    "ModelStatus": ("S13", (
+        Field("model_id", "bytes", 0, 255), _flag("active"), Field("forecasts", "u32", 0, U32),
+        Field("mean_error", "f32", -1000, 1000), Field("std_error", "f32", 0, 1000))),
+    "CounterReport": ("S25", (
+        Field("first_slot", *_SLOT), Field("end_slot", *_SLOT), _list(
+            "counters", 0, 64, _name("counter", COUNTERS), Field("value", "u32", 0, U32)))),
+    # S14: two base stations with equal slot numbers. Beams that the neighbour plans
+    "NeighbourBeams": ("S14", (
+        Field("cell", "u16", 0, 1007), Field("first_slot", *_SLOT), _list(
+            "beams", 0, 1024, Field("offset", "u16", 0, 1279), Field("slots", "u16", 1, 1280),
+            Field("first_block", "u16", 0, 274), Field("blocks", "u16", 1, 275),
+            _flag("wide"), Field("beam", "u8", 0, 63)))),
 }
 NAMES = tuple(MESSAGES)
 

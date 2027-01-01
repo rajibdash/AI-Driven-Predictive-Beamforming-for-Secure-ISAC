@@ -14,7 +14,7 @@ from .. import config
 from . import asn1, beam_report, dci, device_setup, internal, mac, rrc_values
 from .bits import Message, MessageError
 
-INTERFACE_VERSION = 4  # BM_INTERFACE_VERSION
+INTERFACE_VERSION = 5  # BM_INTERFACE_VERSION
 CRCS = ("24A", "24B", "24C", "16", "11", "6")  # in the order of their numbers
 FORMATS = ("1_1", "0_1")
 DIRECTIONS = ("downlink", "uplink")
@@ -75,6 +75,18 @@ class _Header(ctypes.Structure):
     _fields_ = [("type", c_int32), ("sequence", c_uint32), ("slot", c_uint32)]
 
 
+class _Bearer(ctypes.Structure):
+    _fields_ = [("bearer", c_int32), ("ciphered", c_int32)]
+
+
+class _Ciphering(ctypes.Structure):
+    _fields_ = [("received", c_int32), ("sequence", c_uint32), ("ciphered", c_uint32)]
+
+
+class _Limits(ctypes.Structure):
+    _fields_ = [("max_outage", c_double), ("min_rate", c_double)]
+
+
 class _SlotRules(ctypes.Structure):
     _fields_ = [("resource_blocks", c_int32), ("pattern_slots", c_int32),
                 ("pattern", c_int32 * 80), ("special_downlink", c_int32),
@@ -113,6 +125,11 @@ _ARGUMENTS = {
                            c_int32, c_char_p, c_int32, _INT),
     "bm_internal_decode": (c_char_p, c_int32, POINTER(_Header), POINTER(c_double), c_int32,
                            _INT),
+    "bm_ciphering_update": (POINTER(_Ciphering), c_uint32, POINTER(_Bearer), c_int32, _INT),
+    "bm_ciphering_clear": (POINTER(_Ciphering),),
+    "bm_ciphering_active": (POINTER(_Ciphering), c_uint32),
+    "bm_limits_apply": (POINTER(_Limits), POINTER(_Limits), c_uint32, c_uint32, c_uint32,
+                        POINTER(_Limits)),
     "bm_slot_check": (POINTER(_SlotRules), c_uint32, POINTER(_Entry), c_int32, c_int32, _INT),
     "bm_beam_control": (POINTER(_Entry), c_int32, POINTER(_Section), c_int32, _INT),
     "bm_echo_pack": (POINTER(c_float), c_int32, c_char_p, c_int32, _INT),
@@ -340,6 +357,18 @@ class BeamMessages:
         return internal.Received(name, header.sequence, header.slot,
                                  internal.from_row(name, row[:count.value], data))
 
+    def ciphering(self):
+        """Ciphering state of a new device, with the functions of network.Ciphering."""
+        return NativeCiphering(self)
+
+    def apply_limits(self, secrecy: config.Secrecy, limits: dict, slot: int):
+        """Highest outage and lowest rate that hold in a slot."""
+        used = _Limits()
+        self._call("bm_limits_apply", byref(_Limits(secrecy.max_outage, secrecy.min_rate)),
+                   byref(_Limits(limits["max_outage"], limits["min_rate"])),
+                   limits["first_slot"], limits["end_slot"], slot, byref(used))
+        return used.max_outage, used.min_rate
+
     @staticmethod
     def _entries(command):
         names = [name for name, _ in _Entry._fields_]
@@ -380,3 +409,25 @@ class BeamMessages:
         self._call("bm_echo_unpack", content, len(content), _number(exponent, "exponent"),
                    parts.ctypes.data_as(POINTER(c_float)), len(parts))
         return parts.view(np.complex64)
+
+
+class NativeCiphering:
+    """network.Ciphering in C++."""
+
+    def __init__(self, library: BeamMessages):
+        self._messages, self._state = library, _Ciphering()
+
+    def update(self, sequence: int, bearers):
+        items, used = (_Bearer * len(bearers))(), c_int32()
+        for item, b in zip(items, bearers, strict=True):
+            item.bearer, item.ciphered = b["bearer"], b["ciphered"]
+        self._messages._call("bm_ciphering_update", byref(self._state), sequence, items,
+                             len(items), byref(used))
+        return bool(used.value)
+
+    def clear(self):
+        self._messages._call("bm_ciphering_clear", byref(self._state))
+
+    def active(self, bearers):
+        mask = sum(1 << (b - 1) for b in set(bearers))
+        return bool(self._messages._library.bm_ciphering_active(byref(self._state), mask))

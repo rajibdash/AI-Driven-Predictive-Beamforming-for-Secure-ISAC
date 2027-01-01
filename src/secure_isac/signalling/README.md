@@ -1,6 +1,6 @@
 # Signalling messages
 
-**Status:** the L1 and L2 messages for beams (M1.8), the L3 messages (M1.9), and the messages inside the base station (M1.10) are built, in Python and in [C++](../../../cpp/README.md). The simulation does not use them yet (M1.12).
+**Status:** the L1 and L2 messages for beams (M1.8), the L3 messages (M1.9), and the messages inside the base station (M1.10) and between network units (M1.11) are built, in Python and in [C++](../../../cpp/README.md). The simulation does not use them yet (M1.12).
 
 Writes and reads the messages of the [signalling record](../../../docs/signalling.md#signalling-record) as bits. Until now, the simulation passed the values from one part to the next without a message.
 
@@ -59,7 +59,7 @@ RRC messages have no fixed fields: each optional field that is present moves all
 
 ## Messages inside the base station (M1.10)
 
-> **Format of this study.** All 12 messages below are defined here, in [internal.py](internal.py). They carry the content of the FAPI and O-RAN interfaces, but not their bits, and do not work with a product. The documents of the Small Cell Forum and of O-RAN have not been checked.
+> **Format of this study.** The messages in this section and the next are defined here, in [internal.py](internal.py). They carry the content of the FAPI, O-RAN, F1, E1, and Xn interfaces, but not their bits, and do not work with a product. The documents of the Small Cell Forum and of O-RAN have not been checked.
 
 | Signal | Message | From, to | Content |
 | --- | --- | --- | --- |
@@ -94,7 +94,40 @@ RRC messages have no fixed fields: each optional field that is present moves all
 - **Echo samples share one exponent per message.** The rounding error is at least 90 dB below the largest sample. One update of 56 symbols has 91 Mbit, as in the [interface load](../../../docs/signalling.md#interface-load).
 - **Weights give the same beam as the beam ID.** A test sends the weights of a beam as a message, and compares the resulting pattern with the one of the simulator.
 
-**Checked with:** octets worked out by hand, and for each message type 150 random and 300 damaged messages, with equal results in Python and C++. 6,000 slot commands give the same result in both.
+**Checked with:** octets worked out by hand, and for each message type 150 random and 300 damaged messages, with equal results in Python and C++. 6,000 slot commands give the same result in both. The messages of M1.11 are checked in the same way.
+
+## Messages between network units (M1.11)
+
+They use the same layout, in a format of this study. The RRC parts inside them are real messages of TS 38.331.
+
+| Signal | Message | From, to | Content |
+| --- | --- | --- | --- |
+| **S8**, **S22** (I1) | `ContextRequest` | CU, DU | Capability of the device, and bearers with priority, delay limit, and QoS flows |
+| **S8** (I2) | `ContextAnswer` | DU, CU | C-RNTI, and the cell group with TCI states, measurements, and SRS; or a refusal |
+| **S8** (I2) | `LinkFailure`, `CellLoad` | DU, CU | Cause; share of the cell in use |
+| **S23** (I3) | `BearerSecurity`, `BearerSecurityResult` | Two parts of the CU | Algorithm for each bearer, and whether it is in use. This study never sends a key |
+| **I15** | `CipheringState` | CU, policy | Ciphered or not, for each bearer |
+| **S12** (I16) | `PolicyLimits` | Management, policy | Highest secrecy outage, lowest secrecy rate, and the time for which they hold |
+| **S13** (I16) | `ModelCommand`, `ModelStatus` | Management, DU, and back | Load, activate, roll back, or off; forecast error |
+| **S25** (I16) | `CounterReport` | DU, management | Decisions, switches, pauses, symbols, and the number of each reason |
+| **S14** | `NeighbourBeams` | Two base stations | Beams that the neighbour plans, with slots and resource blocks |
+
+**Setup through all units.** A test sends the capability of a device to the CU and DU, and the cell group back. The device gets exactly the same RRC message as from M1.9. A device that cannot follow the setup is refused before anything is sent to it.
+
+**Messages from outside can make the policy more careful, but never less.** These rules are in [network.py](network.py), and those of the decision path also in [network.cpp](../../../cpp/src/network.cpp):
+
+| Case | Reaction |
+| --- | --- |
+| No ciphering state has arrived, or a bearer is not listed | Counts as not ciphered |
+| The state is older than the last one | Ignored. It could otherwise switch ciphering on again |
+| A bearer is listed twice | All bearers count as not ciphered |
+| RRC and the user plane use different algorithms, the device has not confirmed, or NEA0 is used | Not ciphered |
+| The link has failed | Not ciphered, until a newer state arrives |
+| Limits are looser than the configured ones | Refused. The configured limits hold, as they also do after the time of stricter limits |
+| The checksum of a model does not match | Not loaded |
+| A model is to be switched on without release by a person | Refused. Switching off is always possible, and has no end time |
+
+**Limits:** no policy uses the limits for sensing, probing, and power yet, and no scheduler uses the plan of the neighbour. The release by a person is a flag in the message, without proof of who set it. The messages are not protected against forgery, as a real network protects these interfaces below this layer.
 
 ## Signals and work items
 
@@ -106,7 +139,7 @@ RRC messages have no fixed fields: each optional field that is present moves all
 | **M1.11** Between network units | S8, S12, S13, S14, S22, S25, and the E1 part of S23; I15 |
 | **M1.12** Closed loop | All signals of the beam decision, with lost and damaged messages |
 
-S11, S14, S16, and I15 have no standard message in Release 17. They get a format of this study, which is marked as such. The same holds for S9, S10, and S20, until the O-RAN and FAPI documents are checked.
+S11, S14, S16, and I15 have no standard message in Release 17. They get a format of this study, which is marked as such. The same holds for S9, S10, and S20, until the O-RAN and FAPI documents are checked, and for F1, E1, and O1, whose standard encoding is not built.
 
 ## Rules that are easy to miss
 

@@ -1,5 +1,5 @@
 # Author: Rajib Dash
-"""Python and C++ write, read, and refuse the same messages inside the base station."""
+"""Python and C++ write, read, and refuse the same messages of the base station."""
 import math
 import os
 import zlib
@@ -7,8 +7,8 @@ import zlib
 import numpy as np
 import pytest
 
-from secure_isac.config import load_experiment
-from secure_isac.signalling import internal, native, slot_command
+from secure_isac.config import load_experiment, load_policy
+from secure_isac.signalling import internal, native, network, slot_command
 from secure_isac.signalling.bits import Message, MessageError
 
 
@@ -167,3 +167,43 @@ def test_same_samples(library):
     for samples in ([], [np.nan], [3e38], [np.inf]):
         assert outcome(library.pack_samples, np.array(samples, np.complex64)) is None
     assert outcome(library.unpack_samples, 113, bytes(4)) is None
+
+
+def test_same_ciphering_state(library):
+    """Random messages, some of them late, doubled, or contradicting."""
+    rng, results = np.random.default_rng(6), set()
+    for _ in range(300):
+        python, native_state = network.Ciphering(), library.ciphering()
+        sequence = int(rng.choice([0, internal.U32 - 3, rng.integers(1 << 32)]))
+        for _ in range(12):
+            sequence = (sequence + int(rng.choice([-1, 0, 1, 1, 2, 1 << 31]))) % (1 << 32)
+            bearers = [{"bearer": int(b), "ciphered": int(rng.random() < 0.8)}
+                       for b in rng.choice([1, 2, 3, 32], rng.integers(0, 4))]
+            if rng.random() < 0.1:
+                python.clear()
+                native_state.clear()
+            answer = outcome(python.update, sequence, bearers)
+            assert outcome(native_state.update, sequence, bearers) == answer
+            results.add(answer)
+            for used in ([], [1], [1, 2], [32], [3, 32]):
+                assert native_state.active(used) == python.active(used)
+                results.add(python.active(used))
+    assert results == {"True", "False", None, True, False}
+
+
+def test_same_limits(library, configs):
+    policy = load_policy(configs / "policy" / "p3.yaml")
+    rng, refused = np.random.default_rng(7), 0
+    for _ in range(1000):
+        limits = {"first_slot": int(rng.integers(4)), "end_slot": int(rng.integers(8)),
+                  "max_outage": float(rng.choice([0, 0.05, np.nextafter(0.05, 1), 0.01])),
+                  "min_rate": float(rng.choice([1, 2, np.nextafter(1, 0)]))}
+        slot = int(rng.integers(8))
+
+        def python(values=limits, at=slot):
+            found = network.apply_limits(policy, values, at).secrecy
+            return found.max_outage, float(found.min_rate)
+        expected = outcome(python)
+        assert outcome(library.apply_limits, policy.secrecy, limits, slot) == expected
+        refused += expected is None
+    assert 200 < refused < 950

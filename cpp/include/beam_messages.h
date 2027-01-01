@@ -24,7 +24,7 @@ extern "C" {
 #define BM_NOEXCEPT
 #endif
 
-#define BM_INTERFACE_VERSION 4  // raised with every change of a structure or function
+#define BM_INTERFACE_VERSION 5  // raised with every change of a structure or function
 #define BM_MAX_BEAMS 4          // in one report
 #define BM_MAX_REPORTS 8        // in one message
 #define BM_MAX_RESOURCES 64     // in one resource set
@@ -239,10 +239,10 @@ typedef struct {
 BM_API int32_t bm_setup_read(const uint8_t* data, int32_t octets, int64_t* values,
                              int32_t capacity, bm_setup* setup) BM_NOEXCEPT;
 
-// Messages inside the base station --------------------------------------------------------------
+// Messages inside the base station, and between network units -----------------------------------
 //
 // FORMAT OF THIS STUDY, defined in src/secure_isac/signalling/internal.py. It carries the content
-// of the FAPI and O-RAN interfaces, but not their bits, and does not work with a product.
+// of the FAPI, O-RAN, F1, E1, and Xn interfaces, but not their bits, and does not work with a product.
 
 enum {
     BM_BUFFER_STATUS = 1,    // I5: RLC to MAC
@@ -257,7 +257,19 @@ enum {
     BM_OBSERVATION = 10,     // S16: records of docs/specs/records.md
     BM_BEAM_FORECAST = 11,
     BM_BEAM_DECISION = 12,
-    BM_INTERNAL_TYPES = 12
+    BM_CONTEXT_REQUEST = 13, // S8, S22: CU to DU
+    BM_CONTEXT_ANSWER = 14,  // S8: DU to CU
+    BM_LINK_FAILURE = 15,    // S8: DU to CU
+    BM_CELL_LOAD = 16,       // S8: DU to CU
+    BM_BEARER_SECURITY = 17, // S23: control plane to user plane of the CU
+    BM_BEARER_SECURITY_RESULT = 18,
+    BM_CIPHERING_STATE = 19, // I15: CU to the policy
+    BM_POLICY_LIMITS = 20,   // S12: management to the policy
+    BM_MODEL_COMMAND = 21,   // S13
+    BM_MODEL_STATUS = 22,
+    BM_COUNTER_REPORT = 23,  // S25
+    BM_NEIGHBOUR_BEAMS = 24, // S14: between two base stations
+    BM_INTERNAL_TYPES = 24
 };
 
 typedef struct {
@@ -277,6 +289,42 @@ BM_API int32_t bm_internal_encode(int32_t type, uint32_t sequence, uint32_t slot
 // header and count are written only if the whole message is valid. Ignore row after an error.
 BM_API int32_t bm_internal_decode(const uint8_t* data, int32_t size, bm_internal_header* header,
                                   double* row, int32_t capacity, int32_t* count) BM_NOEXCEPT;
+
+// Ciphering state (I15) and limits (S12) in the DU
+
+#define BM_MAX_BEARERS 32
+
+typedef struct {
+    int32_t bearer;    // 1 to 32
+    int32_t ciphered;  // 0 or 1
+} bm_bearer_state;
+
+// State of one device. All zeros at the start: no bearer counts as ciphered
+typedef struct {
+    int32_t received;
+    uint32_t sequence;
+    uint32_t ciphered;  // bit 0 is bearer 1
+} bm_ciphering;
+
+typedef struct {
+    double max_outage;
+    double min_rate;  // bit/s/Hz
+} bm_limits;
+
+// used gets 0 if the message is not newer than the last one. It is then ignored. A bearer that is
+// not listed is off. After a bearer that is listed twice, all are off.
+BM_API int32_t bm_ciphering_update(bm_ciphering* state, uint32_t sequence,
+                                   const bm_bearer_state* bearers, int32_t count,
+                                   int32_t* used) BM_NOEXCEPT;
+// After a link failure: off until a newer message arrives
+BM_API int32_t bm_ciphering_clear(bm_ciphering* state) BM_NOEXCEPT;
+// Returns 1 only if all bearers of the mask are ciphered. In doubt, it returns 0.
+BM_API int32_t bm_ciphering_active(const bm_ciphering* state, uint32_t bearers) BM_NOEXCEPT;
+// Limits for a slot. They hold from first_slot to before end_slot. Limits looser than configured
+// give BM_ERR_VALUE, and used gets the configured ones.
+BM_API int32_t bm_limits_apply(const bm_limits* configured, const bm_limits* received,
+                               uint32_t first_slot, uint32_t end_slot, uint32_t slot,
+                               bm_limits* used) BM_NOEXCEPT;
 
 // Rules of a slot command, and beams for the radio unit
 

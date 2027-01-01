@@ -81,8 +81,9 @@ def test_crc_known_value():
 
 def test_each_message_names_its_signal():
     signals = {signal for signal, _ in internal.MESSAGES.values()}
-    assert signals == {"I5", "I6", "S20", "S9", "S10", "S11", "I11", "S16"}
-    assert len(internal.NAMES) == 12
+    assert signals == {"I5", "I6", "S20", "S9", "S10", "S11", "I11", "S16",
+                       "S8", "S12", "S13", "S14", "S23", "S25", "I15"}
+    assert len(internal.NAMES) == 24
 
 
 def test_every_damaged_bit_is_found():
@@ -97,7 +98,7 @@ def test_every_damaged_bit_is_found():
 @pytest.mark.parametrize("change", [
     lambda d: d[:-5], lambda d: d + b"\0", lambda d: b"", lambda d: b"\0" + d[1:],
     lambda d: d[:2] + b"\2" + d[3:], lambda d: d[:3] + b"\0" + d[4:],
-    lambda d: d[:3] + b"\x0d" + d[4:],     # type 13 does not exist
+    lambda d: d[:3] + b"\x19" + d[4:],     # type 25 does not exist
     lambda d: d[:12] + b"\xff" * 4 + d[16:],
     lambda d: d[:-1] + b"\x50",            # slot 80 of a frame
     lambda d: d[:-3] + b"\x04\0\0"])       # frame 1024
