@@ -1,6 +1,7 @@
 // Author: Rajib Dash
 //
 // Tests without an external library. Expected bits are written out from the 3GPP texts.
+#include <algorithm>
 #include <array>
 #include <atomic>
 #include <cstdio>
@@ -260,6 +261,70 @@ void test_random_bytes() {
 
 }  // namespace
 
+// RRC (TS 38.331). The octets are worked out by hand in tests/unit/test_uper.py.
+void test_rrc() {
+    uint8_t data[16] = {};
+    int32_t size = 0, count = 0;
+    int64_t values[32] = {};
+
+    // c1, securityModeCommand, transaction 1, its first version, no optional field, NIA2 is
+    // present, NEA2, NIA2
+    const int64_t command[] = {0, 4, 1, 0, 0, 1, 2, 2};
+    CHECK(bm_rrc_encode(BM_RRC_DOWNLINK, command, 8, data, 16, &size) == BM_OK);
+    CHECK(size == 3 && data[0] == 0x22 && data[1] == 0x09 && data[2] == 0x10);
+    CHECK(bm_rrc_decode(BM_RRC_DOWNLINK, data, 3, values, 32, &count) == BM_OK);
+    CHECK(count == 8 && std::equal(command, command + 8, values));
+
+    // Every shorter message, buffer, and row is refused, and nothing is written behind the end
+    for (int32_t n = 0; n < 3; ++n) {
+        uint8_t small[4] = {0xAA, 0xAA, 0xAA, 0xAA};
+        CHECK(bm_rrc_decode(BM_RRC_DOWNLINK, data, n, values, 32, &count) == BM_ERR_MESSAGE);
+        CHECK(bm_rrc_encode(BM_RRC_DOWNLINK, command, 8, small, n, &size) == BM_ERR_SIZE);
+        CHECK(small[n] == 0xAA);
+    }
+    for (int32_t n = 0; n < 8; ++n) {
+        int64_t few[9] = {};
+        few[n] = 77;
+        CHECK(bm_rrc_decode(BM_RRC_DOWNLINK, data, 3, few, n, &count) == BM_ERR_SIZE);
+        CHECK(few[n] == 77);
+        CHECK(bm_rrc_encode(BM_RRC_DOWNLINK, command, n, data, 16, &size) == BM_ERR_VALUE);
+    }
+    const int64_t too_many[] = {0, 4, 1, 0, 0, 1, 2, 2, 0};
+    CHECK(bm_rrc_encode(BM_RRC_DOWNLINK, too_many, 9, data, 16, &size) == BM_ERR_VALUE);
+    const int64_t unsupported[] = {0, 1};  // rrcResume
+    CHECK(bm_rrc_encode(BM_RRC_DOWNLINK, unsupported, 2, data, 16, &size) == BM_ERR_VALUE);
+
+    CHECK(bm_rrc_encode(BM_RRC_ROOTS, command, 8, data, 16, &size) == BM_ERR_CONFIG);
+    CHECK(bm_rrc_decode(-1, data, 3, values, 32, &count) == BM_ERR_CONFIG);
+    CHECK(bm_rrc_encode(BM_RRC_DOWNLINK, nullptr, 8, data, 16, &size) == BM_ERR_NULL);
+    CHECK(bm_rrc_decode(BM_RRC_DOWNLINK, data, 3, nullptr, 32, &count) == BM_ERR_NULL);
+}
+
+// Any octets give a result or an error. The sanitizer builds find a wrong access.
+void test_rrc_with_random_octets() {
+    std::vector<int64_t> values(4096);
+    std::vector<uint8_t> again(BM_RRC_MAX_OCTETS);
+    uint32_t state = 1;
+    int32_t accepted = 0;
+    for (int32_t n = 0; n < 40000; ++n) {
+        std::vector<uint8_t> data(1 + static_cast<size_t>(n) % 120);
+        for (uint8_t& octet : data) {
+            state = state * 1664525U + 1013904223U;
+            octet = static_cast<uint8_t>(state >> 24 & (n % 3 == 0 ? state >> 16 : 0xFFU));
+        }
+        const int32_t length = static_cast<int32_t>(data.size());
+        int32_t count = 0, size = 0;
+        const int32_t status = bm_rrc_decode(n % BM_RRC_ROOTS, data.data(), length,
+                                             values.data(), 4096, &count);
+        CHECK(status == BM_OK || status == BM_ERR_MESSAGE || status == BM_ERR_SIZE);
+        if (status != BM_OK) continue;
+        ++accepted;
+        CHECK(bm_rrc_encode(n % BM_RRC_ROOTS, values.data(), count, again.data(),
+                            BM_RRC_MAX_OCTETS, &size) == BM_OK);
+    }
+    CHECK(accepted > 0);
+}
+
 int main() {
     CHECK(bm_interface_version() == BM_INTERFACE_VERSION);
     const long before = allocations;
@@ -268,10 +333,12 @@ int main() {
     test_dci();
     test_activation();
     test_failure();
+    test_rrc();
     CHECK(allocations == before);
     test_allocation();
     test_block();
     test_random_bytes();
+    test_rrc_with_random_octets();
     if (failures == 0) std::printf("all tests passed\n");
     return failures == 0 ? 0 : 1;
 }

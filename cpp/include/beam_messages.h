@@ -1,6 +1,6 @@
 // Author: Rajib Dash
 //
-// C interface of the L1 and L2 messages for beams (src/secure_isac/signalling/README.md).
+// C interface of the L1, L2, and L3 messages for beams (src/secure_isac/signalling/README.md).
 //
 // The rules of beam_core.h apply here as well: no allocation, lock, clock, or file, no state,
 // and a fixed upper limit of steps. Input can come from the air, so every value is checked.
@@ -24,7 +24,7 @@ extern "C" {
 #define BM_NOEXCEPT
 #endif
 
-#define BM_INTERFACE_VERSION 1  // raised with every change of a structure or function
+#define BM_INTERFACE_VERSION 2  // raised with every change of a structure or function
 #define BM_MAX_BEAMS 4          // in one report
 #define BM_MAX_REPORTS 8        // in one message
 #define BM_MAX_RESOURCES 64     // in one resource set
@@ -161,6 +161,35 @@ BM_API int32_t bm_block_encode(int32_t direction, const bm_element* elements, in
 BM_API int32_t bm_block_decode(int32_t direction, const uint8_t* block, int32_t block_size,
                                bm_element* elements, int32_t capacity,
                                int32_t* count) BM_NOEXCEPT;
+
+// RRC messages (TS 38.331) ---------------------------------------------------------------------
+
+#define BM_RRC_MAX_OCTETS 9000  // largest data unit of PDCP (TS 38.323, 4.3.1)
+#define BM_RRC_ROOTS 4
+
+enum {
+    BM_RRC_DOWNLINK = 0,       // DL-DCCH-Message
+    BM_RRC_UPLINK = 1,         // UL-DCCH-Message
+    BM_RRC_UPLINK_COMMON = 2,  // UL-CCCH-Message
+    BM_RRC_CAPABILITY = 3      // UE-NR-Capability
+};
+
+// A message is a row of numbers, in the order of the definition in TS 38.331:
+//   SEQUENCE      flags of the optional fields if it has any (bit 0 is the first one), flags of
+//                 the added groups if it has any, the fields, and then the groups. A group is a
+//                 SEQUENCE
+//   CHOICE        number of the alternative from 0, and its value
+//   SEQUENCE OF   number of entries, and the entries
+//   BIT STRING    number of bits, and the bits as one number
+//   OCTET STRING  number of octets, and one number for each. If it contains a message, only the
+//                 numbers of that message
+//   ENUMERATED    number of the name from 0
+//   INTEGER, BOOLEAN: the value. NULL: nothing
+// A message that needs more numbers than the caller has room for gives BM_ERR_SIZE.
+BM_API int32_t bm_rrc_encode(int32_t root, const int64_t* values, int32_t count, uint8_t* data,
+                             int32_t capacity, int32_t* octets) BM_NOEXCEPT;
+BM_API int32_t bm_rrc_decode(int32_t root, const uint8_t* data, int32_t octets, int64_t* values,
+                             int32_t capacity, int32_t* count) BM_NOEXCEPT;
 
 #ifdef __cplusplus
 }

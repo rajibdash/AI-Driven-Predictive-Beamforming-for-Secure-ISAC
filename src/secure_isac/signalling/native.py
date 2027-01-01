@@ -5,17 +5,18 @@ The functions have the names and results of the Python parts next to this file. 
 beam_core.py, the path of the library is given and never searched.
 """
 import ctypes
-from ctypes import POINTER, byref, c_char_p, c_int32, c_uint32
+from ctypes import POINTER, byref, c_char_p, c_int32, c_int64, c_uint32
 from pathlib import Path
 
 from .. import config
-from . import beam_report, dci, mac
+from . import asn1, beam_report, dci, mac, rrc_values
 from .bits import Message, MessageError
 
-INTERFACE_VERSION = 1  # BM_INTERFACE_VERSION
+INTERFACE_VERSION = 2  # BM_INTERFACE_VERSION
 CRCS = ("24A", "24B", "24C", "16", "11", "6")  # in the order of their numbers
 FORMATS = ("1_1", "0_1")
 DIRECTIONS = ("downlink", "uplink")
+MAX_RRC = 9000  # octets, BM_RRC_MAX_OCTETS
 MAX_ELEMENTS = 64  # that a received block may have here
 ERRORS = {-1: "a pointer is missing", -2: "a setting is outside of its range",
           -3: "a value cannot be sent", -4: "the output is too small",
@@ -62,6 +63,8 @@ _ARGUMENTS = {
     "bm_activation_decode": (c_char_p, c_int32, POINTER(_Activation)),
     "bm_failure_encode": (POINTER(_Failure), c_char_p, c_int32, _INT),
     "bm_failure_decode": (c_char_p, c_int32, POINTER(_Failure)),
+    "bm_rrc_encode": (c_int32, POINTER(c_int64), c_int32, c_char_p, c_int32, _INT),
+    "bm_rrc_decode": (c_int32, c_char_p, c_int32, POINTER(c_int64), c_int32, _INT),
     "bm_block_encode": (c_int32, POINTER(_Element), c_int32, c_char_p, c_int32, c_char_p,
                         c_int32),
     "bm_block_decode": (c_int32, c_char_p, c_int32, POINTER(_Element), c_int32, _INT)}
@@ -227,3 +230,18 @@ class BeamMessages:
                    MAX_ELEMENTS, byref(count))
         return [mac.Element(e.number, block[e.start:e.start + e.size])
                 for e in items[:count.value]]
+
+    def encode_rrc(self, name: str, value):
+        """Octets of an RRC message, such as DL-DCCH-Message."""
+        numbers = rrc_values.to_numbers(name, value)
+        data, size = self._written("bm_rrc_encode", MAX_RRC, asn1.ROOTS.index(name),
+                                   (c_int64 * len(numbers))(*numbers), len(numbers))
+        return data[:size]
+
+    def decode_rrc(self, name: str, data: bytes):
+        """Value of a received RRC message."""
+        room, count = 16 * len(data) + 64, c_int32()
+        numbers = (c_int64 * room)()
+        self._call("bm_rrc_decode", asn1.ROOTS.index(name), data, len(data), numbers, room,
+                   byref(count))
+        return rrc_values.from_numbers(name, numbers[:count.value])

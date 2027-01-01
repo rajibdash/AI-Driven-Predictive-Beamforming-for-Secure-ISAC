@@ -1,6 +1,6 @@
 # Signalling messages
 
-**Status:** the L1 and L2 messages for beams are built (M1.8), in Python and in [C++](../../../cpp/README.md). The simulation does not use them yet (M1.12).
+**Status:** the L1 and L2 messages for beams are built (M1.8), and the encoding of the L3 messages (M1.9, in progress), in Python and in [C++](../../../cpp/README.md). The simulation does not use them yet (M1.12).
 
 Writes and reads the messages of the [signalling record](../../../docs/signalling.md#signalling-record) as bits. Until now, the simulation passed the values from one part to the next without a message.
 
@@ -8,7 +8,7 @@ Writes and reads the messages of the [signalling record](../../../docs/signallin
 | --- | --- |
 | **Input** | Values of a message, or received bits |
 | **Output** | Bits, or the checked values. A wrong message gives `MessageError` and must be dropped |
-| **Specification** | Release 17: TS 38.212 V17.13.0, TS 38.214 V17.16.0, TS 38.321 V17.15.0, TS 38.133 V17.23.0 |
+| **Specification** | Release 17: TS 38.212 V17.13.0, TS 38.214 V17.16.0, TS 38.321 V17.15.0, TS 38.331 V17.18.0, TS 38.133 V17.23.0. Encoding rules of ITU-T X.691 |
 | **Work items** | M1.8 to M1.12 |
 | **Done when** | Python and C++ give equal bits, and each received message is checked |
 | **Not included** | Polar coding, modulation, and search for the DCI in the control region |
@@ -25,6 +25,20 @@ Writes and reads the messages of the [signalling record](../../../docs/signallin
 | **S18** | DCI format 0_1 with the CSI request field | [dci.py](dci.py) | 48 bits, and 24 parity bits |
 
 The MAC elements are carried in a transport block with subheaders, in the specified order, and with padding.
+
+## RRC messages (M1.9, in progress)
+
+RRC messages have no fixed fields: each optional field that is present moves all bits after it. They are therefore not written by hand, but follow a schema that [asn1.py](asn1.py) generates from the text of TS 38.331.
+
+| Part | Content |
+| --- | --- |
+| [asn1.py](asn1.py) | Compiler from ASN.1 to [rrc_schema.json](rrc_schema.json) for Python, and to a table for C++ |
+| [uper.py](uper.py), [rrc.cpp](../../../cpp/src/rrc.cpp) | Write and read any message of the schema, in the unaligned packed encoding rules |
+| [rrc_values.py](rrc_values.py) | Order of the values for the C++ interface |
+| **Messages** | UE capability, RRC reconfiguration with cell group, TCI states, CSI measurement, SRS, and DRX; security mode command; re-establishment; and the answers of the device |
+| **Not supported** | Types that this study does not need, such as sidelink. They are never sent, and a received message that contains one is refused. Groups that a later release added are skipped, as their length is known |
+| **Checked with** | Bits worked out by hand, and 400 random and 400 damaged messages for each of the 4 message types, with equal results in Python and C++ |
+| **Still missing in M1.9** | The settings of this study as messages, and the setup of a device from them |
 
 ## Signals and work items
 
@@ -52,13 +66,13 @@ The [settings](../../../configs/signalling/main.yaml) choose the width of each f
 
 ## How a report value is read
 
-TS 38.133 gives each number an interval. RSRP_17 means −140 dBm up to −139 dBm, and a difference of 0 means less than 2 dB. The simulator rounds to the nearest step instead, which no device does ([F32](../../../docs/review-status.md#findings-of-the-cross-check)). Regret of P0, primary condition, 40 validation trajectories:
+TS 38.133 gives each number an interval. RSRP_17 means −140 dBm up to −139 dBm, and a difference of 0 means less than 2 dB. The base station reads the middle of each interval, as specified in [measured value](../../../docs/specs/measurement.md#measured-value). This was chosen from three readings ([F32](../../../docs/review-status.md#findings-of-the-cross-check)). Regret of P0, primary condition, 40 validation trajectories:
 
-| $`T_m`$ | Rounded, as simulated now | Intervals, read at the lower edge | Intervals, read in the middle |
+| $`T_m`$ | Rounded, as simulated before D51 | Intervals, read at the lower edge | Intervals, read in the middle |
 | ---: | ---: | ---: | ---: |
 | 20 ms | 1.9% | 2.3% | 1.7% |
 | 40 ms | 2.5% | 3.1% | 2.1% |
 | 80 ms | 4.1% | 4.9% | 3.5% |
 | 160 ms | 9.3% | 10.4% | 8.2% |
 
-The values that the simulator reports now fit in a message without a change.
+The simulator and the message code give the same values, which a test checks.

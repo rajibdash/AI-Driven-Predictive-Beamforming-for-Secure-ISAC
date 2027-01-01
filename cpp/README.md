@@ -1,6 +1,6 @@
 # C++ beam core
 
-**Status:** M0.8, M1.5, and M1.8. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The L1 and L2 messages are a library of their own (M1.8). The beam decision follows in M1.7, and the secrecy table in v1.0.
+**Status:** M0.8, M1.5, and M1.8. M1.9 is in progress. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The L1 and L2 messages are a library of their own (M1.8), which also writes and reads RRC messages (L3). The beam decision follows in M1.7, and the secrecy table in v1.0.
 
 The core contains the parts that a base station must run on time. Its rules are in the [software architecture](../docs/software-architecture.md#c-beam-core). Python is still the reference: both languages must give equal results.
 
