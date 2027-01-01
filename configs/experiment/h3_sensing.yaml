@@ -1,0 +1,10 @@
+# H3: does sensing reduce the loss during a blockage?
+# Validation seeds of docs/specs/scenario.md. The test set needs the owner's approval.
+radio: main
+scenario: blockage
+sensing: main
+predictor: gru
+policies: [p0, p0_ssb, p1, p2]
+measurement_periods_ms: [160]
+first_seed: 160000
+trajectories: 250

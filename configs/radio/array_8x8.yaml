@@ -1,0 +1,43 @@
+# docs/specs/README.md, codebook.md, and measurement.md
+decision_interval_ms: 20
+carrier:
+  frequency_ghz: 28
+  bandwidth_mhz: 400
+  resource_blocks: 264
+  subcarrier_spacing_khz: 120
+  tdd_pattern: DDDSU
+  special_downlink: 10 # symbols
+  special_guard: 2
+  special_uplink: 2
+  max_spectral_efficiency: 7.4 # bit/s/Hz
+  min_sinr_db: -6.7
+array:
+  columns: 8
+  rows: 8
+  height_m: 10
+  downtilt_deg: 20
+  element_gain_dbi: 5
+  wide_beams: 8
+  wide_columns: 8
+  wide_rows: 1
+measurement:
+  period_ms: 160
+  search: hierarchical
+  reported_beams: 4 # per round
+  report_all: false
+  noise_dbm_per_re: -113.0
+  error_db: 1
+  min_dbm: -140
+  max_dbm: -44
+  strongest_step_db: 1
+  other_step_db: 2
+  other_range_db: 30
+  known_beam_ms: 1280
+  active_beams: 8
+  ssb_period_ms: 20
+switching: # slots after the start of the narrow-beam measurement
+  report_slot: 9
+  conventional: {dci_slot: 12, ack_slot: 19, use_slot: 22} # P0
+  predicted: {dci_slot: 23, ack_slot: 29, use_slot: 32} # P1 to P3
+  inactive_extra_ms: 24.75
+  lost_downlink_slots: 2

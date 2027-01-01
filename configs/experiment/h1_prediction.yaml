@@ -1,0 +1,10 @@
+# H1: can beams be measured less often?
+# Validation seeds of docs/specs/scenario.md. The test set needs the owner's approval.
+radio: main
+scenario: primary
+sensing: main
+predictor: gru
+policies: [p0, p0_ssb, p1]
+measurement_periods_ms: [20, 40, 80, 160]
+first_seed: 150000
+trajectories: 250

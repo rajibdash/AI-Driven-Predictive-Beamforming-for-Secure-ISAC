@@ -1,0 +1,24 @@
+# docs/specs/sensing.md
+symbols: 56 # per update
+symbols_per_tdd_period: 4
+truck_symbols_per_tdd_period: 2
+update_period_ms: 80
+errors:
+  angle_deg: 0.5
+  range_m: 0.2
+  radial_speed_ms: 0.5
+  alignment_deg: 0.25
+  detection_probability: 0.95
+  wrong_target_share: 0.02
+  processing_age_ms: 10
+  min_radial_speed_ms: 0.61
+trust:
+  max_age_ms: 200
+  hidden_max_age_ms: 1500
+  max_track_distance: 9.2 # squared and normalized
+  max_range_difference_m: 25
+  max_angle_beamwidths: 1.5
+  acceleration_std: 1 # m/s^2
+  truck_length_m: 12
+  warning_horizon_ms: 1500
+  warning_step_ms: 20

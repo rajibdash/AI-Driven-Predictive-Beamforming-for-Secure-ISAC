@@ -13,7 +13,7 @@
 - [Build and dependencies](#build-and-dependencies)
 - [Test levels](#test-levels)
 
-This page fixes how the code of v1.0 is divided, and how the parts call each other. Fields are defined in the [records](specs/records.md), and values in the other [specifications](specs/README.md). No code exists yet.
+This page fixes how the code of v1.0 is divided, and how the parts call each other. Fields are defined in the [records](specs/records.md), and values in the other [specifications](specs/README.md). The [roadmap](roadmap.md#work-breakdown) shows which parts exist.
 
 ## Two languages, one behaviour
 
@@ -133,7 +133,7 @@ A wrong input to the policy is part of the study and is handled by it. A wrong p
 | Python | 3.12, one package `secure_isac`, built from `pyproject.toml` |
 | C++ | C++17, no external library, built with CMake 3.20 or later |
 | Warnings | Treated as errors in C++. Tests also run with address and undefined-behaviour checks |
-| Python packages | NumPy, PyTorch, PyArrow, PyYAML, and pytest. Exact versions are locked in M0.1 |
+| Python packages | NumPy, PyArrow, PyYAML, and pytest. Exact versions are locked in M0.1. PyTorch is added and locked in M1.4, the first work item that needs it ([D33](decisions/README.md)) |
 | Without a C++ compiler | The Python package works. The tests that compare both are skipped, and CI always runs them |
 | CI | Existing jobs, and one for C++: build, test, compare. CodeQL then also checks C++ |
 

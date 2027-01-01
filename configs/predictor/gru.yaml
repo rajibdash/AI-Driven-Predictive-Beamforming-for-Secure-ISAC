@@ -1,0 +1,21 @@
+# docs/specs/predictor.md
+method: gru
+history_ms: 1280
+next_ms: 14
+reserve_ms: 34
+inference_us: 1000 # planned value
+min_std_db: 0.5
+max_std_db: 15
+rsrp_offset_dbm: -100
+rsrp_scale_db: 15
+rsrp_floor_dbm: -125
+gru_units: 128
+dense_units: 128
+ranking_weight: 0.1
+training:
+  learning_rate: 0.001
+  batch_size: 256
+  max_epochs: 50
+  patience: 5
+  decisions_per_trajectory: 100
+  seeds: [0, 1, 2, 3, 4]

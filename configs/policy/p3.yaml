@@ -1,0 +1,22 @@
+# docs/specs/policy.md
+name: P3
+setting: main
+ai_enabled: true
+ciphering: true
+switching_margin_db: 1
+top1_limit: 0.9
+top4_limit: 0.9
+probability_samples: 256
+decision_margin_ms: 1.0 # T2: latest decision before use
+secrecy: # used by P3 only
+  max_outage: 0.05
+  min_rate: 1 # bit/s/Hz
+  reflection_allowance_db: 10 # starting value, set in M4.2
+  samples: 256
+  table_step_db: 0.25
+model_check:
+  active: false # only logged in the tests of H1 to H4
+  window: 200 # starting value, set in M1.4
+  min_std: 0.9
+  max_std: 1.1
+  failures: 2

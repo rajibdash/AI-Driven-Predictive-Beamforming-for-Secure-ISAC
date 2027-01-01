@@ -1,0 +1,36 @@
+# docs/specs/scenario.md. Primary condition (H1, H4)
+distance_m: 100
+speed_kmh: 120
+propagation: NLOS
+blockage: false
+user_height_m: 1.5
+acceleration_std: 1 # m/s^2
+acceleration_correlation_s: 2
+max_azimuth_deg: 30
+lead_in_s: 1.28
+step_ms: 5
+channel:
+  aligned_constant_db: 132.0 # K
+  los: {intercept_db: 32.4, distance_slope: 21, frequency_slope: 20, shadowing_db: 4, correlation_m: 10}
+  nlos: {intercept_db: 22.4, distance_slope: 35.3, frequency_slope: 21.3, shadowing_db: 7.8, correlation_m: 13}
+  wall_share: 0.8 # of the user distance
+  wall_loss_db: 6
+  scatterers: 4
+  scatterer_share: 0.8 # of the user distance
+  scatterer_near_m: -5 # from the user's lane
+  scatterer_far_m: 15
+  scatterer_height_m: 1.5
+  scatterer_loss_db: 10
+  scatterer_loss_std_db: 4
+blocker:
+  length_m: 12
+  height_m: 4
+  lane_offset_m: 4
+  speed_kmh: 80
+  earliest_start: 0.3 # share of the evaluated path
+  latest_start: 0.7
+  loss_db: 20
+  ramp_ms: 30
+eavesdropper:
+  behind_lane_m: 5
+  position_error_m: 3

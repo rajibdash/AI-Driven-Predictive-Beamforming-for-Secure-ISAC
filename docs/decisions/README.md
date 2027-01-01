@@ -36,5 +36,6 @@ This log records decisions that Rajib Kumar Dash has confirmed. D22 to D32 were 
 | **D30** | The track of the truck exists from the start (FC9) | Keeps the search out of v1.0. Recorded as L15 | [Error model](../specs/sensing.md#error-model-for-v10) | 2027-01-01 |
 | **D31** | Alignment offset of 0.25° in the main setting, and 0° and 0.5° for comparison (FC10) | The tracking filter cannot remove a fixed offset. The value is assumed | [Error model](../specs/sensing.md#error-model-for-v10) | 2027-01-01 |
 | **D32** | The order of steps in the policy applies on all pages, and there is no interference forecast (FC11) | Two pages gave different orders | [Policy](../specs/policy.md#steps-at-each-decision) | 2027-01-01 |
+| **D33** | PyTorch is locked in M1.4, and not in M0.1. Changes the build plan of baseline B1, and no specified value | Only the GRU needs it. The last version for the owner's Intel Mac, 2.2.2, has known vulnerabilities, so the training machine is chosen first | [Build](../software-architecture.md#build-and-dependencies) | 2027-01-01 |
 
 **To add a decision:** use the next ID, and give the reason and a link to the page that contains the value. A changed decision gets a new row that names the old one. Old rows stay.

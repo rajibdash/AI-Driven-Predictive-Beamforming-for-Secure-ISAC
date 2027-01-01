@@ -4,7 +4,7 @@
 
 This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. [Vendor work](docs/vendors.md#public-work-of-vendors) informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish its security.
 
-**Status:** Architecture, study design, and [implementation specifications](docs/specs/README.md) for the first release, frozen as [design baseline B1](docs/design-baseline.md) on 2027-01-01. No implementation or results yet.
+**Status:** Architecture, study design, and [implementation specifications](docs/specs/README.md) for the first release, frozen as [design baseline B1](docs/design-baseline.md) on 2027-01-01. Implementation of v0.1 has started. No results yet.
 
 ## Table of Contents
 
@@ -140,7 +140,7 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 
 Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists each work item with its dependencies and completion test, and the [evaluation plan](docs/evaluation.md) gives the hypotheses, metrics, and graphs.
 
-**To follow or join the work:** there is no code to run yet. The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). Implementation starts with work items M0.1 to M0.4 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
+**To follow or join the work:** the configuration and its tests exist, and there is no simulation yet ([run the tests](tests/README.md#run-the-tests)). The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). The next work items are M0.2 to M0.4 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
 
 ## Documentation
 
@@ -179,7 +179,7 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 
 ## Repository structure
 
-The folders for the study contain only descriptions and no code. Each one names its task, input, output, specification, and work items. `tools/` holds the scripts of the [CI pipeline](tools/README.md).
+Most folders for the study contain only descriptions so far. Each one names its task, input, output, specification, and work items. `tools/` holds the scripts of the [CI pipeline](tools/README.md).
 
 ```text
 ├── .github/workflows/            CI pipeline: validation, security, build, package, deployment
@@ -196,6 +196,7 @@ The folders for the study contain only descriptions and no code. Each one names 
 ├── results/                      Output of each run, not in Git
 ├── src/
 │   └── secure_isac/              Python package
+│       ├── config.py             Reads and checks the settings
 │       ├── records/              Data formats passed between the parts
 │       ├── radio/                Codebook, link, SINR, secrecy, and energy
 │       ├── timing/               Slots, TDD pattern, and deadlines
@@ -211,6 +212,8 @@ The folders for the study contain only descriptions and no code. Each one names 
 ├── AGENTS.md                     Rules for AI coding agents
 ├── CONTRIBUTING.md               Way of working
 ├── LICENSE                       MIT
+├── pyproject.toml                Python package, tests, and code style
+├── requirements.txt              Exact versions of the packages used
 └── README.md                     This page
 ```
 

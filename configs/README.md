@@ -1,10 +1,10 @@
 # Configurations
 
-**Status:** planned. This folder contains no configuration files yet.
+**Status:** created in M0.1. The package checks every file when it reads it. A missing, unknown, or wrong value stops the run, and there are no hidden defaults.
 
 Every value that can change between runs is stored here as YAML, and not in the code.
 
-| Planned subfolder | Content | Specification |
+| Subfolder | Content | Specification |
 | --- | --- | --- |
 | `scenario/` | Distance, speed, LOS or NLOS, blockage, and eavesdropper | [scenario.md](../docs/specs/scenario.md) |
 | `radio/` | Array, codebook, TDD pattern, and measurement period | [codebook.md](../docs/specs/codebook.md), [measurement.md](../docs/specs/measurement.md) |
@@ -12,5 +12,7 @@ Every value that can change between runs is stored here as YAML, and not in the 
 | `predictor/` | Model size and training settings | [predictor.md](../docs/specs/predictor.md) |
 | `policy/` | Margins, secrecy limit, and main or extended setting | [policy.md](../docs/specs/policy.md) |
 | `experiment/` | Combination of the files above for one hypothesis | [Evaluation plan](../docs/evaluation.md) |
+
+An experiment names the files it combines. The experiments here use validation seeds, as a test run needs the owner's approval.
 
 If a value here differs from the specification, the specification is corrected first.

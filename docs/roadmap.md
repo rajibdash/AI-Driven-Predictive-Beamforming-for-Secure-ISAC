@@ -81,9 +81,9 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **DR6** | Choose the external [datasets](datasets.md#open-points), and ask for their licences | – | Review | None | Licence answers are recorded | Waiting for owner |
 | **DR7** | CI pipeline for documents | – | Review | None | Checks run on every change | Done |
 | **DR8** | Freeze the design and the software architecture as [baseline B1](design-baseline.md) | – | Review | DR1 | The owner has approved B1, and CI protects its pages | Done |
-| **M0.1** | Repository setup, configuration, automated tests | 3 | v0.1 | DR4 | Tests run on every change | Ready |
-| **M0.2** | `Observation`, `BeamForecast`, `BeamDecision`, and `Evaluation` records | 3 | v0.1 | M0.1 | Schema tests pass | Planned |
-| **M0.3** | Array and 64-beam codebook for 8 × 8 and 16 × 4 | 5 | v0.1 | M0.1 | Gain and beamwidth match theory | Planned |
+| **M0.1** | Repository setup, configuration, automated tests | 3 | v0.1 | DR4 | Tests run on every change | Done |
+| **M0.2** | `Observation`, `BeamForecast`, `BeamDecision`, and `Evaluation` records | 3 | v0.1 | M0.1 | Schema tests pass | Ready |
+| **M0.3** | Array and 64-beam codebook for 8 × 8 and 16 × 4 | 5 | v0.1 | M0.1 | Gain and beamwidth match theory | Ready |
 | **M0.4** | Link, SINR, secrecy, and energy functions | 5 | v0.1 | M0.3 | Values of the [system budgets](system-budgets.md#system-budgets) are reproduced | Planned |
 | **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | v0.1 | M0.3 | Path loss follows TR 38.901 | Planned |
 | **M0.6** | Slot timing with DDDSU and uplink limits | 5 | v0.1 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) | Planned |

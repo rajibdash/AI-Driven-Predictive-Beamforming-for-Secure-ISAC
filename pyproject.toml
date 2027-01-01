@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools==84.2.1"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "secure-isac"
+version = "0.1.0.dev0"
+description = "Simulation study of predictive beamforming for secure ISAC"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Rajib Kumar Dash" }]
+requires-python = ">=3.12"
+# Exact versions with checksums are in requirements.txt.
+dependencies = ["numpy>=1.26.4,<2", "pyarrow>=25,<26", "pyyaml>=6.0.2,<7"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config -ra"
+filterwarnings = ["error"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "NPY"]

@@ -41,7 +41,7 @@ jobs:
       - name: Look for known vulnerabilities
         run: |
           pipx run pip-audit==2.10.1 --require-hashes -r tools/ci/requirements.txt
-          if [ -f pyproject.toml ]; then pipx run pip-audit==2.10.1 .; fi
+          pipx run pip-audit==2.10.1 --require-hashes -r requirements.txt
       - name: Review new dependencies
         if: github.event_name == 'pull_request'
         uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1

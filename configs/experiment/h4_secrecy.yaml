@@ -1,0 +1,10 @@
+# H4: what does secrecy cost in rate?
+# Validation seeds of docs/specs/scenario.md. The test set needs the owner's approval.
+radio: main
+scenario: primary
+sensing: main
+predictor: gru
+policies: [p0, p1, p2, p3]
+measurement_periods_ms: [160]
+first_seed: 150000
+trajectories: 250
