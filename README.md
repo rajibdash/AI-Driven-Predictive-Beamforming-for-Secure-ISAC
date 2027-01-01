@@ -158,11 +158,13 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 | [End to end](docs/end-to-end.md) | One decision through all layers, layer services, and steps of the implementation (draft) |
 | [Signalling and interface impact](docs/signalling.md) | Signals between all layers and the scheduler, interfaces, TDD pattern, and 3GPP uplink limits |
 | [Scheduler deadlines and multi-user operation](docs/scheduler.md) | Deadlines T1 to T4, RRM algorithms, and timing profiles |
+| [Uplink MU-MIMO with DDDSU](docs/uplink-mu-mimo.md) | Proposal: three device configurations, their rates, and the use of beam prediction |
 | **Plan** | |
 | [Implementation roadmap](docs/roadmap.md) | Releases, milestones, and risks, and **one table with the status of all work** |
 | [Traceability](docs/traceability.md) | Links each hypothesis to its requirement, specification, work item, test, and graph |
 | [AI safety and guardrails](docs/ai-safety.md) | What limits the model when it is wrong, late, or attacked |
 | [Limitations](docs/limitations.md) | What the study cannot show, and how each limit affects the results |
+| [Design review](docs/design-review.md) | Gaps for production quality, and the proposed order of work |
 | [KPIs, counters, and events](docs/kpis.md) | Affected 3GPP counters, true and false decisions, and new KPIs (draft) |
 | [Evaluation plan](docs/evaluation.md) | Operating region, hypotheses, method, metrics, and graphs |
 | [Datasets and final testing](docs/datasets.md) | Own simulation, DeepMIMO, and DeepSense 6G, with fit, limits, and licences (draft) |

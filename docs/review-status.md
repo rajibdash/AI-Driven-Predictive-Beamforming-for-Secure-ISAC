@@ -51,6 +51,8 @@ Listed in the proposed order of review. All have passed the format check.
 | [Research notes](research-notes.md) | Sources not read in full | Not yet | **Novelty** against IEEE paper 11717704 is not resolved |
 | [KPIs and events](kpis.md) | 3GPP counter names checked in two releases | Not yet | Limits for a correct warning (200 ms) and correct sensing (1.6°) are proposals |
 | [End to end](end-to-end.md) | Slot times calculated | Not yet | Layers left out of v1.0 are listed on the page |
+| [Uplink MU-MIMO](uplink-mu-mimo.md) | Rates calculated once | Not yet | New page. A proposal outside the baseline |
+| [Design review](design-review.md) | Compared with the other pages and the code | Not yet | New page. Each row needs a decision |
 
 "None known" means that no problem has been found so far. It does not mean that the page is correct.
 
