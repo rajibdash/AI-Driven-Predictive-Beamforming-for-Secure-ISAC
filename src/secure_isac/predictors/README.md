@@ -1,6 +1,6 @@
 # Predictors
 
-**Status:** planned. This folder contains no code yet.
+**Status:** the [model input](features.py) is built (M1.2), and is the same in training and operation. The predictors follow in M1.3 and M1.4.
 
 Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output, so that they can be exchanged.
 

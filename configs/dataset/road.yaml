@@ -1,0 +1,11 @@
+# docs/specs/scenario.md, Trajectories. The test sets need the owner's approval.
+# Each trajectory has its own seed: first_seed, first_seed + 1, and so on.
+distances_m: [25, 50, 100, 200]
+speeds_kmh: [30, 60, 120]
+training: {conditions: all, per_condition: 100, first_seed: 0}
+validation: {conditions: all, per_condition: 20, first_seed: 100000}
+validation_primary: {conditions: primary, per_condition: 250, first_seed: 150000}
+validation_blockage: {conditions: blockage, per_condition: 250, first_seed: 160000}
+test: {conditions: all, per_condition: 50, first_seed: 200000}
+test_primary: {conditions: primary, per_condition: 1000, first_seed: 300000}
+test_blockage: {conditions: blockage, per_condition: 1000, first_seed: 400000}

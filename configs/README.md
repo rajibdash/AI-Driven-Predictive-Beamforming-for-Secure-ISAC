@@ -11,6 +11,7 @@ Every value that can change between runs is stored here as YAML, and not in the 
 | `sensing/` | Signal, echo assumptions, error levels, and trust limits | [sensing.md](../docs/specs/sensing.md) |
 | `predictor/` | Model size and training settings | [predictor.md](../docs/specs/predictor.md) |
 | `policy/` | Margins, secrecy limit, and main or extended setting | [policy.md](../docs/specs/policy.md) |
+| `dataset/` | Conditions, number of trajectories, and seeds of each data set | [scenario.md](../docs/specs/scenario.md#trajectories) |
 | `experiment/` | Combination of the files above for one hypothesis | [Evaluation plan](../docs/evaluation.md) |
 
 An experiment names the files it combines. The experiments here use validation seeds, as a test run needs the owner's approval.

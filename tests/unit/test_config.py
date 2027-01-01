@@ -11,9 +11,10 @@ from secure_isac.config import ConfigError
 # Function and one complete file for each kind of configuration
 LOADERS = {"radio": config.load_radio, "scenario": config.load_scenario,
            "sensing": config.load_sensing, "predictor": config.load_predictor,
-           "policy": config.load_policy}
+           "policy": config.load_policy,
+           "dataset": config.load_datasets}
 MAIN = {"radio": "main", "scenario": "primary", "sensing": "main", "predictor": "gru",
-        "policy": "p3"}
+        "policy": "p3", "dataset": "road"}
 
 
 @pytest.fixture

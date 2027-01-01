@@ -1,6 +1,6 @@
 # Scenarios
 
-**Status:** the [road](road.py) with the user and the truck, the [channel](channel.py), and the [trajectory](trajectory.py) are built (M0.5). The data sets follow in M1.2, and the eavesdropper in M4.1.
+**Status:** the [road](road.py) with the user and the truck, the [channel](channel.py), and the [trajectory](trajectory.py) are built (M0.5). The [data sets](datasets.py) and the [adapter for DeepMIMO](deepmimo.py) are built (M1.2), and no DeepMIMO file has been read yet. The eavesdropper follows in M4.1.
 
 Creates trajectories and the true channel. Adapters for DeepMIMO, and later Sionna RT and DeepSense 6G, belong here.
 

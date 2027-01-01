@@ -91,3 +91,7 @@ def test_run_description(tmp_path, configs):
         save_run(tmp_path / "run.yaml", experiment, commit)
     with pytest.raises(RecordError, match="commit"):
         save_run(tmp_path / "other.yaml", experiment, "main")
+    # This repository uses SHA-256, with 64 characters. A shortened number is not enough.
+    save_run(tmp_path / "sha256.yaml", experiment, 64 * "a")
+    with pytest.raises(RecordError, match="commit"):
+        save_run(tmp_path / "short.yaml", experiment, 50 * "a")

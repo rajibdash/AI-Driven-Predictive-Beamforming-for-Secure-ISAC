@@ -77,8 +77,8 @@ def load_records(path, kind):
 
 def save_run(path, configuration, git_commit):
     """Write the configuration of a run and the Git commit of the code to a new YAML file."""
-    require(re.fullmatch("[0-9a-f]{40}", git_commit),
-            "the Git commit must be given with all 40 characters")
+    require(re.fullmatch("[0-9a-f]{40}|[0-9a-f]{64}", git_commit),
+            "the Git commit must be given with all 40 (SHA-1) or 64 (SHA-256) characters")
     data = {"schema_version": SCHEMA_VERSION, "git_commit": git_commit,
             "configuration": _lists(asdict(configuration))}
     path, part = _new_file(path)

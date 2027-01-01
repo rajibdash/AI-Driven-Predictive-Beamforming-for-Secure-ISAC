@@ -9,7 +9,13 @@ from dataclasses import replace
 
 import pytest
 
-from secure_isac.config import load_experiment, load_policy, load_radio, load_scenario
+from secure_isac.config import (
+    load_datasets,
+    load_experiment,
+    load_policy,
+    load_radio,
+    load_scenario,
+)
 
 
 @pytest.fixture(scope="module")
@@ -214,3 +220,14 @@ def test_no_experiment_uses_the_test_set(configs):  # specs/scenario.md, AGENTS.
     for path in (configs / "experiment").glob("*.yaml"):
         e = load_experiment(path)
         assert e.first_seed + e.trajectories <= 200_000, path.name
+
+
+def test_data_sets(configs):  # specs/scenario.md, Trajectories
+    d = load_datasets(configs / "dataset" / "road.yaml")
+    assert d.distances_m == (25, 50, 100, 200) and d.speeds_kmh == (30, 60, 120)
+    assert {n: (s.conditions, s.per_condition, s.first_seed) for n, s in d.sets.items()} == {
+        "training": ("all", 100, 0), "validation": ("all", 20, 100_000),
+        "validation_primary": ("primary", 250, 150_000),
+        "validation_blockage": ("blockage", 250, 160_000), "test": ("all", 50, 200_000),
+        "test_primary": ("primary", 1000, 300_000),
+        "test_blockage": ("blockage", 1000, 400_000)}

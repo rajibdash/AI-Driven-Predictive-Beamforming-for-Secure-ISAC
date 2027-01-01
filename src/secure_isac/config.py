@@ -295,6 +295,11 @@ class Eavesdropper:
         _not_negative(self, "behind_lane_m", "position_error_m")
 
 
+def _is_tested(distance_m, speed_kmh, blockage):
+    """A blockage at 25 m and 120 km/h would last longer than the path."""
+    return not (blockage and distance_m == 25 and speed_kmh == 120)
+
+
 @dataclass(frozen=True)
 class Scenario:
     """Road, movement, channel, truck, and eavesdropper of one condition."""
@@ -324,7 +329,7 @@ class Scenario:
         _require(0 < self.max_azimuth_deg < 90, "max_azimuth_deg must be between 0 and 90")
         _require(self.blocker.lane_offset_m < self.distance_m,
                  "lane_offset_m must be below distance_m")
-        _require(not (self.blockage and self.distance_m == 25 and self.speed_kmh == 120),
+        _require(_is_tested(self.distance_m, self.speed_kmh, self.blockage),
                  "blockage is not tested at 25 m and 120 km/h, as it lasts longer than the path")
 
 
@@ -505,6 +510,60 @@ class Policy:
         _positive(self, "probability_samples")
 
 
+# Data sets -----------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class DataSet:
+    """Trajectories of one set. Each one has its own seed."""
+
+    conditions: Literal["all", "primary", "blockage"]
+    per_condition: int  # trajectories
+    first_seed: int
+
+    def __post_init__(self):
+        _positive(self, "per_condition")
+        _not_negative(self, "first_seed")
+
+
+@dataclass(frozen=True)
+class DataSets:
+    """Conditions and sets of docs/specs/scenario.md. No two sets share a seed."""
+
+    distances_m: tuple[float, ...]
+    speeds_kmh: tuple[float, ...]
+    training: DataSet
+    validation: DataSet
+    validation_primary: DataSet
+    validation_blockage: DataSet
+    test: DataSet
+    test_primary: DataSet
+    test_blockage: DataSet
+
+    def __post_init__(self):
+        for name in ("distances_m", "speeds_kmh"):
+            values = getattr(self, name)
+            _require(values and len(set(values)) == len(values) and min(values) > 0,
+                     f"{name} must be different values above 0")
+        sets = sorted((s.first_seed, s.first_seed + self.size(n), n) for n, s in self.sets.items())
+        for (_, end, a), (begin, _, b) in zip(sets, sets[1:], strict=False):
+            _require(end <= begin, f"{a} and {b} share seeds")
+
+    @property
+    def sets(self):
+        """All sets by name."""
+        return {f.name: getattr(self, f.name) for f in fields(self) if f.type is DataSet}
+
+    def combinations(self):
+        """Distance, speed, propagation, and blockage of all conditions."""
+        return [(d, v, p, b) for d in self.distances_m for v in self.speeds_kmh
+                for p in ("LOS", "NLOS") for b in (False, True) if _is_tested(d, v, b)]
+
+    def size(self, name):
+        """Number of trajectories in a set."""
+        s = getattr(self, name)
+        return s.per_condition * (len(self.combinations()) if s.conditions == "all" else 1)
+
+
 # Experiment ----------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -641,6 +700,11 @@ def load_predictor(path):
 def load_policy(path):
     """Load a file of configs/policy."""
     return _load(Policy, path)
+
+
+def load_datasets(path):
+    """Load a file of configs/dataset."""
+    return _load(DataSets, path)
 
 
 def load_experiment(path):

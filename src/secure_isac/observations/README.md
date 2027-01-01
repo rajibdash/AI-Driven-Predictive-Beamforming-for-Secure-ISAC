@@ -1,6 +1,6 @@
 # Observations
 
-**Status:** the [beam measurement](measurement.py) is built (M1.1): hierarchical and exhaustive search, SSB, error, and quantized reports. Sensed positions follow in M3.1.
+**Status:** the [beam measurement](measurement.py) is built (M1.1): hierarchical and exhaustive search, SSB, error, and quantized reports. The [history](history.py) puts the reports of 1.28 s into an `Observation` (M1.2). Sensed positions follow in M3.1.
 
 Turns the true channel into what the network can know: quantized beam reports and sensed positions with error, age, and loss.
 

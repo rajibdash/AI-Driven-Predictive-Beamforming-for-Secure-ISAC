@@ -2,7 +2,7 @@
 
 [Back to the main README](../README.md)
 
-**Status:** draft for review. Facts about external data were read from the project websites on 2027-01-01. No dataset has been downloaded or generated, so file contents are not checked. The choice of datasets is a proposal.
+**Status:** draft for review. Facts about external data were read from the project websites on 2027-01-01. No external dataset has been downloaded, so file contents are not checked. The choice of external datasets is a proposal. The own simulation (level 1) can be generated since M1.2, and the adapter for DeepMIMO (level 2) is tested with paths in its format, but not yet with its files.
 
 **Contents**
 
@@ -41,6 +41,14 @@ The data is generated from the [scenario specification](specs/scenario.md). All 
 | **Test, blockage condition** | **1,000** | **H3** |
 | Test, all 46 conditions | 2,300 | Reported |
 
+**Create a set** from the root of the repository, here the validation set. The command refuses the test sets, which need the owner's approval:
+
+```text
+.venv/bin/python -m secure_isac.training_data validation
+```
+
+The validation set has 448,184 rows of 20 ms and takes 124 MB. It was created in about half a minute on a laptop with 8 threads. Each row holds the beam report and the true RSRP of the next target, so that samples of every measurement period and horizon come from the same file.
+
 **Limit:** training and test data come from the same channel model. This level cannot show that the method works in another environment.
 
 ## Level 2: independent ray tracing with DeepMIMO
@@ -56,6 +64,8 @@ DeepMIMO provides the paths between base stations and users from a ray tracer, w
 | Base stations | 18, at 6 m height | 4, at 4.5 m height | 2, at 6 m height |
 | Paths | Up to 4 reflections | Up to 2 reflections and 1 diffuse scattering, with Doppler | Up to 2 reflections and 1 transmission |
 | Use here | **Proposed for H1** | **Proposed for traffic** | Not used: wrong carrier |
+
+**Unit of the power.** The DeepMIMO documentation names both dBm and dBW. The [adapter](../src/secure_isac/scenarios/deepmimo.py) reads the power as path gain in dB, which is how the DeepMIMO tool calculates its path loss. It compares the direct paths with the loss in free space, and refuses data that differs by more than 6 dB.
 
 **O1: can beams be measured less often?** A vehicle is moved along a row of user positions. At 120 km/h it covers 0.67 m in 20 ms, which is about 3 positions, so all measurement periods from 20 to 160 ms can be tested. The scene is static, so there is no moving blocker.
 
@@ -97,6 +107,8 @@ Scenario 31 is the only one on a different street. It is therefore proposed as t
 
 - **17 to 30:** blockage recordings with a fixed transmitter and receiver. The user does not move, so they do not test beam prediction. They may be used later to test blockage detection alone.
 - **42 to 44:** described by the project as its first real-world ISAC scenarios. They are indoor, with 2,100 samples each, so they do not match a road.
+
+**U6G-WISE (considered, not used).** Measured data from office rooms and a corridor at 6.954 GHz, with 2 receive channels per sample. It has no beam IDs, no calibrated power, and no road, so it cannot test H1, H3, or H4. The archives take about 167 GB, and its description names no licence for the data. The received OFDM symbols could later test channel estimation.
 
 ## What each dataset can show
 
@@ -148,5 +160,7 @@ This is a careful reading and not legal advice.
 
 - DeepMIMO: [scenario O1](https://deepmimo.net/scenarios/v4/o1_28), [scenario DD1](https://deepmimo.net/scenarios/v3/dynamic-doppler-dd1), [scenario O2 Dynamic](https://deepmimo.net/scenarios/v2/o2-dynamic), [licence page](https://deepmimo.net/license), [tool](https://github.com/DeepMIMO/DeepMIMO), and [paper](https://arxiv.org/abs/1902.06435)
 - DeepSense 6G: [scenarios](https://www.deepsense6g.net/scenarios/), [testbeds](https://www.deepsense6g.net/data-collection/), and [paper](https://arxiv.org/abs/2211.09769)
+- DeepMIMO [conventions](https://github.com/DeepMIMO/DeepMIMO/blob/main/docs/resources/conventions.md) and [file format](https://github.com/DeepMIMO/DeepMIMO/blob/main/docs/resources/specs.md)
+- U6G-WISE: [list of files](https://github.com/rajibdash/U6G-WISE/blob/main/URL.txt), and the description files named there
 - Use of scenarios 31 to 34: [beam prediction challenge 2022](https://arxiv.org/abs/2209.07519)
 - Licence texts: [CC BY-NC-ND 4.0](https://creativecommons.org/licenses/by-nc-nd/4.0/) and [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
