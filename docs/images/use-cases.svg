@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 536" width="900" height="536" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="15">
+<title id="t">Use cases</title><desc id="d">Eight use cases: moving vehicle, slow user, blockage, eavesdropper, separate target, many users, neighbouring cell, and sensing privacy.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<rect width="900" height="536" fill="#ffffff"/>
+<text x="20" y="28" text-anchor="start" fill="#1f2937" font-size="17" font-weight="700">Use cases</text>
+<g transform="translate(14,44)">
+<rect x="0.0" y="0.0" width="212.0" height="194.0" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+<text x="10" y="21" text-anchor="start" fill="#1f2937" font-size="14" font-weight="700">UC1 Moving vehicle</text>
+<path transform="translate(20,88) rotate(-7.3)" d="M0,0 C67.95,-15 146.47,-15 151,0 C146.47,15 67.95,15 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<path transform="translate(20,88) rotate(10.9)" d="M0,0 C68.85000000000001,-15 148.41,-15 153,0 C148.41,15 68.85000000000001,15 0,0z" fill="#d1d5db" fill-opacity="0.7" stroke="#6b7280" stroke-width="1.5"/>
+<rect x="15.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<line x1="20.0" y1="110.0" x2="20.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<circle cx="165" cy="68" r="11" fill="#1d4ed8"/>
+<text x="165" y="73" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<line x1="165" y1="125" x2="165" y2="84" stroke="#374151" stroke-width="2" stroke-dasharray="" marker-end="url(#a)"/>
+<line x1="150" y1="62" x2="34" y2="74" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="1.0" y="148.0" width="210.0" height="45.0" rx="6" fill="#f3f4f6" stroke="#f3f4f6"/>
+<text x="10" y="166" text-anchor="start" fill="#1f2937" font-size="13">User is also the target</text>
+<text x="10" y="184" text-anchor="start" fill="#1f2937" font-size="13">First release</text>
+</g>
+<g transform="translate(234,44)">
+<rect x="0.0" y="0.0" width="212.0" height="194.0" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+<text x="10" y="21" text-anchor="start" fill="#1f2937" font-size="14" font-weight="700">UC2 Slow user</text>
+<rect x="15.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<line x1="20.0" y1="110.0" x2="20.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<path transform="translate(20,88) rotate(0.0)" d="M0,0 C49.5,-15 106.7,-15 110,0 C106.7,15 49.5,15 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<circle cx="128" cy="88" r="11" fill="#1d4ed8"/>
+<text x="128" y="93" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<line x1="128" y1="112" x2="146" y2="112" stroke="#374151" stroke-width="2" stroke-dasharray="" marker-end="url(#a)"/>
+<rect x="1.0" y="148.0" width="210.0" height="45.0" rx="6" fill="#f3f4f6" stroke="#f3f4f6"/>
+<text x="10" y="166" text-anchor="start" fill="#1f2937" font-size="13">Prediction may add nothing</text>
+<text x="10" y="184" text-anchor="start" fill="#1f2937" font-size="13">First release</text>
+</g>
+<g transform="translate(454,44)">
+<rect x="0.0" y="0.0" width="212.0" height="194.0" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+<text x="10" y="21" text-anchor="start" fill="#1f2937" font-size="14" font-weight="700">UC3 Blockage ahead</text>
+<path transform="translate(20,88) rotate(-28.3)" d="M0,0 C45.45,-15 97.97,-15 101,0 C97.97,15 45.45,15 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<rect x="15.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<line x1="20.0" y1="110.0" x2="20.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<path transform="translate(20,88) rotate(7.6)" d="M0,0 C38.7,-15 83.42,-15 86,0 C83.42,15 38.7,15 0,0z" fill="#d1d5db" fill-opacity="0.7" stroke="#6b7280" stroke-width="1.5"/>
+<rect x="92.0" y="80.0" width="40.0" height="38.0" rx="0" fill="#9ca3af" stroke="#4b5563"/>
+<rect x="80.0" y="32.0" width="70.0" height="10.0" rx="0" fill="#9ca3af" stroke="#4b5563"/>
+<line x1="115" y1="44" x2="170" y2="88" stroke="#15803d" stroke-width="2" stroke-dasharray="" marker-end="url(#a)"/>
+<circle cx="178" cy="98" r="11" fill="#1d4ed8"/>
+<text x="178" y="103" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<rect x="1.0" y="148.0" width="210.0" height="45.0" rx="6" fill="#f3f4f6" stroke="#f3f4f6"/>
+<text x="10" y="166" text-anchor="start" fill="#1f2937" font-size="13">Use a reflected path</text>
+<text x="10" y="184" text-anchor="start" fill="#1f2937" font-size="13">First release</text>
+</g>
+<g transform="translate(674,44)">
+<rect x="0.0" y="0.0" width="212.0" height="194.0" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+<text x="10" y="21" text-anchor="start" fill="#1f2937" font-size="14" font-weight="700">UC4 Eavesdropper nearby</text>
+<path transform="translate(20,88) rotate(9.7)" d="M0,0 C68.4,-15 147.44,-15 152,0 C147.44,15 68.4,15 0,0z" fill="#fca5a5" fill-opacity="0.7" stroke="#dc2626" stroke-width="1.5"/>
+<path transform="translate(20,88) rotate(-5.1)" d="M0,0 C70.2,-15 151.32,-15 156,0 C151.32,15 70.2,15 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<rect x="15.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<line x1="20.0" y1="110.0" x2="20.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<circle cx="172" cy="72" r="11" fill="#1d4ed8"/>
+<text x="172" y="77" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<circle cx="150" cy="110" r="11" fill="#b91c1c"/>
+<text x="150" y="115" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">E</text>
+<rect x="1.0" y="148.0" width="210.0" height="45.0" rx="6" fill="#f3f4f6" stroke="#f3f4f6"/>
+<text x="10" y="166" text-anchor="start" fill="#1f2937" font-size="13">Block the risky beam ID</text>
+<text x="10" y="184" text-anchor="start" fill="#1f2937" font-size="13">First release</text>
+</g>
+<g transform="translate(14,248)">
+<rect x="0.0" y="0.0" width="212.0" height="194.0" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+<text x="10" y="21" text-anchor="start" fill="#1f2937" font-size="14" font-weight="700">UC5 Separate target</text>
+<path transform="translate(20,88) rotate(8.6)" d="M0,0 C70.65,-15 152.29,-15 157,0 C152.29,15 70.65,15 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<path transform="translate(20,88) rotate(-22)" d="M0,0 C63.0,-11 135.79999999999998,-11 140,0 C135.79999999999998,11 63.0,11 0,0z" fill="#ddd6fe" fill-opacity="0.7" stroke="#7c3aed" stroke-width="1.5"/>
+<rect x="15.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<line x1="20.0" y1="110.0" x2="20.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<circle cx="172" cy="112" r="11" fill="#1d4ed8"/>
+<text x="172" y="117" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<path d="M150 30 l14 14 l-14 14 l-14 -14z" fill="#7c3aed"/>
+<text x="150" y="49" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">T</text>
+<line x1="135" y1="42" x2="34" y2="70" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<rect x="1.0" y="148.0" width="210.0" height="45.0" rx="6" fill="#f3f4f6" stroke="#f3f4f6"/>
+<text x="10" y="166" text-anchor="start" fill="#1f2937" font-size="13">Two beams share power</text>
+<text x="10" y="184" text-anchor="start" fill="#1f2937" font-size="13">Release 2.0</text>
+</g>
+<g transform="translate(234,248)">
+<rect x="0.0" y="0.0" width="212.0" height="194.0" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+<text x="10" y="21" text-anchor="start" fill="#1f2937" font-size="14" font-weight="700">UC6 Many users</text>
+<path transform="translate(20,88) rotate(-16.3)" d="M0,0 C65.25,-9 140.65,-9 145,0 C140.65,9 65.25,9 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<path transform="translate(20,88) rotate(-9.0)" d="M0,0 C73.8,-9 159.07999999999998,-9 164,0 C159.07999999999998,9 73.8,9 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<path transform="translate(20,88) rotate(3.9)" d="M0,0 C69.75,-9 150.35,-9 155,0 C150.35,9 69.75,9 0,0z" fill="#d1d5db" fill-opacity="0.7" stroke="#6b7280" stroke-width="1.5"/>
+<path transform="translate(20,88) rotate(13.1)" d="M0,0 C59.85,-9 129.01,-9 133,0 C129.01,9 59.85,9 0,0z" fill="#d1d5db" fill-opacity="0.7" stroke="#6b7280" stroke-width="1.5"/>
+<rect x="15.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<line x1="20.0" y1="110.0" x2="20.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<circle cx="150" cy="50" r="10" fill="#1d4ed8"/>
+<text x="150" y="55" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<circle cx="175" cy="66" r="10" fill="#1d4ed8"/>
+<text x="175" y="71" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<circle cx="170" cy="98" r="10" fill="#1d4ed8"/>
+<text x="170" y="103" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<circle cx="142" cy="118" r="10" fill="#1d4ed8"/>
+<text x="142" y="123" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<rect x="1.0" y="148.0" width="210.0" height="45.0" rx="6" fill="#f3f4f6" stroke="#f3f4f6"/>
+<text x="10" y="166" text-anchor="start" fill="#1f2937" font-size="13">Group users by beam ID</text>
+<text x="10" y="184" text-anchor="start" fill="#1f2937" font-size="13">Release 2.0</text>
+</g>
+<g transform="translate(454,248)">
+<rect x="0.0" y="0.0" width="212.0" height="194.0" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+<text x="10" y="21" text-anchor="start" fill="#1f2937" font-size="14" font-weight="700">UC7 Neighbouring cell</text>
+<path transform="translate(20,88) rotate(-2.9)" d="M0,0 C40.5,-15 87.3,-15 90,0 C87.3,15 40.5,15 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<path transform="translate(192,88) rotate(178.6)" d="M0,0 C40.5,-15 87.3,-15 90,0 C87.3,15 40.5,15 0,0z" fill="#fde68a" fill-opacity="0.7" stroke="#d97706" stroke-width="1.5"/>
+<rect x="15.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<line x1="20.0" y1="110.0" x2="20.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<rect x="187.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#d97706" stroke="#1e3a8a"/>
+<line x1="192.0" y1="110.0" x2="192.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<circle cx="106" cy="86" r="11" fill="#1d4ed8"/>
+<text x="106" y="91" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<rect x="1.0" y="148.0" width="210.0" height="45.0" rx="6" fill="#f3f4f6" stroke="#f3f4f6"/>
+<text x="10" y="166" text-anchor="start" fill="#1f2937" font-size="13">Avoid beam collision</text>
+<text x="10" y="184" text-anchor="start" fill="#1f2937" font-size="13">Release 2.0</text>
+</g>
+<g transform="translate(674,248)">
+<rect x="0.0" y="0.0" width="212.0" height="194.0" rx="8" fill="#ffffff" stroke="#9ca3af"/>
+<text x="10" y="21" text-anchor="start" fill="#1f2937" font-size="14" font-weight="700">UC8 Sensing privacy</text>
+<path transform="translate(20,88) rotate(-11.3)" d="M0,0 C45.9,-15 98.94,-15 102,0 C98.94,15 45.9,15 0,0z" fill="#86efac" fill-opacity="0.7" stroke="#15803d" stroke-width="1.5"/>
+<rect x="15.0" y="66.0" width="10.0" height="44.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<line x1="20.0" y1="110.0" x2="20.0" y2="128.0" stroke="#1e3a8a" stroke-width="4"/>
+<circle cx="118" cy="66" r="11" fill="#1d4ed8"/>
+<text x="118" y="71" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<path d="M118 98 l14 14 l-14 14 l-14 -14z" fill="#7c3aed"/>
+<text x="118" y="117" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">T</text>
+<line x1="104" y1="110" x2="34" y2="98" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<line x1="130" y1="108" x2="172" y2="92" stroke="#b91c1c" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<circle cx="182" cy="88" r="11" fill="#b91c1c"/>
+<text x="182" y="93" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">E</text>
+<rect x="1.0" y="148.0" width="210.0" height="45.0" rx="6" fill="#f3f4f6" stroke="#f3f4f6"/>
+<text x="10" y="166" text-anchor="start" fill="#1f2937" font-size="13">Hide target position</text>
+<text x="10" y="184" text-anchor="start" fill="#1f2937" font-size="13">Release 2.0</text>
+</g>
+<rect x="14.0" y="456.0" width="872.0" height="66.0" rx="8" fill="#f9fafb" stroke="#9ca3af"/>
+<text x="28" y="483" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">Legend</text>
+<circle cx="120" cy="478" r="9" fill="#1d4ed8"/>
+<text x="120" y="483" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">U</text>
+<text x="138" y="483" text-anchor="start" fill="#1f2937" font-size="13">Served user</text>
+<path d="M275 468 l10 10 l-10 10 l-10 -10z" fill="#7c3aed"/>
+<text x="293" y="483" text-anchor="start" fill="#1f2937" font-size="13">Sensed target</text>
+<circle cx="430" cy="478" r="9" fill="#b91c1c"/>
+<text x="430" y="483" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">E</text>
+<text x="448" y="483" text-anchor="start" fill="#1f2937" font-size="13">Eavesdropper</text>
+<rect x="581.0" y="468.0" width="8.0" height="20.0" rx="2" fill="#1d4ed8" stroke="#1e3a8a"/>
+<text x="603" y="483" text-anchor="start" fill="#1f2937" font-size="13">Base station</text>
+<rect x="731.0" y="470.0" width="18.0" height="16.0" rx="0" fill="#9ca3af" stroke="#4b5563"/>
+<text x="758" y="483" text-anchor="start" fill="#1f2937" font-size="13">Building, obstacle</text>
+<path transform="translate(107,504) rotate(0)" d="M0,0 C12.15,-8 26.189999999999998,-8 27,0 C26.189999999999998,8 12.15,8 0,0z" fill="#86efac" fill-opacity="0.8" stroke="#15803d" stroke-width="1.5"/>
+<text x="138" y="509" text-anchor="start" fill="#1f2937" font-size="13">Selected beam</text>
+<path transform="translate(262,504) rotate(0)" d="M0,0 C12.15,-8 26.189999999999998,-8 27,0 C26.189999999999998,8 12.15,8 0,0z" fill="#d1d5db" fill-opacity="0.8" stroke="#6b7280" stroke-width="1.5"/>
+<text x="293" y="509" text-anchor="start" fill="#1f2937" font-size="13">Old, other beam</text>
+<path transform="translate(417,504) rotate(0)" d="M0,0 C12.15,-8 26.189999999999998,-8 27,0 C26.189999999999998,8 12.15,8 0,0z" fill="#fca5a5" fill-opacity="0.8" stroke="#dc2626" stroke-width="1.5"/>
+<text x="448" y="509" text-anchor="start" fill="#1f2937" font-size="13">Blocked beam ID</text>
+<path transform="translate(572,504) rotate(0)" d="M0,0 C12.15,-8 26.189999999999998,-8 27,0 C26.189999999999998,8 12.15,8 0,0z" fill="#fde68a" fill-opacity="0.8" stroke="#d97706" stroke-width="1.5"/>
+<text x="603" y="509" text-anchor="start" fill="#1f2937" font-size="13">Neighbour beam</text>
+<line x1="726" y1="504" x2="752" y2="504" stroke="#7c3aed" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="758" y="509" text-anchor="start" fill="#1f2937" font-size="13">Echo or sensing</text>
+</svg>

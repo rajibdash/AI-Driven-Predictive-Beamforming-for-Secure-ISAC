@@ -7,6 +7,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 ## Table of Contents
 
 - [Research problem and objectives](#research-problem-and-objectives)
+- [Use cases and corner cases](#use-cases-and-corner-cases)
 - [Architecture](#architecture)
   - [ISAC sensing modes](#isac-sensing-modes)
   - [ISAC beamforming modes](#isac-beamforming-modes)
@@ -24,6 +25,9 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 - [Getting started with open-source models](#getting-started-with-open-source-models)
 - [Operator benefits](#operator-benefits)
 - [Implementation roadmap](#implementation-roadmap)
+  - [Release strategy](#release-strategy)
+  - [Milestones and objectives](#milestones-and-objectives)
+  - [Work breakdown](#work-breakdown)
   - [Research questions and hypotheses](#research-questions-and-hypotheses)
   - [Work packages](#work-packages)
 - [Evaluation plan](#evaluation-plan)
@@ -40,9 +44,9 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 **Problem.** In mobile 28 GHz links, the best beam changes between measurement and use. Sensing can show where the user is moving, but it consumes radio time and energy, and illuminating a target can expose the user's data or the target's position. It is not yet established when sensing improves the future beam choice enough to repay these costs while meeting a secrecy limit.
 
-![Scenario: a base station with beams 17, 18, and 19, a moving user, an eavesdropper inside beam 19, a building, and a colliding beam from a neighbouring base station](docs/images/system-scenario.svg)
+![Scenario with four steps, sense, predict, secure, and send: a base station with beams 17, 18, and 19, a moving user, an eavesdropper inside beam 19, a building, and a colliding beam from a neighbouring base station](docs/images/system-scenario.svg)
 
-*The scenario studied. It matches the [worked example](#how-the-beam-id-is-chosen) for beams 17 to 19.*
+*The ISAC beamforming case studied. The same beam carries data to the user and produces the echo used to sense the user. It matches the [worked example](#how-the-beam-id-is-chosen) for beams 17 to 19.*
 
 **Objective.** Define and test a reproducible method that predicts the quality of all 64 beam IDs at application time `t + Δ`, and selects the highest-rate ID that meets limits on secrecy, sensing error, latency, and energy.
 
@@ -60,6 +64,52 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 **Conditions.** Results are reported by speed (30 to 120 km/h), horizon (20 to 160 ms), distance (50 to 200 m), and LOS, NLOS, or blockage, using trajectories not seen in training. This matters because a 3 dB beam error costs no rate at 100 m LOS but 28% at 100 m NLOS.
 
 **Intended use.** The work is meant to help researchers and network engineers decide where sensing-aided beam prediction is worth deploying, and to give an auditable path from hypothesis to edge evaluation. It does not claim that the combined system or its security benefit has already been demonstrated.
+
+## Use cases and corner cases
+
+The figure shows one decision from measurement to transmission. It uses the values of the [worked example](#how-the-beam-id-is-chosen):
+
+![Six steps of an AI-driven secure beam decision: measure, sense and check trust, predict, forecast beams 17 to 20, apply the secrecy limit, and transmit on beam 18](docs/images/ai-beam-pipeline.svg)
+
+### Use cases
+
+![Eight use cases with a legend: moving vehicle, slow user, blockage, eavesdropper, separate target, many users, neighbouring cell, and sensing privacy](docs/images/use-cases.svg)
+
+| ID | Use case | Question answered | Policies | Main measure | Release |
+| --- | --- | --- | --- | --- | --- |
+| **UC1** | Vehicle at 30 to 120 km/h, both user and target | Does prediction choose a better future beam? | P0, P1, P2 | Mean regret | v1.0 |
+| **UC2** | Slow or stationary user | Is prediction unnecessary here? | P0, P1 | Regret and probing overhead | v1.0 |
+| **UC3** | Blockage by a building or vehicle | Is the alternative path chosen in time? | P0, P1, P2 | Outage duration | v1.0 |
+| **UC4** | Passive eavesdropper near the user | What does secrecy cost in throughput? | P2, P3 | Secrecy outage and throughput | v1.0 |
+| **UC5** | Target separate from the user | How are power and beams shared? | P2, P3 | Rate and sensing error | v2.0 |
+| **UC6** | Many users in one cell | Do deadlines and fairness hold? | P0 to P3 | T2 misses, 5th percentile rate | v2.0, v3.0 |
+| **UC7** | Beam collision with a neighbouring cell | Does predicted interference change the beam ID? | P1, P3 | SINR | v2.0 |
+| **UC8** | Sensing privacy | What can an outsider learn about the target? | P2, P3 | Adversary's position error | v2.0 |
+
+### Corner cases
+
+Corner cases test the policy where its assumptions fail. Each one becomes an automated test with a fixed input and an expected reason code.
+
+![Eight corner cases with a legend and the expected reaction of the beam policy](docs/images/corner-cases.svg)
+
+| ID | Condition | Expected reaction | Passes when | Release |
+| --- | --- | --- | --- | --- |
+| **CC1** | No beam ID meets the secrecy limit | P0 beam with PDCP ciphering | Interval is counted as a secrecy outage | v1.0 |
+| **CC2** | Sudden blockage | P0 search | Search starts at the next decision, and recovery time is reported | v1.0 |
+| **CC3** | Sensed target is not the user | Trust gate rejects sensing | Output equals P1 | v1.0 |
+| **CC4** | Two targets fit the user equally well | Sensing is masked | Output equals P1 | v1.0 |
+| **CC5** | Sensing data is too old | Sensing is masked | Output equals P1, with the age in the reason code | v1.0 |
+| **CC6** | False SRS or spoofed sensing | Input is rejected when angle and track disagree | False beam ID is not selected; detection rate is reported | v2.0 |
+| **CC7** | User lies between two beams | Current beam is kept below a 3 dB gain | No repeated switching | v1.0 |
+| **CC8** | Very close user: at 20 m and 120 km/h, a beam of the 16 × 4 array lasts 66 ms | Horizon is shortened | No forecast is used beyond the beam's life | v1.0 |
+| **CC9** | Prediction misses T2 | Older valid forecast, otherwise current beam | No slot decision is lost | v1.0 |
+| **CC10** | HARQ-ACK for the beam switch is missing | DCI is sent again on the old beam, then on the new one, then P0 | Contact is restored whether the DCI or the ACK was lost | v1.0 |
+| **CC11** | Beam report is missing | Sample is marked invalid | Forecast runs with a mask and larger uncertainty | v1.0 |
+| **CC12** | Low confidence in all beams | Top-K probing, then search | Probing cost is charged to the policy | v1.0 |
+| **CC13** | New site, unlike the training data | Calibration check fails, return to P0 | P0 performance is kept | v1.1 |
+| **CC14** | Cell radius above 570 m, or SSB in uplink symbols | Configuration is rejected | Error names the 3GPP limit | v1.0 |
+| **CC15** | PDCP ciphering is inactive and no beam is secure | User data is paused | No user data is sent | v1.0 |
+| **CC16** | Device is turned or covered by a hand | Level drops on all beams, so the beam ID is kept | No false beam change | v2.0 |
 
 ## Architecture
 
@@ -175,7 +225,7 @@ SRS is an uplink reference signal sent by the device. It supports this design in
 | **Sensing, mode D** | Echoes of SRS give target range and angle | No full-duplex radio needed | Device power is 7 dB lower |
 
 - **Link budget:** at 100 m NLOS, SRS over the full 400 MHz arrives at 4.2 dB SINR, against 8.2 dB in the downlink. The device sends 7 dB less power, and the base station has a 3 dB lower noise figure. A narrower SRS bandwidth or averaging recovers the difference.
-- **Overhead:** with analog beamforming, each receive beam needs its own SRS symbol, so 16 beams cost 16 symbols, as in the downlink. With digital reception, one symbol measures all 64 beams.
+- **Overhead:** with analog beamforming, each receive beam needs its own SRS symbol, so 16 beams cost 16 symbols. Release 15 allows SRS only in the last 6 symbols of a slot, so this takes two DDDSU periods ([uplink limits](#uplink-timing-and-3gpp-limits)). With digital reception, one symbol measures all 64 beams.
 - **Secrecy:** SRS removes the need to report beam quality over the air. However, an attacker can send a false SRS to draw a beam towards itself, so the trust gate also compares the SRS angle with the sensed track.
 - **Decision for this study:** at high speed, SRS is used to measure **averaged beam quality per beam ID**, not to calculate weights directly. M1 compares two inputs at equal overhead: CSI-RS with four-beam reports, and SRS measured at the base station. SRS-based weights are tested only at low speed in M4.
 
@@ -979,7 +1029,7 @@ The study uses the pattern **DDDSU** at 120 kHz subcarrier spacing: three downli
 | Downlink share | 74% of symbols | Downlink rates in this README assume 100% and scale by 0.74 |
 | Uplink share | 23% of symbols | Reports, HARQ-ACK, and SRS wait up to 0.625 ms for an uplink slot |
 | Sensing in mode A | 56 symbols in 10 ms | 5% of all radio time, but **6.7% of downlink symbols** |
-| SRS for 16 analog beams | 16 symbols | Uses all uplink symbols of one period, or 3.1% of the uplink at a 20 ms interval |
+| SRS for 16 analog beams | 16 symbols | Takes two periods with Release 15 SRS positions, or 3.1% of the uplink at a 20 ms interval |
 
 Sensing mode A and CSI-RS take downlink symbols only, so the cost of sensing is higher than the 5% used elsewhere. The correction is:
 
@@ -993,6 +1043,80 @@ Sensing mode A and CSI-RS take downlink symbols only, so the cost of sensing is 
 
 **Consequence:** the DDDSU values are the ones to use for decisions, and M0 applies this pattern in the simulator. Mode D moves the sensing load to the uplink and avoids the downlink cost.
 
+#### Single and multi-numerology
+
+**Decision:** the study uses a **single numerology**, 120 kHz, for SSB, control, CSI-RS, SRS, and data. All slot and symbol borders line up, and one slot counter times every record.
+
+![Single numerology grid with a legend: control, data, eight SSB beams, guard, SRS, PUCCH, and uplink data, all at 120 kHz](docs/images/numerology-single.svg)
+
+Multi-numerology means that signals with different subcarrier spacings share a carrier. The figure shows the three ways to do this at 28 GHz:
+
+![Multi-numerology options with a legend: SSB at 240 kHz is allowed, 60 kHz data with a 0.625 ms pattern is not allowed, and 60 kHz data with a 1.25 ms pattern is allowed but slower](docs/images/numerology-multi.svg)
+
+| Property | 60 kHz | 120 kHz (chosen) | 240 kHz |
+| --- | ---: | ---: | ---: |
+| Slot length | 0.25 ms | 0.125 ms | 0.0625 ms |
+| Symbol with cyclic prefix | 17.84 µs | 8.92 µs | 4.46 µs |
+| Cyclic prefix, and the extra path length it covers | 1.17 µs, 352 m | 0.59 µs, 176 m | 0.29 µs, 88 m |
+| Doppler shift at 120 km/h, share of the subcarrier spacing | 5.2% | 2.6% | 1.3% |
+| Largest channel bandwidth in FR2-1 | 200 MHz | 400 MHz, optional for the device | No data channel |
+| Use in FR2-1 | Data | Data and SSB | SSB only |
+
+| Option | Effect on beam prediction | Decision |
+| --- | --- | --- |
+| **120 kHz only** | One time base. The worst delay from DCI to new beam is 1.25 ms | Chosen |
+| **240 kHz SSB, 120 kHz data** | Faster SSB sweep, but 3 dB less energy per beam at equal power, plus guard bands. A device that cannot receive both at once loses data symbols | Not used |
+| **60 and 120 kHz data** | Needs a 60 kHz reference and a 1.25 ms pattern. The worst delay from DCI to new beam rises to 1.75 ms | Out of scope |
+
+A device has only one active downlink bandwidth part at a time in a cell, so mixing data numerologies serves different devices and not one device twice.
+
+#### Uplink timing and 3GPP limits
+
+Predictions depend on the uplink, which carries reports, HARQ-ACK, and SRS, and has only 16 of every 70 symbols.
+
+![Uplink timing: guard period at the base station and at a device 400 m away, and the uplink slot that serves each downlink slot](docs/images/uplink-timing.svg)
+
+With $`N_{\text{g}}`$ guard symbols of length $`T_{\text{sym}}`$, the device must have time to switch from receiving to sending. This limits the cell radius:
+
+```math
+N_{\text{g}}\,T_{\text{sym}} \ge \frac{2d}{c} + T_{\text{TA,offset}} + T_{\text{Rx-Tx}}
+\quad\Rightarrow\quad
+d_{\max} = \frac{c}{2}\left(17.84 - 7.01 - 7.01\right)\,\mu\text{s} \approx 570\ \text{m}
+```
+
+Two guard symbols therefore cover the 400 m inter-site distance. One would not work at any distance.
+
+| Topic | 3GPP limit | Effect on this design | Source |
+| --- | --- | --- | --- |
+| **TDD period** | 0.625 ms needs a reference spacing of at least 120 kHz, and the reference cannot exceed the spacing of any configured bandwidth part | DDDSU at 0.625 ms rules out 60 kHz bandwidth parts | TS 38.213, 11.1 |
+| **SSB beams** | SSB symbols must not be configured as uplink | DDDSU removes 8 of the 64 SSB positions. The SIB1 bitmap then allows at most 48 | TS 38.213, 4.1 and 11.1; TS 38.331 |
+| **SRS position** | Last 6 symbols of a slot, with 1, 2, or 4 symbols per resource. Any symbol is optional from Release 16 | 8 SRS symbols per period. A 16-beam SRS sweep takes 2 periods, or 1.25 ms | TS 38.214, 6.2.1 |
+| **SRS and PUSCH** | In one slot, a device sends SRS only after its PUSCH | Slot order is PUCCH, PUSCH, SRS | TS 38.214, 6.2.1 |
+| **SRS beam set** | At most 16 resources per set, one sent at a time | One set covers one 16-beam sweep | TS 38.214, 6.2.1 |
+| **Beam report** | 14, 28, or 56 symbols after the CSI-RS, by device capability | CSI-RS in slot 0 is reported in slot 4 at 14 or 28 symbols, and in slot 9 at 56. The budget uses slot 9 | TS 38.306; TS 38.331 |
+| **HARQ-ACK** | 20 or 24 symbols of decoding at 120 kHz | Data in slots 0 and 1 is acknowledged in slot 4, and data in slots 2 and 3 in slot 9 | TS 38.214, 5.3 |
+| **Uplink grant** | 36 symbols of preparation at 120 kHz | Only grants in slots 0 and 1 reach slot 4 | TS 38.214, 6.4 |
+| **New beam** | First slot at least the configured number of symbols after the ACK; 28 assumed | Worst case 1.25 ms after the DCI, within the 1.375 ms of T3 | TS 38.214, 5.1.5 |
+| **Random access** | Occasions must lie within uplink symbols, or follow downlink with a gap | Every second uplink slot matches the standard PRACH slots for 120 kHz | TS 38.213, 8.1; TS 38.211, 6.3.3.2 |
+| **Uplink duty cycle** | A device may limit full-power uplink to 15% or more of the time | One user given the full 23% uplink share may have to reduce power | TS 38.306; TS 38.101-2 |
+
+The sources are the Release 17 versions [TS 38.211](https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/), [38.213](https://www.etsi.org/deliver/etsi_ts/138200_138299/138213/), [38.214](https://www.etsi.org/deliver/etsi_ts/138200_138299/138214/), [38.306](https://www.etsi.org/deliver/etsi_ts/138300_138399/138306/), [38.331](https://www.etsi.org/deliver/etsi_ts/138300_138399/138331/), [38.101-2](https://www.etsi.org/deliver/etsi_ts/138100_138199/13810102/), and [38.133](https://www.etsi.org/deliver/etsi_ts/138100_138199/138133/). The 7.01 µs values come from TS 38.133 and TS 38.211. The slot assignments are calculated from these limits for a 400 m cell.
+
+**Resulting beam plan:** 8 wide beams use SSB indices 0 to 7, which all fall in downlink symbols of slots 0 to 3. The 64 narrow beams use CSI-RS. This matches the first stage of the hierarchical search, and avoids the lost SSB positions.
+
+**Uplink capacity limits the number of users.** An analog panel receives on one beam at a time:
+
+| Use in 20 ms | Symbols | Share of uplink |
+| --- | ---: | ---: |
+| All uplink symbols | 512 | 100% |
+| Two-symbol reports from 64 users on different beams | 128 | 25% |
+| One 16-beam SRS sweep, shared by 8 users | 16 | 3.1% |
+| Random access with configuration index 9 | 96 | 19% |
+
+SRS can use 256 of the 512 symbols, or 208 when random access takes its slots. That is 13 sweeps, or about 104 users, every 20 ms. Eight users per sweep is a planning assumption. Beyond that number, SRS periods must grow or the network must rely on CSI-RS reports.
+
+**Uplink power control affects the predictor.** A device raises its power as path loss grows, which hides the change in SRS level. The SRS input is therefore corrected by the device's transmit power, or only level differences between beams are used. When the beam changes, the path loss reference must change with the TCI state.
+
 #### Exposure of beam signalling
 
 DCI and MAC CE are not protected by PDCP ciphering. An attacker who can decode them may learn the selected TCI state, and with it the user's approximate direction. This is the signalling path behind the beam ID leakage question, and M4 measures it. Possible controls are fewer switches, a changing mapping between TCI states and beam IDs, and limits on stored logs.
@@ -1002,6 +1126,7 @@ DCI and MAC CE are not protected by PDCP ciphering. An attacker who can decode t
 | Topic | Proposed starting value | Needed by |
 | --- | --- | --- |
 | Release and TCI framework | Release 17 unified TCI, DCI-based | M0 |
+| Numerology and beams | 120 kHz for all signals; 8 wide SSB beams and 64 narrow CSI-RS beams | M0 |
 | Duplex pattern | DDDSU at 120 kHz, special slot with 10 downlink, 2 guard, and 2 uplink symbols | M0 |
 | Measurement period | SSB 20 ms; CSI-RS 5 ms and 20 ms compared | M0 |
 | Predictor location | DU | M0 |
@@ -1027,7 +1152,7 @@ The scheduler decides every slot, or every 0.125 ms. Inference takes about 1 ms,
 | **T3** | Beam indication (DCI) | At least 1.375 ms before `t + Δ` | Current beam is kept |
 | **T4** | Current beam expires | When its predicted SINR falls below the limit, or it breaks the secrecy limit | P0 search, and the interval is counted as a fallback |
 
-T3 includes the DCI slot, 0.25 ms of device processing, up to 0.625 ms waiting for an uplink slot, the HARQ-ACK slot, and 0.25 ms of beam application. T2 adds the 0.25 ms of advance scheduling.
+T3 includes the DCI slot, 0.25 ms of device processing, up to 0.625 ms waiting for an uplink slot, the HARQ-ACK slot, and 0.25 ms of beam application. T2 adds the 0.25 ms of advance scheduling. The exact slot positions give at most 1.25 ms from DCI to new beam, so T3 keeps one slot in reserve.
 
 Measurement, reporting, and alignment take up to 2.0 ms. The time left for inference and policy is therefore:
 
@@ -1094,6 +1219,33 @@ $`t_{\text{exp},u}`$ is the time at which the current beam expires (T4). Users w
 6. **Priority within a slot.** The order is synchronization and control, beam indications by least slack, retransmissions, probing and sensing, and then new data.
 
 A deadline miss cannot be ruled out completely. The design limits how often it happens and what it costs, since a single late run only leads to an older forecast.
+
+#### Timing profile of the MAC scheduler
+
+The first profile shows one slot, and then 16 slots with a beam switch and an uplink grant:
+
+![MAC scheduler profile: planned use of a 125 µs slot, and 16 slots showing prediction, scheduling, DCI, device processing, uplink, decoding, and the beam change](docs/images/mac-scheduler-slots.svg)
+
+| Scheduler task | Plan | Result |
+| --- | ---: | --- |
+| Read ACK, CSI, and buffer status | 10 µs | Current state of each user |
+| Read beam table | 5 µs | Newest valid beam ID for the target slot |
+| Downlink: group users by beam, allocate | 45 µs | Beam ID, resource blocks, and MCS per user |
+| Uplink: grants and power control | 30 µs | Resource blocks, MCS, power command, and SRS request per user |
+| Build DCI, send to PHY | 15 µs | Slot configuration |
+| Reserve | 20 µs | Margin for delays |
+
+The task times are planning values, to be measured in M5.
+
+- **Uplink scheduling runs ahead.** The decision in slot 3 is for slot 5, and its uplink grant is for slot 9. The uplink scheduler must therefore use the beam forecast for slot 9, not the current beam.
+- **Uplink power control** uses the command in the DCI. The steps are −1, 0, +1, and +3 dB when accumulated, so a large change after a beam switch needs several commands. The path loss of the predicted beam sets the starting power.
+- **Pause at the switch.** The device applies the new beam in slot 12. The base station needs about two slots to decode the ACK, and schedules two slots ahead, so it can use the new beam with certainty from slot 15. The user is not scheduled in slots 12 and 13, which costs two downlink slots per switch. A missing ACK is ambiguous. If the DCI was lost, the device is still on the old beam. If only the ACK was lost, the device has already changed. The scheduler therefore sends the next DCI on the old beam and, without a reply, on the new one, before it starts P0.
+
+The second profile covers a 20 ms cycle with 256 users in four batches:
+
+![Scheduler and predictor cycle of 20 ms: four batches on time, and a late batch replaced by an older forecast](docs/images/mac-scheduler-cycle.svg)
+
+In the normal cycle, all entries are ready after 6.4 ms, 12 ms before T2. In the late case, batch B4 misses T2, and its 64 users use the forecast made one cycle earlier for the same time. The scheduler still makes all 160 slot decisions.
 
 #### Beam grouping across users
 
@@ -1260,7 +1412,7 @@ $`O`$ is the share of resources used for beam measurement, feedback, and sensing
 
 ## Implementation roadmap
 
-The investigation is organized as six work packages. Each one addresses a research question, tests a stated hypothesis, and contributes a result that the next package builds on. All are planned work.
+The investigation is organized as six work packages. Each one addresses a research question, tests a stated hypothesis, and contributes a result that the next package builds on. All are planned work. The releases group them into deliverable steps, and the [work packages](#work-packages) describe the methods.
 
 | Package | Needs | Result passed on | Used by |
 | --- | --- | --- | --- |
@@ -1272,6 +1424,118 @@ The investigation is organized as six work packages. Each one addresses a resear
 | **M5. Edge feasibility** | M4 | Measured latency, memory, and energy | Final assessment |
 
 M3 can start after M1 with the best simple predictor, and take in the M2 model later.
+
+### Release strategy
+
+The first release is a **thin but complete version** of the whole idea: from measured beams to a secure beam decision, for one user in simulation. Later releases add depth to sensing, models, and security. This shows early whether the approach works before effort goes into ray tracing and hardware.
+
+![Scope of the first release: items included, items planned for later releases, and items not planned](docs/images/release-scope.svg)
+
+| Area | In scope for v1.0 | Out of scope for v1.0 | Planned |
+| --- | --- | --- | --- |
+| **Network** | One base station, one user | Several users and cells | v2.0 |
+| **Radio** | 28 GHz, 120 kHz, DDDSU, 16 × 4 array, 64 beam IDs | Other numerologies and bands | Not planned |
+| **Prediction** | Last-best beam, Kalman filter, GRU | Granite TTM, Chronos-2 | v1.1 |
+| **Sensing** | Target angle with controlled error, age, and loss | Ray-traced echoes, SRS sensing, measured data | v2.0 |
+| **Security** | One passive eavesdropper, secrecy limit, PDCP fallback | Spoofing, jamming, sensing privacy, joint and null weights | v2.0 |
+| **Timing** | Modelled slot timing and deadlines | Measured latency and energy on hardware | v3.0 |
+| **Deliverable** | Code, tests, configurations, graphs, and report | Live radio, product code, or new 3GPP messages | Not planned |
+
+**How a release is made**
+
+1. Work is merged to `main` in small changes, each with tests.
+2. A release starts when its milestone criteria are met. New features then wait for the next release.
+3. All results are regenerated from a clean checkout with fixed seeds and configurations.
+4. Licences of code, models, and data are checked. Data that cannot be redistributed is replaced by a download script.
+5. The version is tagged with release notes that list results, known limits, and failed hypotheses.
+
+**A rejected hypothesis does not block a release.** The criteria test whether the evidence is sound, not whether the result is favourable.
+
+### Milestones and objectives
+
+![Release plan on a cumulative story point axis: first release 112 points, later releases 118 points](docs/images/release-roadmap.svg)
+
+| Milestone | Objective | What is delivered | Complete when | Decision that follows |
+| --- | --- | --- | --- | --- |
+| **v0.1 Trusted evaluation** (M0) | Calculate the true best beam at `t + Δ` and score any policy | Codebook, channel, slot timing, metrics, tests | README budgets are reproduced within 0.1 dB, and CC14 passes | Is the simulator correct enough to compare policies? |
+| **v0.2 Prediction from history** (M1) | Find out how much RSRP history alone improves the beam choice | P0, P1, baselines, GRU, selection logic | H1 is tested with five seeds and 95% intervals on unseen trajectories | Which predictor and horizon go into v1.0? |
+| **v1.0 Secure sensing-aided beam** (M3 and M4, first part) | Show the gain from sensing and the cost of secrecy in one scenario | P2, P3, trust gate, eavesdropper model, report | P0 to P3 are compared on UC1 to UC4, and all v1.0 corner cases pass | At which angle error does sensing stop helping? |
+| **v1.1 Open models** (M2) | Find out whether pretraining beats the GRU | Granite TTM and Chronos-2 adapters | H2 is tested at equal latency | Keep the GRU or change the model? |
+| **v2.0 Full sensing and security** (M3 and M4, second part) | Replace the sensing model with echoes and add active attacks | Modes A and D, joint beams, UC5 to UC8 | H3 and H4 are tested over all planned conditions | Which sites justify sensing? |
+| **v3.0 Edge feasibility** (M5) | Show whether decisions arrive in time | Exported model, latency and energy report | H5 is tested at the 99th percentile and under load | Is a field trial justified? |
+
+v1.0 gives first results for H3 and H4 with modelled sensing. Final conclusions on both wait for v2.0.
+
+### Work breakdown
+
+Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An item of 3 SP is one well-understood component with tests. They are first estimates, to be revised after v0.1.
+
+**First release: 112 SP**
+
+| ID | Work item | SP | Needs | Done when |
+| --- | --- | ---: | --- | --- |
+| **M0.1** | Repository setup, configuration, automated tests | 3 | None | Tests run on every change |
+| **M0.2** | `Observation`, `BeamForecast`, and `BeamDecision` records | 3 | M0.1 | Schema tests pass |
+| **M0.3** | Array and 64-beam codebook for 8 × 8 and 16 × 4 | 5 | M0.1 | Gain and beamwidth match theory |
+| **M0.4** | Link, SINR, secrecy, and energy functions | 5 | M0.3 | README values are reproduced |
+| **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | M0.3 | Path loss follows TR 38.901 |
+| **M0.6** | Slot timing with DDDSU and uplink limits | 5 | M0.2 | Slot assignments match the [uplink table](#uplink-timing-and-3gpp-limits) |
+| **M0.7** | Regret, outage, and throughput metrics with intervals | 5 | M0.4, M0.5 | Single-path test matches the analytical result |
+| | **v0.1 subtotal** | **34** | | |
+| **M1.1** | P0 with exhaustive and hierarchical search | 5 | M0.6, M0.7 | Measurement counts are 64 and 16 |
+| **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | M0.5 | No trajectory is shared between splits |
+| **M1.3** | Last-best beam and Kalman filter | 3 | M1.2 | Reference regret is reported |
+| **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | M1.2 | Trains from a fixed seed, calibration is reported |
+| **M1.5** | Selection: Top-1, Top-K probing, search, switching margin | 5 | M1.1, M1.4 | CC7, CC11, and CC12 pass |
+| **M1.6** | H1 experiment and graphs | 5 | M1.3, M1.5 | Regret by speed, horizon, and overhead |
+| | **v0.2 subtotal** | **31** | | |
+| **M3.1** | Sensed angle model with error, age, and loss | 5 | M0.5 | Error statistics match the configuration |
+| **M3.2** | Target matching and trust gate | 5 | M3.1 | CC3, CC4, and CC5 pass |
+| **M3.3** | P2 and the geometric baseline | 5 | M1.5, M3.2 | P2 without sensing equals P1 |
+| **M3.4** | Masked, delayed, and shuffled sensing tests | 3 | M3.3 | First H3 result |
+| **M4.1** | Passive eavesdropper with uncertain position | 3 | M0.4 | SINR gap matches the README |
+| **M4.2** | Secrecy outage and allowed beam IDs | 5 | M4.1, M1.4 | Worked example is reproduced |
+| **M4.3** | P3 with PDCP fallback | 5 | M4.2, M3.3 | CC1 and CC15 pass |
+| **M4.4** | Secrecy and throughput experiment | 3 | M4.3 | First H4 result |
+| **R1.1** | Corner case and deadline tests | 5 | M4.3 | All v1.0 corner cases pass |
+| **R1.2** | Graphs, report, model and data descriptions | 5 | M3.4, M4.4 | Each claim links to a result file |
+| **R1.3** | Clean rebuild, licence check, tag | 3 | R1.1, R1.2 | A second person reproduces the results |
+| | **v1.0 subtotal** | **47** | | |
+
+**Later releases: 118 SP**
+
+| ID | Work item | SP | Release |
+| --- | --- | ---: | --- |
+| **M2.1** | Granite TTM adapter | 5 | v1.1 |
+| **M2.2** | Chronos-2 adapter | 5 | v1.1 |
+| **M2.3** | Fine-tuning with 1%, 10%, and 100% of the data; CC13 | 8 | v1.1 |
+| **M2.4** | H2 experiment at equal latency | 3 | v1.1 |
+| **M3.5** | Mode A echoes in Sionna RT | 13 | v2.0 |
+| **M3.6** | Mode D sensing with SRS | 8 | v2.0 |
+| **M3.7** | Check against measured data | 8 | v2.0 |
+| **M3.8** | H3 over speed, horizon, and angle error | 5 | v2.0 |
+| **M4.5** | Joint and secure-null weights | 8 | v2.0 |
+| **M4.6** | Separate target and beam pair (UC5) | 8 | v2.0 |
+| **M4.7** | Spoofing, jamming, and false SRS (CC6) | 8 | v2.0 |
+| **M4.8** | Multi-user scheduler with secrecy limits (UC6) | 8 | v2.0 |
+| **M4.9** | Neighbouring-cell beams and device rotation (UC7, CC16) | 5 | v2.0 |
+| **M4.10** | Sensing privacy (UC8) and full H4 experiment | 5 | v2.0 |
+| **M5.1** | Model export and beam ID comparison | 5 | v3.0 |
+| **M5.2** | Latency and energy measurement | 5 | v3.0 |
+| **M5.3** | Scheduler timing and load test with many users | 8 | v3.0 |
+| **M5.4** | H5 result and field-trial recommendation | 3 | v3.0 |
+
+**Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 6 sprints for v1.0 and 12 for the full plan. The real rate is measured during v0.1.
+
+**Critical path to v1.0:** M0.1 → M0.3 → M0.5 → M1.2 → M1.4 → M1.5 → M3.3 → M4.3 → M4.4 → R1.2 → R1.3. M3.1, M3.2, M4.1, and M4.2 can run in parallel with it.
+
+| Risk | Effect | Response |
+| --- | --- | --- |
+| Sensing gives no gain over history | H3 is not supported | Report the limit of angle error and age; v1.0 remains valid as a benchmark |
+| The simulator favours one policy | Wrong conclusions | M0 is checked against analytical cases before any model is trained |
+| Dataset licence does not allow use | M1.2 or M3.7 is delayed | v1.0 can run on trajectories generated by M0.5 |
+| GRU is overconfident on new trajectories | Unsafe direct selection | Calibrate on validation data, then use Top-K probing |
+| Effort is underestimated | v1.0 is late | Reduce the number of conditions first, and keep tests and corner cases |
 
 ### Research questions and hypotheses
 

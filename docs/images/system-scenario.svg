@@ -1,7 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 702" width="900" height="702" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="15">
-<title id="t">Secure ISAC predictive beamforming scenario</title><desc id="d">A base station with three beams. The user moves from beam 17 towards beam 19. An eavesdropper is inside beam 19, so the secure policy selects beam 18. Echoes, clutter, and a colliding neighbouring beam are shown.</desc>
+<title id="t">Secure ISAC predictive beamforming scenario</title><desc id="d">A base station with three beams. Four steps are shown: sense, predict with AI, secure, and send. The user moves from beam 17 towards beam 19. An eavesdropper is inside beam 19, so the secure policy selects beam 18. Echoes, clutter, and a colliding neighbouring beam are shown.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
 <rect width="900" height="702" fill="#ffffff"/>
+<rect x="14" y="12" width="127" height="48" rx="6" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.5"/>
+<text x="77" y="32" text-anchor="middle" fill="#7c3aed" font-size="14" font-weight="700">1. Sense</text>
+<text x="77" y="50" text-anchor="middle" fill="#1f2937" font-size="13">echo of the user</text>
+<line x1="142" y1="36" x2="152" y2="36" stroke="#374151" stroke-width="2" stroke-dasharray="" marker-end="url(#a)"/>
+<rect x="153" y="12" width="127" height="48" rx="6" fill="#eff6ff" stroke="#1d4ed8" stroke-width="1.5"/>
+<text x="216" y="32" text-anchor="middle" fill="#1d4ed8" font-size="14" font-weight="700">2. Predict (AI)</text>
+<text x="216" y="50" text-anchor="middle" fill="#1f2937" font-size="13">64 beams at t + Δ</text>
+<line x1="281" y1="36" x2="291" y2="36" stroke="#374151" stroke-width="2" stroke-dasharray="" marker-end="url(#a)"/>
+<rect x="292" y="12" width="127" height="48" rx="6" fill="#fef2f2" stroke="#b91c1c" stroke-width="1.5"/>
+<text x="355" y="32" text-anchor="middle" fill="#b91c1c" font-size="14" font-weight="700">3. Secure</text>
+<text x="355" y="50" text-anchor="middle" fill="#1f2937" font-size="13">remove beam 19</text>
+<line x1="420" y1="36" x2="430" y2="36" stroke="#374151" stroke-width="2" stroke-dasharray="" marker-end="url(#a)"/>
+<rect x="431" y="12" width="127" height="48" rx="6" fill="#f0fdf4" stroke="#15803d" stroke-width="1.5"/>
+<text x="494" y="32" text-anchor="middle" fill="#15803d" font-size="14" font-weight="700">4. Send</text>
+<text x="494" y="50" text-anchor="middle" fill="#1f2937" font-size="13">data on beam 18</text>
 <rect x="575" y="60" width="110" height="500" rx="0" fill="#e5e7eb" stroke="#d1d5db" stroke-width="1.5"/>
 <line x1="630" y1="70" x2="630" y2="550" stroke="#fff" stroke-width="3" stroke-dasharray="16 14" />
 <path transform="translate(120,330) rotate(14)" d="M0,0 C225.0,-50 485.0,-50 500,0 C485.0,50 225.0,50 0,0z" fill="#9ca3af" fill-opacity="0.45" stroke="#6b7280" stroke-width="1.5"/>
@@ -12,16 +27,16 @@
 <circle cx="115" cy="292.0" r="3" fill="#fff"/><circle cx="115" cy="302.9" r="3" fill="#fff"/><circle cx="115" cy="313.8" r="3" fill="#fff"/><circle cx="115" cy="324.7" r="3" fill="#fff"/><circle cx="115" cy="335.6" r="3" fill="#fff"/><circle cx="115" cy="346.5" r="3" fill="#fff"/><circle cx="115" cy="357.4" r="3" fill="#fff"/><circle cx="115" cy="368.3" r="3" fill="#fff"/>
 <line x1="115" y1="375" x2="115" y2="460" stroke="#1e3a8a" stroke-width="6" stroke-dasharray="" />
 <text x="20" y="242" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">Base station</text>
-<text x="20" y="262" text-anchor="start" fill="#1f2937" font-size="15">8 × 8 array, 28 GHz</text>
+<text x="20" y="262" text-anchor="start" fill="#1f2937" font-size="15">64 elements, 28 GHz</text>
 <g opacity="0.55"><rect x="613" y="430" width="34" height="56" rx="9" fill="#6b7280"/><rect x="618" y="442" width="24" height="13" rx="3" fill="#fff" opacity=".8"/></g>
 <g opacity="1"><rect x="613" y="234" width="34" height="56" rx="9" fill="#1d4ed8"/><rect x="618" y="246" width="24" height="13" rx="3" fill="#fff" opacity=".8"/></g>
 <line x1="660" y1="420" x2="660" y2="305" stroke="#1d4ed8" stroke-width="3" stroke-dasharray="" marker-end="url(#a)"/>
 <text x="695" y="452" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">User at time t</text>
 <text x="695" y="471" text-anchor="start" fill="#1f2937" font-size="15">(measured on beam 17)</text>
 <text x="695" y="275" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">User and sensed target</text>
-<text x="695" y="294" text-anchor="start" fill="#1f2937" font-size="15">at t + Δ</text>
+<text x="695" y="294" text-anchor="start" fill="#1f2937" font-size="15">at t + Δ, Δ = 80 ms</text>
 <text x="695" y="368" text-anchor="start" fill="#1d4ed8" font-size="15">120 km/h:</text>
-<text x="695" y="387" text-anchor="start" fill="#1d4ed8" font-size="15">5.3 m in 160 ms</text>
+<text x="695" y="387" text-anchor="start" fill="#1d4ed8" font-size="15">2.7 m in 80 ms</text>
 <line x1="606" y1="250" x2="132" y2="292" stroke="#7c3aed" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#a)"/>
 <text x="140" y="205" text-anchor="start" fill="#7c3aed" font-size="15" font-weight="700">Echo: range, angle, Doppler</text>
 <circle cx="533" cy="203" r="14" fill="#b91c1c"/>
@@ -38,7 +53,7 @@
 <text x="360" y="528" text-anchor="middle" fill="#1f2937" font-size="13">(static clutter)</text>
 <line x1="300" y1="500" x2="134" y2="372" stroke="#78716c" stroke-width="1.5" stroke-dasharray="3 4" marker-end="url(#a)"/>
 <text x="430" y="436" text-anchor="middle" fill="#374151" font-size="15" font-weight="700">Beam 17: fading</text>
-<text x="390" y="336" text-anchor="middle" fill="#14532d" font-size="15" font-weight="700">Beam 18: selected by P3</text>
+<text x="390" y="336" text-anchor="middle" fill="#14532d" font-size="15" font-weight="700">Beam 18: data and sensing signal</text>
 <g transform="translate(376,252) rotate(-14)"><text x="0" y="0" text-anchor="middle" fill="#991b1b" font-size="14" font-weight="700">Beam 19: highest rate, not secure</text></g>
 <text x="20" y="598" text-anchor="start" fill="#1f2937" font-size="15">P0 stays on beam 17. P2 predicts beam 19. P3 selects beam 18, because beam 19 breaks the secrecy limit. Not to scale.</text>
 <rect x="14" y="615" width="872" height="76" rx="8" fill="#f9fafb" stroke="#9ca3af" stroke-width="1.5"/>
