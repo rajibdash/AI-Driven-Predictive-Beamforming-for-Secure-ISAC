@@ -4,7 +4,29 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 **Status:** Architecture and study design. No implementation or results yet.
 
-**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Beam ID selection](#beam-prediction-and-beam-id-selection) · [Cross-layer design](#cross-layer-design) · [Open-source models](#getting-started-with-open-source-models) · [Operator benefits](#operator-benefits) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes) · [Disclaimer](#disclaimer) · [Citation](#citation) · [License](#license)
+## Table of Contents
+
+- [Objective](#objective)
+- [Purpose](#purpose)
+- [Vision](#vision)
+- [Goal](#goal)
+- [Architecture](#architecture)
+  - [Beam prediction and beam ID selection](#beam-prediction-and-beam-id-selection)
+  - [Cross-layer design](#cross-layer-design)
+  - [System budgets: link, pointing, radio resource, and energy](#system-budgets)
+  - [Security architecture](#security-architecture)
+  - [Comparison policies](#comparison-policies)
+- [Getting started with open-source models](#getting-started-with-open-source-models)
+- [Operator benefits](#operator-benefits)
+- [Implementation roadmap](#implementation-roadmap)
+  - [Research questions and hypotheses](#research-questions-and-hypotheses)
+  - [Work packages](#work-packages)
+- [Evaluation plan](#evaluation-plan)
+- [Initial research notes](#initial-research-notes)
+  - [Open questions for the next research pass](#open-questions-for-the-next-research-pass)
+- [Disclaimer](#disclaimer)
+- [Citation](#citation)
+- [License](#license)
 
 ## Objective
 
@@ -267,6 +289,120 @@ $\mathcal{U}_b$ is the set of users that can be co-scheduled on beam $b$, $\hat 
 
 Check these values against [TS 38.214](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=3216) and related specifications for the release being simulated.
 
+### System budgets
+
+Four budgets determine whether a better beam ID produces a better system: link, pointing, radio resource, and energy. The values below are calculated from the stated assumptions and are starting points for M0.
+
+| Parameter | Assumed value |
+| --- | --- |
+| Carrier, bandwidth, subcarrier spacing | 28 GHz, 400 MHz, 120 kHz |
+| Base station | 8 × 8 array, 5 dBi elements, 30 dBm transmit power, 53.1 dBm EIRP, 7 dB noise figure |
+| Device | 4 elements, 11.0 dBi array gain, 10 dB noise figure |
+| Additional losses | 10 dB (implementation, polarization, body or vehicle loss) |
+| Path loss | 3GPP TR 38.901 urban micro, LOS and NLOS, without shadowing |
+| Peak spectral efficiency | 7.4 bit/s/Hz (256-QAM), reached at 22.3 dB SNR by the Shannon formula |
+
+#### Communication link budget
+
+```math
+\mathrm{SNR}_u = P_{\text{tx}} + G_{\text{tx}}(\theta_u - \theta_b) + G_{\text{rx}} - PL(d) - L - \left(-174 + 10\log_{10} B + NF\right)
+```
+
+Beam misalignment enters through $G_{\text{tx}}(\theta_u - \theta_b)$. Its effect on rate depends on the SNR margin:
+
+| Link | Path loss | SNR | Rate, aligned | Rate, 3 dB misalignment | Rate, 10 dB misalignment |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 100 m LOS | 103.3 dB | 28.7 dB | 7.40 bit/s/Hz | 7.40 (0%) | 6.24 (−16%) |
+| 200 m LOS | 109.7 dB | 22.4 dB | 7.40 bit/s/Hz | 6.46 (−13%) | 4.20 (−43%) |
+| 100 m NLOS | 123.8 dB | 8.2 dB | 2.94 bit/s/Hz | 2.12 (−28%) | 0.74 (−75%) |
+| 200 m NLOS | 134.5 dB | −2.4 dB | 0.66 bit/s/Hz | 0.37 (−44%) | 0.08 (−88%) |
+
+**Design consequence:** at 100 m LOS, a 3 dB beam error costs no rate because the link is already at peak MCS. Rate-based regret is informative at the cell edge, in NLOS, and under blockage, so these conditions must be in the test set.
+
+#### Sensing link budget
+
+For monostatic sensing with target cross-section $\sigma$, the echo SNR after coherent processing over active time $T_s$ is:
+
+```math
+\mathrm{SNR}_s = \frac{P_{\text{tx}}\, G_{\text{tx}}\, G_{\text{rx}}\, \lambda^2\, \sigma}{(4\pi)^3\, R^4\, L\, k T_0 F B} \cdot B\,T_s
+```
+
+With $\sigma$ = 10 dBsm (vehicle), base-station array gain on transmit and receive, and $T_s$ = 0.5 ms:
+
+| Range | Echo SNR before processing | After processing (+53 dB) |
+| ---: | ---: | ---: |
+| 50 m | 16.8 dB | 69.8 dB |
+| 100 m | 4.7 dB | 57.7 dB |
+| 200 m | −7.3 dB | 45.7 dB |
+
+These are noise-limited values. Residual self-interference and clutter set the practical limit, and the beam error is counted twice because it reduces both transmit and receive gain.
+
+#### Secrecy link budget
+
+The eavesdropper's SNR follows the same equation with its own distance and the gain $G_{\text{tx}}(\theta_e - \theta_b)$. The secrecy rate is then:
+
+```math
+R^{\text{sec}}_b = B\left[\min\left(\log_2(1+\mathrm{SNR}_u),\, 7.4\right) - \log_2(1+\mathrm{SNR}_e)\right]^+
+```
+
+At high SNR, equal distance, and equal receivers, the uncapped secrecy rate depends only on the gain ratio. A −13 dB sidelobe gives about 4.3 bit/s/Hz. The peak-MCS limit applies to the user but not to the eavesdropper, so extra transmit power beyond that limit **reduces** secrecy.
+
+#### Pointing budget
+
+The angle error at application time combines independent terms:
+
+```math
+\sigma_\theta^2 = \sigma_{\text{sense}}^2 + \left(\frac{\sigma_v \Delta}{R}\right)^2 + \sigma_{\text{cal}}^2
+```
+
+$\sigma_v$ is the cross-range velocity error and $\sigma_{\text{cal}}$ is the array calibration error. The codebook grid adds a further deterministic error. For a side-on target and $\Delta$ = 160 ms:
+
+| Quantity | Value |
+| --- | --- |
+| User movement at 120 km/h | 6.1° at 50 m, 3.1° at 100 m, 1.5° at 200 m |
+| Error from a 1 m/s velocity error | 0.18° at 50 m, 0.09° at 100 m |
+| Half-power beamwidth | 12.7° (8 elements), 6.3° (16), 3.2° (32) |
+| Gain loss at 3° error | 0.6 dB (8 elements), 2.7 dB (16), 14.6 dB (32) |
+| Worst-case loss between adjacent DFT beams | 3.9 dB for any size, without oversampling |
+
+**Design consequence:** in LOS, a kinematic tracker already predicts the angle to a fraction of a beamwidth, which makes the Kalman filter a strong baseline. A learned predictor is expected to add most in NLOS, under blockage, and with larger arrays. Arrays of 16 and 32 elements per row and an oversampled codebook are therefore included.
+
+#### Radio resource budget
+
+One beam measurement occupies one OFDM symbol (8.93 µs including the average cyclic prefix). The overhead is the share of time used:
+
+| Beams measured | 20 ms period | 5 ms period |
+| ---: | ---: | ---: |
+| 64 (exhaustive) | 2.9% | 11.4% |
+| 16 (hierarchical) | 0.7% | 2.9% |
+| 12 (8 measured + Top-4) | 0.5% | 2.1% |
+| 8 (direct selection) | 0.4% | 1.4% |
+
+**Design consequence:** moving from 16 to 12 beams saves less than 1% of radio time in both cases. Sensing at 0.5 ms in every 10 ms uses 5%, which exceeds that saving. Sensing must therefore repay its cost through lower outage and regret, or reuse signals that are already transmitted.
+
+#### Energy budget
+
+The energy used per beam decision, and the resulting efficiency, are:
+
+```math
+E_{\text{dec}} = N_{\text{meas}}\, \frac{P_{\text{tx}}}{\eta_{\text{PA}}}\, T_{\text{sym}} + \frac{P_{\text{tx}}}{\eta_{\text{PA}}}\, T_s + E_{\text{proc}} + \frac{P_{\text{inf}}\, T_{\text{inf}}}{N_{\text{batch}}} + E_{\text{UE}},
+\qquad
+EE = \frac{\text{delivered bits}}{E_{\text{total}}}
+```
+
+With 1 W transmit power and 20% amplifier efficiency, the amplifier draws 5 W:
+
+| Item | Energy per decision |
+| --- | ---: |
+| One beam measurement | 0.045 mJ |
+| Saving, 64 to 12 beams | 2.3 mJ |
+| Saving, 16 to 12 beams | 0.18 mJ |
+| Dedicated sensing, 0.5 ms | 2.5 mJ |
+| Inference on a 10 W processor for 1 ms, one user | 10 mJ |
+| The same inference, if a batch of 64 users takes the same time | 0.16 mJ per user |
+
+**Design consequence:** inference for one user can use more energy than reduced beam measurement saves. An energy benefit requires a small model, batching, or more delivered bits per joule. Device energy $E_{\text{UE}}$ and sensing processing energy $E_{\text{proc}}$ are measured separately, because they fall on different parties and hardware.
+
 ### Security architecture
 
 | Threat | Where it enters | Proposed control | What to measure |
@@ -413,6 +549,8 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 | --- | --- |
 | User speed | 30, 60, and 120 km/h |
 | Prediction horizon `Δ` | 20, 40, 80, and 160 ms in simulation; set by the sampling rate for measured data |
+| Distance and propagation | 50, 100, and 200 m; LOS, NLOS, and blockage |
+| Array | 8, 16, and 32 elements per row |
 | Codebook and measured beams | 64 beams, with 8, 16, or 32 measured |
 | P0 search method | Exhaustive sweep and hierarchical search |
 | Predictor input | Full measured set, and a quantized four-beam report |
@@ -428,6 +566,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Method:** define the codebook, beam IDs, and time reference. Compute the best beam ID at `t + Δ` for every sample, and verify regret and secrecy rate against an analytical single-path channel.
 - **Beam selection:** establishes the reference beam ID used to assess all policies.
 - **Layer impact (RF, beamforming, and PHY):** array size, weights $\mathbf{w}_b$ for each beam ID, SSB and CSI-RS periods, numerology, and beam application delay are fixed and recorded.
+- **Budget impact:** reproduce the link, pointing, resource, and energy values of the [system budgets](#system-budgets) in the simulator.
 - **Research contribution:** a reproducible evaluation method that accounts for the delay between measurement and beam application.
 - **Operator benefit:** common KPIs for comparing beam-management methods.
 
@@ -437,6 +576,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Beam selection:** rank the predicted values and select from the Top-K beam IDs.
 - **Measures:** regret, Top-K accuracy, beam-failure rate, and probing overhead.
 - **Layer impact (PHY, MAC beam control, and RRC):** the measured CSI-RS set, report period, and number of reported beams are varied. Exhaustive, hierarchical, and predicted searches are compared at equal measurement cost.
+- **Budget impact:** compare searches by radio time and report regret against SNR margin, since regret is small where the link is at peak MCS.
 - **Research contribution:** prediction gain as a function of speed, horizon, and number of measured beams.
 - **Operator benefit:** an estimate of how much beam-measurement overhead can be saved at the same reliability.
 
@@ -446,6 +586,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Beam selection:** use forecast uncertainty to choose between direct selection, Top-K probing, and a full sweep.
 - **Measures:** regret, uncertainty calibration, inference time, and memory.
 - **Layer impact (PHY and MAC beam control):** forecast uncertainty sets the probing size K, the MCS margin, and the switching margin.
+- **Budget impact:** report inference energy per decision, with and without batching, next to the regret gain.
 - **Research contribution:** evidence on whether general time-series pretraining transfers to radio beam dynamics.
 - **Operator benefit:** an estimate of the data needed to adapt a model to a new site.
 
@@ -455,6 +596,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Beam selection:** sensing updates the ranking of beam IDs. The geometric choice $b_{\text{geo}}$ is a separate baseline.
 - **Measures:** regret, association error, outage duration, and sensing resource use. Masked, delayed, and time-shuffled sensing isolate its contribution.
 - **Layer impact (PHY, MAC scheduler, and RF):** the share of slots and power given to sensing is varied, and its cost is charged to the data rate.
+- **Budget impact:** charge sensing its 5% radio time and 2.5 mJ per decision, and compare them with the regret and outage reduction.
 - **Research contribution:** the operating region, in speed, horizon, and sensing error, where sensing adds information beyond communication history.
 - **Operator benefit:** guidance on which sites and mobility conditions justify sensing resources.
 
@@ -464,6 +606,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Beam selection:** choose the highest-rate beam ID that meets the limits. Extend this to a communication and sensing beam pair for a separate target.
 - **Measures:** secrecy rate and outage, adversary's target-position error, throughput, and sensing error.
 - **Layer impact (Beamforming, PHY, and MAC scheduler):** codebook, joint, and secure weights are compared over $\alpha$, angular separation, and angle error. The proportional-fair scheduler is extended to several users with secrecy limits.
+- **Budget impact:** evaluate the user, target, and eavesdropper link budgets together as transmit power and $\alpha$ change.
 - **Research contribution:** the trade-off between communication rate, secrecy, and sensing accuracy under prediction error.
 - **Operator benefit:** the throughput cost of each protection level, to support service planning.
 
@@ -473,6 +616,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Beam selection:** compare the beam IDs chosen before and after export, and when decisions arrive late.
 - **Measures:** median and 99th percentile latency, memory, energy per decision, and change in regret.
 - **Layer impact (MAC scheduler, PHY, and RF):** inference is aligned with the scheduler deadline, and TCI indication and beam switching delay are included.
+- **Budget impact:** measure every term of $E_{\text{dec}}$ and report delivered bits per joule.
 - **Research contribution:** the relation between model size, latency, and usable prediction horizon.
 - **Operator benefit:** computing requirements for a field trial.
 
@@ -512,7 +656,8 @@ Compare P0 to P3 under the same channel, mobility, antenna, and resource assumpt
 | Group | Metrics |
 | --- | --- |
 | Communication | Throughput, spectral efficiency, beam regret, Top-1 and Top-K accuracy, outage or beam failure |
-| Cost | Probing and feedback overhead, tail latency, memory, energy per decision |
+| Cost | Probing and feedback overhead, tail latency, memory, energy per decision, delivered bits per joule |
+| Link | SNR margin, beam gain loss, pointing error, echo SNR, eavesdropper SNR |
 | Sensing | Estimation error, SCNR, detection and false-alarm rates |
 | Security | Secrecy rate, secrecy outage, sensing leakage, regret under spoofing or jamming |
 | Robustness | Performance change on unseen speeds, scenes, and stale inputs; fallback rate |
@@ -576,74 +721,57 @@ The vendor examples suggest concrete design choices for an AI study, not a singl
 
 ### Open questions for the next research pass
 
-The [initial design decisions](#initial-design-decisions) propose working answers to some of the scope questions. The technical questions are grouped by topic, with the work package where each is most relevant.
+Each question names the quantity to be determined and how it affects the beam ID, secrecy, or a [system budget](#system-budgets). A linked source addresses a related problem. **Own** marks a question arising from this study's design, for which no source has been identified yet.
 
 #### Scope and novelty
 
-- What is the exact novelty relative to the direct prior-work match above?
+- What is the exact novelty relative to the direct prior-work match above, and to [secure predictive beamforming with radar tracking of eavesdroppers](https://doi.org/10.1109/TWC.2025.3567799)? A candidate is codebook-constrained beam ID selection with measured NR overhead, latency, and energy.
 - Which deployment is in scope (for example, vehicular, pedestrian mobility, or fixed wireless), and what prediction horizon and latency budget are realistic?
 - Which sensing observations are available to the predictor, where are they processed, and what privacy/security assumptions govern them?
 - Which adversary capabilities and security objective will be evaluated, and what baseline protection is assumed?
 - Which public data, simulator, channel model, or testbed can reproduce both the conventional and ISAC-assisted cases?
 
-#### Sensing waveform and resources (M3)
+#### AI model and learning (M1 to M3)
 
-- **Reference signals:** can existing NR signals (SSB, CSI-RS, PRS, SRS) give enough range, angle, and velocity accuracy, or are dedicated sensing symbols needed?
-- **Resolution:** 400 MHz of bandwidth gives about 0.4 m range resolution, and a 10 ms observation at 28 GHz gives about 0.5 m/s velocity resolution. Which of these actually limits beam prediction, or is angle accuracy the limit?
-- **Sensing range:** at 120 kHz subcarrier spacing, the normal cyclic prefix covers a monostatic echo from only about 88 m. How should longer echoes be handled?
-- **Update rate:** how old can a sensing update be, for a given angular speed, before it no longer improves the beam ranking?
-- **Pilot and data use:** does sensing with data symbols improve accuracy enough to justify the extra processing and the effect of random modulation?
+- **Output space:** should the model output per-beam RSRP over the codebook, or the beamforming matrix directly as in [predictive ISAC beamforming](https://arxiv.org/abs/2202.03811)? Direct output removes codebook loss but needs hybrid or digital hardware and has no NR beam ID.
+- **Loss function:** does training on RSRP error, beam ranking, or regret $\rho$ give the lowest secrecy outage when the [decision rule](#decision-rule) is applied afterwards? *(Own)*
+- **Information gain:** how large is $I(b^\star_{t+\Delta};\, \mathbf{s}_t \mid \mathbf{h}_{\le t})$, the information that sensing state $\mathbf{s}_t$ adds to communication history $\mathbf{h}_{\le t}$, as a function of speed, `Δ`, and LOS state? *(Own)*
+- **Fusion point:** does fusion of range-angle and range-Doppler maps, as in [radar-aided beam prediction](https://arxiv.org/abs/2111.09676), outperform fusion of tracked states $(R, \theta, v_r)$ enough to justify its compute energy?
+- **Calibration:** is the predicted probability of the Top-K set containing $b^\star$ accurate enough to choose K for a target miss rate, including at unseen speeds? *(Own)*
+- **Input limits:** how much regret is added when the input changes from 16 unquantized beams to a four-beam report with 2 dB differential steps? *(Own)*
+- **Generalization:** how does accuracy change with speed, array size, and codebook? Generalization of spatial and temporal prediction is examined in [5G-Advanced beam management](https://arxiv.org/abs/2404.15326).
 
-#### Sensing topology and hardware (M3, M5)
+#### Sensing accuracy to beam error (M3)
 
-- **Monostatic sensing:** how much self-interference isolation is needed for the base station to receive weak echoes while transmitting?
-- **Bistatic sensing:** how do clock, frequency, and phase offsets between nodes bias the target's range and velocity, and therefore the predicted beam ID?
-- **Array calibration:** how do phase errors, mutual coupling, and beam squint affect both the sensed angle and the actual beam direction?
-- **Hybrid arrays:** can one RF chain support communication and sensing together, or is time sharing required?
+- **Error propagation:** how do delay, Doppler, and angle errors propagate through the tracker to beam gain loss? [Closed-form results](https://arxiv.org/abs/2611.40561) exist for a Kalman-based chain. Does a learned predictor attenuate or amplify the same errors?
+- **Array size:** a 3° error costs 0.6 dB with 8 elements and 14.6 dB with 32. At which array size does sensing accuracy, and not codebook spacing, limit performance? *(Own)*
+- **Sensing duty cycle:** what is the smallest $T_s$ and longest update period that keep $\sigma_\theta$ below a quarter of the beamwidth, and can SSB or CSI-RS echoes meet it without dedicated symbols? *(Own)*
+- **Self-interference:** what transmit-to-receive isolation is needed so that the residual stays below the echo level, about −76 dBm at 100 m in the link budget? *(Own)*
+- **Target association:** how does wrong target-to-user matching affect regret when vehicles are closer than the angular resolution? [Target-conditioned fusion](https://arxiv.org/abs/2611.37802) addresses crowded road scenes.
+- **Blockage:** how early must a blocker be detected to measure and select a reflected-path beam, given the sum of inference, signalling, and switching delays? *(Own)*
 
-#### Target tracking and association (M3)
+#### Secure beam selection (M4)
 
-- **Multiple targets:** how reliably can a sensed object be matched to a user when several vehicles are close together?
-- **Extended targets:** a nearby vehicle produces several reflection points. Which one represents the antenna position that the beam should follow?
-- **Clutter and ghosts:** how do static clutter and multipath ghost targets change the beam ranking?
-- **Blockage:** can sensing detect an approaching blocker early enough to select a reflected path, and how is that path's beam ID found?
+- **Eavesdropper as target:** when the sensed target is the [communication eavesdropper](https://arxiv.org/abs/2507.23234), which split $\alpha$ meets both the angle-accuracy limit and $\mathrm{SNR}_e$ limit?
+- **Unknown eavesdropper:** can secrecy outage be controlled without eavesdropper channel labels? One approach uses [radar echo feedback to guide jamming](https://arxiv.org/abs/2603.05062). Can similar feedback filter beam IDs?
+- **Null accuracy:** at which angular separation and $\sigma_{\theta_e}$ does a projected null lose its advantage over sensing waveforms used as [artificial noise](https://arxiv.org/abs/2502.04912)?
+- **Sensing eavesdropper:** how much target information does an unauthorized receiver obtain? Use [mutual information](https://arxiv.org/abs/2312.00981) or [detection divergence](https://arxiv.org/abs/2512.19974) as the leakage measure, and test how it varies with the chosen beam ID.
+- **Beam ID leakage:** how accurately can an observer reconstruct a user's path from the sequence of indicated beam IDs, and does the switching margin reduce this? *(Own)*
+- **Model attacks:** what perturbation of RSRP or sensing input, in dB or degrees, moves the decision to a beam with higher $\mathrm{SNR}_e$? [Adversarial training](https://arxiv.org/abs/2305.09679) has been studied for beam prediction, but not identified here for secrecy-constrained selection.
+- **Power control:** once the user reaches peak MCS, how much should transmit power be reduced to improve secrecy, and what does this do to echo SNR? *(Own)*
 
-#### Beam prediction (M1 to M3)
+#### Scheduler, latency, and energy (M3 to M5)
 
-- **When prediction matters:** at 120 km/h a user moves about 5.3 m in 160 ms. Seen side-on, this is about 15° at 20 m but only 3° at 100 m, compared with a beamwidth of about 13° for an 8-element row. At which distances and array sizes does the best beam change within the horizon?
-- **Information gain:** given the communication history, how much additional information about the best future beam does sensing provide?
-- **Fusion point:** should sensing be combined as raw range-Doppler maps, as tracked target states, or as a prior over beam IDs?
-- **Device side:** how do device rotation and receive-beam changes, which base-station sensing may not observe, limit the gain?
-- **Generalization:** can a model move to a new site, array, codebook, or carrier frequency without full retraining?
+- **Sensing allocation:** should sensing symbols be triggered when forecast entropy exceeds a threshold, in place of a fixed 5% share? *(Own)*
+- **Link adaptation:** which MCS back-off, as a function of forecast variance, holds the first-transmission block error rate at 10%? *(Own)*
+- **Scheduler coupling:** how much proportional-fair throughput is lost when secrecy limits remove beams that serve several users? *(Own)*
+- **Energy break-even:** at which model size and batch size does the added delivered bits per joule exceed inference and sensing energy? *(Own)*
+- **Model updates:** which statistic of the regret or calibration error should trigger retraining, and how can updates avoid storing target trajectories? *(Own)*
 
-#### Joint beamforming and waveform design (M4)
+#### Evaluation validity (M0, M3)
 
-- **Performance bounds:** what is the achievable region between communication rate and the Cramér–Rao bound on target angle, and how close do codebook beams come to it?
-- **Power split:** how should $\alpha$ adapt to target distance, given that echo power falls with the fourth power of range while the communication link falls more slowly?
-- **Robust weights:** how should the weights account for the predicted angle's uncertainty? Would a wider beam outperform a narrow beam that may miss?
-- **Interference:** how does a sensing beam affect users in the same cell and in neighbouring cells?
-
-#### Scheduler and protocol (M3 to M5)
-
-- **Sensing allocation:** should sensing slots be periodic, or triggered when forecast uncertainty increases?
-- **Joint scheduling:** how should the scheduler balance user fairness, sensing update rate, and secrecy limits within one slot structure?
-- **Link adaptation:** how should the MCS margin and HARQ strategy respond to forecast error?
-- **Handover:** can the predicted target path support beam selection in the next cell, and what information must be exchanged between cells?
-- **Signalling:** which measurements, reports, and indications can use existing NR procedures, and which would need specification changes?
-
-#### Security and privacy (M4)
-
-- **Target as eavesdropper:** if the sensed target is itself the eavesdropper, sensing it directs more signal power towards it. How should the beam limit its decoding ability while still tracking it?
-- **Sensing-assisted secrecy:** how accurate must the sensed eavesdropper angle be before a null improves secrecy more than artificial noise?
-- **Passive sensing by others:** what can an unauthorized receiver learn about targets from the transmitted signal and its echoes?
-- **Beam leakage:** can an observer infer a user's position or path from the sequence of selected beam IDs?
-- **Spoofed echoes:** which consistency checks between sensing and communication measurements can detect a false target, and at what false-alarm rate?
-
-#### Evaluation (M0, M3)
-
-- **Channel realism:** do the simulated communication and sensing channels share the same scatterers, so that their correlation is realistic?
-- **Proxy data:** how well do results with separate radar or LiDAR sensors, as in DeepSense 6G, predict results with sensing from the communication waveform?
-- **Fair comparison:** how should sensing power, time, and bandwidth be converted into an equivalent communication cost?
+- **Channel consistency:** do the communication and sensing channels in simulation share the same scatterers and motion? Independent generation would misstate the information gain. *(Own)*
+- **Proxy sensing:** how well do gains from separate LiDAR, as in [measured future-beam prediction](https://arxiv.org/abs/2203.05548), transfer to sensing with the communication waveform?
 
 ## Disclaimer
 
