@@ -202,6 +202,10 @@ def test_experiments(h1, h3, h4):  # specs/README.md, scenario.md, design-baseli
     assert [p.name for p in h3.policies] == ["P0", "P0-SSB", "P1", "P2"]
     assert [p.name for p in h4.policies] == ["P0", "P1", "P2", "P3"]
     assert (h1.first_seed, h1.trajectories) == (150_000, 250)
+    for e in (h1, h3, h4):  # ml-requirements.md; cross-layer-model.md, from RSRP to MCS
+        s = e.statistics
+        assert (s.confidence, s.resamples, s.block_error_target) == (0.95, 10_000, 0.1)
+        assert (s.probability_bins, s.min_rsrp_dbm) == (10, -125)  # ML13 and ML12
     assert (h3.first_seed, h3.trajectories) == (160_000, 250)
     assert (h4.first_seed, h4.trajectories) == (150_000, 250)
 

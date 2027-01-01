@@ -3,6 +3,7 @@
 import numpy as np
 
 from secure_isac.records import BeamDecision, BeamForecast, Evaluation, Observation
+from secure_isac.scenarios import Trajectory
 
 
 def observation(**values):
@@ -54,3 +55,15 @@ def evaluation(**values):
                "switch_class": "TRUE_SWITCH", "blockage_start_slot": -1, "sensing_correct": False,
                "beam_usable": True}
     return Evaluation(**{**default, **values})
+
+
+def trajectory(sinr_db, blocked=None, step_slots=40):
+    """A trajectory with a given SINR (steps x 64 beams). Positions have no meaning here."""
+    sinr_db = np.array(sinr_db, dtype=float)
+    steps = len(sinr_db)
+    blocked = np.zeros(steps, bool) if blocked is None else np.array(blocked, dtype=bool)
+    line, paths = np.zeros(steps), np.zeros((steps, 1))
+    return Trajectory(
+        trajectory_id=7, first_step=0, slot=np.arange(steps) * step_slots, user_x=line,
+        user_speed=line, truck_x=None, street=None, path_loss_db=paths, u_h=paths, u_v=paths,
+        blockage_db=20.0 * blocked, fully_blocked=blocked, shadowing_db=line, sinr_db=sinr_db)

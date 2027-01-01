@@ -8,3 +8,9 @@ policies: [p0, p0_ssb, p1]
 measurement_periods_ms: [20, 40, 80, 160]
 first_seed: 150000
 trajectories: 250
+statistics:
+  confidence: 0.95
+  resamples: 10000 # of the bootstrap. Assumed
+  block_error_target: 0.1
+  probability_bins: 10 # for ML13
+  min_rsrp_dbm: -125 # weaker beams do not count for ML12

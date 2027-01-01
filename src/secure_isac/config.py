@@ -508,6 +508,22 @@ class Policy:
 # Experiment ----------------------------------------------------------------------------
 
 @dataclass(frozen=True)
+class Statistics:
+    """How results are summarized."""
+
+    confidence: float  # of the intervals
+    resamples: int  # of the trajectories, for the bootstrap
+    block_error_target: float  # for the choice of the MCS
+    probability_bins: int  # for the check of a stated probability
+    min_rsrp_dbm: float  # weaker beams are left out of the check of the deviation
+
+    def __post_init__(self):
+        _positive(self, "resamples", "probability_bins")
+        for name in ("confidence", "block_error_target"):
+            _require(0 < getattr(self, name) < 1, f"{name} must be between 0 and 1")
+
+
+@dataclass(frozen=True)
 class Experiment:
     """All settings of one experiment, ready for the runner."""
 
@@ -519,6 +535,7 @@ class Experiment:
     measurement_periods_ms: tuple[int, ...]
     first_seed: int  # trajectories use this seed and the following ones
     trajectories: int
+    statistics: Statistics
 
 
 @dataclass(frozen=True)
@@ -532,6 +549,7 @@ class _ExperimentFile:
     measurement_periods_ms: tuple[int, ...]
     first_seed: int
     trajectories: int
+    statistics: Statistics
 
     def __post_init__(self):
         for kind in ("radio", "scenario", "sensing", "predictor"):
@@ -636,4 +654,4 @@ def load_experiment(path):
         predictor=load_predictor(folder / "predictor" / f"{file.predictor}.yaml"),
         policies=tuple(load_policy(folder / "policy" / f"{p}.yaml") for p in file.policies),
         measurement_periods_ms=file.measurement_periods_ms,
-        first_seed=file.first_seed, trajectories=file.trajectories)
+        first_seed=file.first_seed, trajectories=file.trajectories, statistics=file.statistics)
