@@ -1,6 +1,6 @@
 # Radio functions
 
-**Status:** planned. This folder contains no code yet.
+**Status:** the [codebook](codebook.py) is built (M0.3). The link, secrecy, and energy functions follow in M0.4.
 
 Calculates beam gains, SINR, secrecy outage, overhead, and energy. It contains no random values.
 
