@@ -26,20 +26,28 @@ endif()
 
 add_library(beam_core SHARED src/timing.cpp src/slot_timer.cpp src/gru.cpp
             src/probability.cpp)
-target_include_directories(beam_core PUBLIC include)
-# Only the functions of the C interface are visible, and no exception can leave them
-set_target_properties(beam_core PROPERTIES CXX_VISIBILITY_PRESET hidden
-                                           VISIBILITY_INLINES_HIDDEN ON)
-target_compile_options(beam_core PRIVATE -fno-exceptions -fno-rtti)
+# L1 and L2 messages. A library of its own, as the beam core does not need them
+add_library(beam_messages SHARED src/beam_report.cpp src/dci.cpp src/mac.cpp)
+foreach(library beam_core beam_messages)
+  target_include_directories(${library} PUBLIC include)
+  # Only the functions of the C interface are visible, and no exception can leave them
+  set_target_properties(${library} PROPERTIES CXX_VISIBILITY_PRESET hidden
+                                              VISIBILITY_INLINES_HIDDEN ON)
+  target_compile_options(${library} PRIVATE -fno-exceptions -fno-rtti)
+endforeach()
 
 enable_testing()
 add_executable(test_beam_core tests/test_beam_core.cpp)
 target_link_libraries(test_beam_core PRIVATE beam_core)
 add_test(NAME beam_core COMMAND test_beam_core)
 
+add_executable(test_beam_messages tests/test_beam_messages.cpp)
+target_link_libraries(test_beam_messages PRIVATE beam_messages)
+add_test(NAME beam_messages COMMAND test_beam_messages)
+
 # The header must also work for a compiler of plain C
 add_executable(test_c_interface tests/test_c_interface.c)
-target_link_libraries(test_c_interface PRIVATE beam_core)
+target_link_libraries(test_c_interface PRIVATE beam_core beam_messages)
 add_test(NAME c_interface COMMAND test_c_interface)
 
 # Real-time loop with a second thread for the forecast. It is not part of the core

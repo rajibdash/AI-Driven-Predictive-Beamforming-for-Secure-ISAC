@@ -124,7 +124,7 @@ The ciphering state (I15) is read once, when the bearer is set up, and stored in
 | --- | --- | --- | --- | --- | --- |
 | **S1** | UE capability | Uu, RRC | Number of reported beams, beam switching time, L1-SINR support | Existing | TS 38.306, 4.2.7.2 |
 | **S2** | CSI measurement configuration | Uu, RRC | 8 or 16 CSI-RS resources, report period, four beams per report | Configured | TS 38.331, `CSI-ReportConfig`; TS 38.214, 5.2.1 |
-| **S3** | L1-RSRP report | Uu, PUCCH or PUSCH | Predictor input; two reports carry 8 beams in 86 bits | Configured | TS 38.214, 5.2.1; at most 4 beams per report in TS 38.331 |
+| **S3** | L1-RSRP report | Uu, PUCCH or PUSCH | Predictor input; two reports carry 8 beams in 62 bits, and 11 parity bits each | Configured | TS 38.214, 5.2.1; at most 4 beams per report in TS 38.331 |
 | **S4** | L1-SINR report | Uu, PUCCH or PUSCH | Shows beam collisions that RSRP misses | Configured, Release 16 or later | TS 38.331, `reportQuantity-r16`; TS 38.214, 5.1.6.1.2 |
 | **S5** | TCI state activation | Uu, MAC CE | Activates the TCI states of likely beam IDs in advance | Configured | TS 38.321, 5.18.23 for unified TCI |
 | **S6** | TCI state indication | Uu, DCI | Selects the predicted beam ID | Configured, unified TCI in Release 17 or later | TS 38.212, 7.3.1.2.2: 3 bits, so 8 states |
@@ -174,7 +174,7 @@ A beam that is known but not active needs a MAC CE first. After the HARQ-ACK, th
 | Echo samples after receive beamforming, 1 beam | 5.7 Mbit | 0.57 Gbit/s | Practical on the fronthaul, but covers one direction |
 | Target track: 5 states and 15 covariance values | 640 bits | 64 kbit/s | Can be sent over any interface |
 | `BeamForecast`: 64 means and deviations | 2.2 kbit | 110 kbit/s | Suitable for logging and for E2 statistics |
-| Two L1-RSRP reports, every 20 ms | 86 bits | 4.3 kbit/s | Small, but limited to four beams in each report |
+| Two L1-RSRP reports with parity bits, every 20 ms | 84 bits | 4.2 kbit/s | Small, but limited to four beams in each report |
 | Beam ID per slot | 15 bits | 0.12 Mbit/s | Default for M1 to M3 |
 | 64 weights per slot | 2048 bits | 16.4 Mbit/s | Needed only for joint and secure beams |
 

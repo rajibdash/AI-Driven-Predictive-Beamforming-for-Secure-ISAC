@@ -1,0 +1,168 @@
+// Author: Rajib Dash
+//
+// C interface of the L1 and L2 messages for beams (src/secure_isac/signalling/README.md).
+//
+// The rules of beam_core.h apply here as well: no allocation, lock, clock, or file, no state,
+// and a fixed upper limit of steps. Input can come from the air, so every value is checked.
+//
+// Bits are stored in bytes, with the first bit as the most significant one of the first byte.
+#ifndef SECURE_ISAC_BEAM_MESSAGES_H
+#define SECURE_ISAC_BEAM_MESSAGES_H
+
+#include <stdint.h>
+
+#if defined(_WIN32)
+#define BM_API __declspec(dllexport)
+#else
+#define BM_API __attribute__((visibility("default")))
+#endif
+
+#ifdef __cplusplus
+#define BM_NOEXCEPT noexcept
+extern "C" {
+#else
+#define BM_NOEXCEPT
+#endif
+
+#define BM_INTERFACE_VERSION 1  // raised with every change of a structure or function
+#define BM_MAX_BEAMS 4          // in one report
+#define BM_MAX_REPORTS 8        // in one message
+#define BM_MAX_RESOURCES 64     // in one resource set
+#define BM_MAX_BITS 1012        // from here on, TS 38.212 needs two code blocks
+#define BM_DCI_MAX_FIELDS 18
+#define BM_MAX_CODEPOINTS 8     // active TCI states that a DCI can select
+#define BM_MAX_BLOCK 200000     // octets of a transport block
+
+enum {
+    BM_OK = 0,
+    BM_ERR_NULL = -1,      // a pointer is missing
+    BM_ERR_CONFIG = -2,    // a setting is outside of its range
+    BM_ERR_VALUE = -3,     // a value cannot be sent
+    BM_ERR_SIZE = -4,      // the output is too small
+    BM_ERR_MESSAGE = -5,   // a received message has wrong content or a wrong length
+    BM_ERR_PARITY = -6     // wrong parity bits: damaged, or for another device
+};
+
+// Parity bits (TS 38.212, 5.1) ----------------------------------------------------------------
+
+enum { BM_CRC24A = 0, BM_CRC24B = 1, BM_CRC24C = 2, BM_CRC16 = 3, BM_CRC11 = 4, BM_CRC6 = 5 };
+
+BM_API int32_t bm_interface_version(void) BM_NOEXCEPT;
+BM_API int32_t bm_crc(int32_t kind, const uint8_t* data, int32_t bits,
+                      uint32_t* parity) BM_NOEXCEPT;
+
+// Beam report (TS 38.212, 6.3.1) --------------------------------------------------------------
+
+typedef struct {
+    int32_t beams;                          // 1 to 4. Also an input of the decoder
+    int32_t resources[BM_MAX_BEAMS];        // CRI or SSBRI, strongest first
+    int32_t strongest;                      // 7 bits
+    int32_t differences[BM_MAX_BEAMS - 1];  // 4 bits each
+} bm_report;
+
+// set_size is the number of resources in the set. The parity bits are included.
+BM_API int32_t bm_report_encode(const bm_report* reports, int32_t count, int32_t set_size,
+                                uint8_t* data, int32_t capacity, int32_t* bits) BM_NOEXCEPT;
+BM_API int32_t bm_report_decode(const uint8_t* data, int32_t bits, int32_t set_size,
+                                bm_report* reports, int32_t count) BM_NOEXCEPT;
+
+// DCI (TS 38.212, 7.3.1 and 7.3.2) ------------------------------------------------------------
+
+enum { BM_DCI_1_1 = 0, BM_DCI_0_1 = 1 };
+
+// Options that set the width of the fields, from configs/signalling
+typedef struct {
+    int32_t resource_blocks;  // size of the bandwidth part
+    int32_t bandwidth_part_bits;
+    int32_t downlink_time_entries;
+    int32_t uplink_time_entries;
+    int32_t harq_timing_entries;
+    int32_t dynamic_harq_codebook;
+    int32_t tci_in_dci;
+    int32_t downlink_antenna_port_bits;
+    int32_t uplink_antenna_port_bits;
+    int32_t srs_resource_bits;
+    int32_t precoding_bits;
+    int32_t csi_request_bits;
+    int32_t beta_offset_bits;
+} bm_dci_settings;
+
+// Position of each field. Up to TPC, both formats are equal
+enum {
+    BM_IDENTIFIER = 0, BM_BANDWIDTH_PART = 1, BM_FREQUENCY = 2, BM_TIME = 3, BM_MCS = 4,
+    BM_NDI = 5, BM_RV = 6, BM_HARQ_PROCESS = 7, BM_DAI = 8, BM_TPC = 9,
+    BM_DL_PUCCH_RESOURCE = 10, BM_DL_HARQ_TIMING = 11, BM_DL_ANTENNA_PORTS = 12, BM_DL_TCI = 13,
+    BM_DL_SRS_REQUEST = 14, BM_DL_DMRS_INIT = 15, BM_DL_FIELDS = 16,
+    BM_UL_SRS_RESOURCE = 10, BM_UL_PRECODING = 11, BM_UL_ANTENNA_PORTS = 12,
+    BM_UL_SRS_REQUEST = 13, BM_UL_CSI_REQUEST = 14, BM_UL_BETA_OFFSET = 15,
+    BM_UL_DMRS_INIT = 16, BM_UL_SCH = 17, BM_UL_FIELDS = 18
+};
+
+// Payload bits, without the 24 parity bits
+BM_API int32_t bm_dci_size(const bm_dci_settings* settings, int32_t format,
+                           int32_t* bits) BM_NOEXCEPT;
+// values holds BM_DCI_MAX_FIELDS numbers. Those behind the last field of a format are not used.
+BM_API int32_t bm_dci_encode(const bm_dci_settings* settings, int32_t format, int32_t rnti,
+                             const int32_t* values, uint8_t* data, int32_t capacity,
+                             int32_t* bits) BM_NOEXCEPT;
+BM_API int32_t bm_dci_decode(const bm_dci_settings* settings, int32_t format, int32_t rnti,
+                             const uint8_t* data, int32_t bits, int32_t* values) BM_NOEXCEPT;
+BM_API int32_t bm_allocation_value(int32_t blocks, int32_t start, int32_t length,
+                                   int32_t* value) BM_NOEXCEPT;
+BM_API int32_t bm_allocation(int32_t blocks, int32_t value, int32_t* start,
+                             int32_t* length) BM_NOEXCEPT;
+
+// MAC (TS 38.321, 6.1) ------------------------------------------------------------------------
+
+enum { BM_DIRECTION_DOWNLINK = 0, BM_DIRECTION_UPLINK = 1 };
+enum { BM_TIMING_ADVANCE = 61, BM_BEAM_FAILURE = 50, BM_C_RNTI = 58, BM_TCI_ACTIVATION = 297 };
+
+// Unified TCI States Activation/Deactivation. -1 marks a state that is not there.
+typedef struct {
+    int32_t cell;
+    int32_t downlink_part;
+    int32_t uplink_part;
+    int32_t codepoints;
+    int32_t downlink[BM_MAX_CODEPOINTS];  // joint or downlink state
+    int32_t uplink[BM_MAX_CODEPOINTS];
+} bm_activation;
+
+BM_API int32_t bm_activation_encode(const bm_activation* activation, uint8_t* data,
+                                    int32_t capacity, int32_t* size) BM_NOEXCEPT;
+BM_API int32_t bm_activation_decode(const uint8_t* data, int32_t size,
+                                    bm_activation* activation) BM_NOEXCEPT;
+
+// Beam failure. failed[c] is 1 if second cell c has failed. beam[c] is its new beam, or -1.
+typedef struct {
+    int32_t primary;
+    int32_t failed[8];  // entry 0 is not used
+    int32_t beam[8];
+} bm_failure;
+
+BM_API int32_t bm_failure_encode(const bm_failure* failure, uint8_t* data, int32_t capacity,
+                                 int32_t* size) BM_NOEXCEPT;
+BM_API int32_t bm_failure_decode(const uint8_t* data, int32_t size,
+                                 bm_failure* failure) BM_NOEXCEPT;
+
+// Part of a transport block: a control element, or data of a logical channel
+typedef struct {
+    int32_t number;  // LCID, or 64 and more for an extended one
+    int32_t start;   // position of the content: in the input when writing, in the block when
+                     // reading
+    int32_t size;
+} bm_element;
+
+// Writes the elements, and fills the rest of the block with padding. contents holds the octets
+// of all elements.
+BM_API int32_t bm_block_encode(int32_t direction, const bm_element* elements, int32_t count,
+                               const uint8_t* contents, int32_t contents_size, uint8_t* block,
+                               int32_t block_size) BM_NOEXCEPT;
+// Finds the elements. count gets their number, and capacity limits it.
+BM_API int32_t bm_block_decode(int32_t direction, const uint8_t* block, int32_t block_size,
+                               bm_element* elements, int32_t capacity,
+                               int32_t* count) BM_NOEXCEPT;
+
+#ifdef __cplusplus
+}
+#endif
+#endif

@@ -39,6 +39,6 @@ These limit what the study can claim.
 
 1. **Now:** P8 and P11 (both built), as they are small and protect all later results.
 2. **M1.5** with F21 and P3, then **M1.6** with F17, P5, and P10. This gives the first answer to H1.
-3. **M0.8** and **M1.7** with P6 and P7.
+3. **M0.8** and **M1.7** with P6 and P7, and the messages of all layers (**M1.8** to **M1.12**). M1.12 prepares P2.
 4. **Uplink MU-MIMO** (P1), and then link adaptation, HARQ, and control errors (P2).
 5. **Sensing and secrecy** as planned for v1.0, and echoes (P4) after it.

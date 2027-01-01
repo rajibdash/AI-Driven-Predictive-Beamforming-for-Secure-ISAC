@@ -63,6 +63,7 @@ G7 (SINR distribution) supports H3 and H4, and decides neither.
 | [predictor.md](specs/predictor.md) | M1.2, M1.3, M1.4 | ML7 to ML12 |
 | [sensing.md](specs/sensing.md) | M3.1, M3.2 | Error statistics; CC3, CC4, CC5 |
 | [software-architecture.md](software-architecture.md) | M0.1, M0.8, M1.7, M4.12 | Equal results of Python and C++ |
+| [signalling.md](signalling.md) | M0.6, M1.8 to M1.12 | Bits written out from the 3GPP texts; equal results of Python and C++ |
 | [policy.md](specs/policy.md) | M1.5, M4.2, M4.3, R1.1 | CC1, CC2, CC7, CC9, CC12, CC15, CC17 to CC19 |
 
 R1.2 and R1.3 use all of them. Work items of v1.1 and later have no specification yet, as these pages cover v1.0 only.

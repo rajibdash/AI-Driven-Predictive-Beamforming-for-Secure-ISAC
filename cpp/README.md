@@ -1,6 +1,6 @@
 # C++ beam core
 
-**Status:** M0.8 and M1.5. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The beam decision follows in M1.7, and the secrecy table in v1.0.
+**Status:** M0.8, M1.5, and M1.8. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The L1 and L2 messages are a library of their own (M1.8). The beam decision follows in M1.7, and the secrecy table in v1.0.
 
 The core contains the parts that a base station must run on time. Its rules are in the [software architecture](../docs/software-architecture.md#c-beam-core). Python is still the reference: both languages must give equal results.
 
@@ -11,6 +11,9 @@ The core contains the parts that a base station must run on time. Its rules are 
 | `src/slot_timer.cpp` | Start of each slot, missed slots, decision times, work budget, and frame numbers |
 | `src/gru.cpp` | GRU forecast of mean and deviation for 64 beam IDs |
 | `src/probability.cpp` | Top-1 and Top-4 probability, and their calibration |
+| `include/beam_messages.h` | The C interface of the messages |
+| `src/beam_report.cpp`, `src/dci.cpp`, `src/mac.cpp` | [Beam report, DCI, and MAC control elements](../src/secure_isac/signalling/README.md), with all checks of received bits |
+| `src/bit_fields.hpp` | Bit fields and parity bits |
 | `runtime/forecast_pool.hpp` | Forecasts for many users on several threads |
 | `runtime/latest.hpp` | Passes the newest forecast between two threads without a lock |
 | `runtime/slot_loop.cpp` | Real-time loop that uses all of these parts |

@@ -1,0 +1,13 @@
+# src/secure_isac/signalling/README.md. Widths follow TS 38.212, and the choices are assumed
+bandwidth_part_bits: 0 # one bandwidth part
+downlink_time_entries: 16 # rows of the time allocation list
+uplink_time_entries: 16
+harq_timing_entries: 8 # values of dl-DataToUL-ACK
+dynamic_harq_codebook: true
+tci_in_dci: true
+downlink_antenna_port_bits: 4 # DMRS type 1, one symbol
+uplink_antenna_port_bits: 3 # the same, without transform precoding
+srs_resource_bits: 0 # one SRS resource
+precoding_bits: 0 # one antenna port in the uplink
+csi_request_bits: 4 # 8 trigger states, one for each wide beam, and 0 for none
+beta_offset_bits: 0 # semi-static
