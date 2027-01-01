@@ -27,7 +27,7 @@ These limit what the study can claim.
 | **P8** | **A training run does not record which data it used** | The run stores code, settings, and seed, but no checksum of the data files. A model could not be traced to its data | M1.4 | **Built:** SHA-256 of both data files in `run.yaml`, and of the weights in `result.yaml`. A run is not continued with other data |
 | **P9** | **Which of the five trained models is used by P1 is not specified** | The [test procedure](ml-requirements.md) uses all five seeds, but an operating system needs one model | None | Report all five. For operation, use the one with the lowest validation loss |
 | **P10** | **KPIs and events are defined, but not produced** ([KPIs](kpis.md)) | Without them, a fault in operation is not visible | M1.6 in part | Event and counter output of the closed loop, with the names of that page |
-| **P11** | **No type check and no measured test coverage in CI** | Errors between the parts are found late | None | Add both to CI, and report the coverage first before a limit is set |
+| **P11** | **No type check and no measured test coverage in CI** | Errors between the parts are found late | M0.1 | **Built:** `mypy` and `pytest-cov` run in CI. The first type check found 18 places. One was a real gap: code could set a measurement period that the configuration refuses |
 
 ## Open points from earlier findings
 
@@ -38,7 +38,7 @@ These limit what the study can claim.
 
 ## Proposed order
 
-1. **Now:** P8 (built) and P11, as they are small and protect all later results.
+1. **Now:** P8 and P11 (both built), as they are small and protect all later results.
 2. **M1.5** with F21 and P3, then **M1.6** with F17, P5, and P10. This gives the first answer to H1.
 3. **M0.8** and **M1.7** with P6 and P7.
 4. **Uplink MU-MIMO** (P1), and then link adaptation, HARQ, and control errors (P2).

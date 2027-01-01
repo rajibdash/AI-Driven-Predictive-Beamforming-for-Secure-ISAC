@@ -236,3 +236,9 @@ def test_generate_command(configs, tmp_path, capsys):
     with pytest.raises(PermissionError):
         training_data.main(["test_primary", *arguments[1:]])
     assert not (tmp_path / "test_primary.npz").exists()
+
+
+def test_rows_need_the_specified_decision_interval(radio, predictor, base):
+    """The rows are 20 ms apart, so another interval would give wrong targets."""
+    with pytest.raises(ValueError, match="decision interval"):
+        measure_trajectory(replace(radio, decision_interval_ms=10), predictor, base, 1)

@@ -53,6 +53,14 @@ def test_time_until_a_new_beam_is_used(e, new_beam, lost_steps):
     assert classes.count("MISSED_SWITCH") == 4
 
 
+@pytest.mark.parametrize("period", [0, 30, 320])
+def test_only_periods_of_the_specification(e, period):
+    """A changed copy of the settings must not bypass the check of the configuration."""
+    with pytest.raises(ValueError, match="measurement period"):
+        with_period(e.radio, period)
+    assert with_period(e.radio, 40).measurement.period_ms == 40
+
+
 def test_p0_ssb_finds_the_wide_beam_earlier(e):
     """The next SSB after 165 ms is at 180 ms, slot 1440."""
     run = run_policy(without_error(e.radio, 160), e.policies[1], jump(26, 33))

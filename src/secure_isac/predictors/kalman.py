@@ -51,7 +51,8 @@ class KalmanFilter(AnglePredictor):
         variance = (cov[:, 0, 0] + 2 * h * cov[:, 0, 1] + h**2 * cov[:, 1, 1]
                     + self.settings.simple.rate_noise**2 * h**3 / 3)
         now, _ = self._column_gain(state[:, 0], cov[:, 0, 0])
-        return self.from_angle(rsrp_dbm, mask, now, *self._column_gain(later, variance), h)
+        gain, gain_variance = self._column_gain(later, variance)
+        return self.from_angle(rsrp_dbm, mask, now, gain, gain_variance, h)
 
     def _column_gain(self, mean, variance):
         """Mean and variance of the gain of each column, over a normal angle."""

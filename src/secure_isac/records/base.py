@@ -110,7 +110,7 @@ class Record:
         return all(np.array_equal(a, b, equal_nan=a.dtype.kind == "f")
                    if isinstance(a, np.ndarray) else a == b for a, b in pairs)
 
-    __hash__ = None  # arrays have no hash
+    __hash__ = None  # type: ignore[assignment]  # arrays have no hash
 
     # Rules that several records use
 

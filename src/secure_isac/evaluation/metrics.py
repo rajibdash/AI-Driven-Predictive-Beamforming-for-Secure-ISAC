@@ -87,7 +87,7 @@ def loss_by_cause(evaluations):
 
     Without an allowed beam, the whole loss belongs to the class NO_ALLOWED.
     """
-    loss = Counter()
+    loss: Counter[str] = Counter()
     for e in evaluations:
         allowed = e.rate_best if e.switch_class == "NO_ALLOWED" else e.rate_best_allowed
         loss["secrecy"] += (e.rate_best - allowed) / e.rate_best

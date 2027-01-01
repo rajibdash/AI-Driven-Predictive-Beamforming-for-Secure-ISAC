@@ -93,11 +93,12 @@ jobs:
           python-version: "3.12"
       - run: pip install --require-hashes -r requirements.txt
       - run: ruff check src tests
+      - run: mypy
       - run: python -m build
       - name: Test the built package
         run: |
           pip install --no-deps --no-index dist/*.whl
-          pytest tests
+          pytest tests --cov --cov-report=term --cov-report=xml
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-dist

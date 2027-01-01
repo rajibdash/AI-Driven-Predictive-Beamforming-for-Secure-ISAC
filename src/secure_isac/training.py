@@ -30,7 +30,7 @@ VALIDATION_SEED = 0  # the same validation samples in every epoch and run
 class Result:
     """A trained network, and how it got there."""
 
-    network: Network
+    network: Network | None
     scale: float = 1.0
     losses: list = field(default_factory=list)   # training and validation loss of each epoch
     best_epoch: int = 0
@@ -39,10 +39,10 @@ class Result:
 
 def validation_loss(network: Network, batches):
     """Mean loss over all samples."""
-    total = number = 0
+    total, number = 0.0, 0
     for s in batches:
-        value, _, _ = network.loss(*network.forward(s.history, s.horizon_s),
-                                   s.target_dbm, s.best_beam)
+        mean, log_variance = network.forward(s.history, s.horizon_s)
+        value, _, _ = network.loss(mean, log_variance, s.target_dbm, s.best_beam)
         total, number = total + float(value.sum()), number + len(value)
     return total / number
 
@@ -55,7 +55,8 @@ def calibrate(network: Network, batches, statistics: config.Statistics):
         mean.append(m)
         std.append(network.std(log_variance))
         truth.append(s.target_dbm)
-    return quality.normalized_error_std(*map(np.concatenate, (mean, std, truth)), statistics)
+    return quality.normalized_error_std(np.concatenate(mean), np.concatenate(std),
+                                        np.concatenate(truth), statistics)
 
 
 def save_checkpoint(path, network: Network, adam: Adam, best, rng, result: Result):
@@ -222,7 +223,8 @@ def main(arguments=None):
     try:
         train(training, validation, settings, experiment.statistics, options.seed,
               lambda text: print(text, flush=True), result, folder / "checkpoint.npz")
-        save_weights(folder / "gru.npz", result.network, result.scale)
+        assert result.network is not None  # set by train
+        save_weights(folder / "gru.npz", result.network, result.scale, options.seed)
         save_result(folder, result)
         outcome = "finished"
     except KeyboardInterrupt:
