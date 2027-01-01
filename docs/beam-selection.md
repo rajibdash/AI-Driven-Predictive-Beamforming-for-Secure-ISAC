@@ -76,7 +76,7 @@ flowchart TB
     F3 --> S13
 ```
 
-**Order in v1.0:** the [policy specification](specs/policy.md#steps-at-each-decision) applies the secrecy limit to all 64 beam IDs first, and checks the switching margin before the Top-1 and Top-4 probabilities. It applies to the first release. The flowcharts show the general design, which also includes limits on sensing and probing.
+**Order in v1.0:** the [policy specification](specs/policy.md#steps-at-each-decision) applies the secrecy limit to all 64 beam IDs first, and checks the switching margin before the Top-1 and Top-4 probabilities. It applies to the first release. Probing and search (Step 8) are used only in its extended setting, and not when the hypotheses are decided. The flowcharts show the general design, which also includes limits on sensing and probing.
 
 ## How beams are predicted
 

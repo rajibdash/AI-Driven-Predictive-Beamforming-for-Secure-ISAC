@@ -29,17 +29,22 @@ These files give the exact values needed to build the first release. The [main R
 | Lowest usable SINR | −6.7 dB |
 | Random seeds | 0 to 4 for training; trajectory number for scenarios |
 
-**Primary condition:** 16 × 4 array, 120 km/h, 100 m, NLOS, $`T_m`$ = 160 ms.
+**Primary condition (H1, H4):** 16 × 4 array, 120 km/h, 100 m, NLOS, $`T_m`$ = 160 ms.
+
+**Blockage condition (H3):** the same in LOS, with one blockage per trajectory.
 
 ## Design decisions behind these values
 
-The values were checked together before they were written down. This led to four changes in the design:
+The values were checked together before they were written down. This led to these changes in the design:
 
 | Topic | Value | Reason |
 | --- | --- | --- |
 | **Switching margin** | 1 dB, earlier 3 dB | At 160 ms, a 3 dB margin raises P0 regret from 8.9% to 11.5%. P1 would then miss its own target through the margin alone |
 | **P0 regret, primary condition** | 9.6% | The [simple model](../evaluation.md#operating-region) gives 10.2%. This scenario uses a real road, search errors, and the 1 dB margin |
 | **Sensing signal** | 56 symbols spread over 8.75 ms, earlier 0.5 ms | A short burst cannot separate a passing car from static clutter for 59% of its path |
-| **Secrecy target (H4)** | 5% outage where a secure beam exists; the remaining share reported separately | In 17% of positions no beam is secure, so a 5% limit over all decisions cannot be met by any policy |
+| **Secrecy target (H4)** | 5% outage where a secure beam exists; the remaining share reported separately | In about half of the positions no beam passes the test, so a 5% limit over all decisions cannot be met |
+| **Secrecy test** | Eavesdropper with its own shadowing, and a 10 dB reflection allowance | Without the allowance, the real outage was 8% in beams accepted as secure |
+| **Sensing test (H3)** | Regret during blockage in LOS, earlier interruption time in the primary condition | In NLOS the echo is too weak to detect. In LOS a blocked beam loses rate but is not interrupted |
+| **Extra measurements** | No probing or search between measurements when the hypotheses are decided | A search every 20 ms costs as much as P0 at its shortest period |
 
 Confirmed for v1.0: a straight road with a base station at 10 m height, and one fixed eavesdropper 5 m behind the user's lane.

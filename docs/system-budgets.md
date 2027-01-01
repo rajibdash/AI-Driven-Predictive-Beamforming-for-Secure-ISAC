@@ -92,6 +92,35 @@ One beam measurement occupies one OFDM symbol (8.93 µs including the average cy
 
 **Design consequence:** moving from 16 to 12 beams saves less than 1% of radio time in both cases. The saving comes from measuring less often: a 64-beam sweep takes 3.85% of downlink symbols every 20 ms, and 0.48% every 160 ms. Sensing with 56 symbols every 10 ms takes 6.7%, which exceeds that saving, while sensing every 80 ms takes 0.84%. The sensing period is therefore studied together with the measurement period.
 
+### Variant with 32 baseband ports
+
+v1.0 assumes analog beamforming: one baseband port, and one beam at a time. In v2.0, work item M4.11 studies a base station with 32 baseband ports, each connected to 2 of the 64 elements. The device can then measure the channel of 32 ports at once, and the quality of many beams follows from one measurement.
+
+One 32-port CSI-RS resource takes 32 resource elements per resource block, and a symbol has 12. Two analog settings of the element pairs are needed for all 64 beams:
+
+```math
+N_{\text{sym}} = \frac{2 \cdot 32}{12} \approx 5.3\ \text{symbols}
+```
+
+| Quantity | Analog, v1.0 | 32 ports |
+| --- | ---: | ---: |
+| Symbols to measure 64 beams | 64, or 16 with hierarchical search | 5.3 |
+| Share of downlink symbols at a 20 ms period | 3.85%, or 0.96% | 0.32% |
+| Best net rate of P0 | 97.1% | 98.9% |
+| Highest gain from perfect prediction at 160 ms | 2.9% | 1.1% |
+| Beams that can be formed independently at one time | 1 | 32 |
+| Baseband samples in one direction | 11 Gbit/s | 364 Gbit/s |
+
+The values are for the primary condition. They are first estimates with three simplifications:
+
+- The regret of P0 at 20 ms is taken from the [exhaustive search](specs/measurement.md#reference-values-for-p0), 0.8%. Each port sends less power than a full analog beam, so real measurements are noisier.
+- The device must report the channel or the beam qualities. This uplink cost is not included.
+- Sample rates assume 264 resource blocks, 32 bits per sample, and continuous transmission.
+
+**Design consequence:** with 32 ports, measuring is cheap and prediction has less to gain. The possible benefits are elsewhere: several users can be served at once, and a null can be placed towards the eavesdropper. M4.11 tests whether this reduces the share of positions [without a secure beam](specs/policy.md#how-secrecy-is-reported). H1 to H4 keep the analog base station.
+
+**3GPP limit:** in Release 17, one CSI-RS resource has at most 32 ports ([TS 38.211](https://www.etsi.org/deliver/etsi_ts/138200_138299/138211/), Table 7.4.1.5.3-1).
+
 ### Energy budget
 
 The energy used per beam decision, and the resulting efficiency, are:
@@ -179,7 +208,7 @@ Assumptions: 110 dB isolation, and clutter residue 30 dB below the echo (clutter
 | 100 m | 1.2 dB | 54.2 dB | 30.0 dB | 0.18° |
 | 200 m | −10.8 dB | 42.2 dB | 29.7 dB | 0.18° |
 
-**Consequence:** up to 200 m, clutter suppression limits sensing, not transmit power. The 0.18° bound is far below the quarter-beamwidth limit of 3.2°, so a longer sensing period can be tested to reduce the overhead. Targets with little movement towards or away from the base station are harder, because they cannot be separated from static clutter.
+**Consequence:** up to 200 m, clutter suppression limits sensing in LOS, not transmit power. At 100 m NLOS the echo loses a further 41 dB and is not detected. The 0.18° bound is far below the quarter-beamwidth limit of 3.2°, so a longer sensing period can be tested to reduce the overhead. Targets with little movement towards or away from the base station are harder, because they cannot be separated from static clutter.
 
 **Sensing signal:** the 56 symbols are spread over 14 TDD periods, or 8.75 ms. If they were sent together in 0.5 ms, a car passing at 120 km/h would be hidden in clutter for 59% of its path. Spreading reduces this to 3%, with the same number of symbols.
 
@@ -214,7 +243,7 @@ The columns give the highest allowed mean eavesdropper SINR. At 200 m NLOS the u
 | **M0** | Simulated against calculated user, echo, and eavesdropper SINR | Within 0.5 dB on a single-path channel |
 | **M1** | SINR loss: best beam ID minus selected beam ID at `t + Δ` | Mean at most 0.3 dB in the primary condition, equal to about 2.8% rate loss |
 | **M2** | Error deviation $`\sigma_\gamma`$ of forecast SINR, with and without interference input | At most 3 dB, which needs a 3.8 dB MCS back-off |
-| **M3** | User SINR during blockage; echo SINR against clutter level | Interruption time at least 25% shorter with P2 than with P1 |
+| **M3** | User SINR during blockage; echo SINR against clutter level | Regret during blockage at least 25% lower with P2 than with P1, in LOS |
 | **M4** | User-to-eavesdropper SINR gap for every selected beam ID; effect of $`\alpha`$, $`\kappa_e`$, and power control | Gap meets the table above in at least 95% of decisions |
 | **M5** | SINR loss caused by late or quantized decisions | At most 0.1 dB added mean loss |
 

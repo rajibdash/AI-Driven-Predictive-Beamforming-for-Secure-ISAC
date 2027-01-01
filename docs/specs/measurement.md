@@ -7,7 +7,7 @@
 | **Hierarchical** | 8 wide beams | 8 narrow beams under the best wide beam | 16 | Default for P0 to P3 |
 | **Exhaustive** | 64 narrow beams | None | 64 | P0 comparison, and busy cells |
 
-P1, P2, and P3 use **exactly the same measurements** as P0. They differ only in what they do with them, so the measurement overhead is equal. Each extra probing symbol is added to the policy that causes it.
+P1, P2, and P3 use **exactly the same measurements** as P0. They differ only in what they do with them, so the measurement overhead is equal. Probing and search between measurements are off in the main setting ([policy](policy.md#main-and-extended-setting)).
 
 Rounds start at 0, $`T_m`$, $`2T_m`$, and so on. Between measurements, P0 keeps its beam, and P1 to P3 make a new forecast every 20 ms.
 
@@ -51,4 +51,21 @@ Net rate includes the measurement symbols and regret, but not the pause at a swi
 
 **Targets that follow for P1 at 160 ms:** regret of at most 4.8% for H1a, and at most 2.8% for H1b.
 
-With blockage, the mean interruption per trajectory is 44 ms at a 20 ms period and 80 ms at 160 ms. It counts the time in which the direct path is fully blocked, a beam above −6.7 dB exists, and the selected beam is below it.
+These values were calculated twice with separate programs, which agree within 0.3 points for hierarchical search.
+
+## Reference values for blockage
+
+Blockage condition: 100 m **LOS**, 120 km/h, 16 × 4, hierarchical search, 1,020 trajectories with one blockage each, without shadowing:
+
+| $`T_m`$ | Regret during blockage | Regret over the whole path | Net rate |
+| ---: | ---: | ---: | ---: |
+| 20 ms | 4.2% | 0.9% | 98.1% |
+| 40 ms | 4.8% | 1.0% | **98.5%** |
+| 80 ms | 7.2% | 1.4% | 98.3% |
+| 160 ms | 11.9% | 2.8% | 97.1% |
+
+Regret during blockage counts the time in which the direct path is fully blocked. It is averaged per trajectory. The values at 160 ms have a 95% interval of ±0.8 points.
+
+**What follows for H3:** sensing every 80 ms takes 0.84% of the downlink symbols. At equal measurement overhead, P2 must therefore lower the regret over the whole path by about 0.8 points against P1 to repay it. P0 loses only 2.8% in total, so this is a demanding test.
+
+**Interruption time** is reported as a second measure. In LOS at 100 m, a blocked beam weakens but stays above −6.7 dB, so there is no interruption. At 100 m NLOS, the mean with P0 is 50 ms per trajectory at a 20 ms period and 89 ms at 160 ms. It counts the time in which the direct path is fully blocked, a beam above −6.7 dB exists, and the selected beam is below it.

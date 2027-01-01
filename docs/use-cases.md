@@ -19,7 +19,7 @@ The figure shows one decision from measurement to transmission. It uses the valu
 | --- | --- | --- | --- | --- | --- |
 | **UC1** | Vehicle at 30 to 120 km/h, both user and target | How much less often can beams be measured? | P0, P1, P2 | Mean regret | v1.0 |
 | **UC2** | Slow or stationary user | Is prediction unnecessary here? | P0, P1 | Regret and probing overhead | v1.0 |
-| **UC3** | Blockage by a building or vehicle | Is the alternative path chosen in time? | P0, P1, P2 | Outage duration | v1.0 |
+| **UC3** | Blockage by a building or vehicle | Is the alternative path chosen in time? | P0, P1, P2 | Regret during blockage | v1.0 |
 | **UC4** | Passive eavesdropper near the user | What does secrecy cost in throughput? | P2, P3 | Secrecy outage and throughput | v1.0 |
 | **UC5** | Target separate from the user | How are power and beams shared? | P2, P3 | Rate and sensing error | v2.0 |
 | **UC6** | Many users in one cell | Do deadlines and fairness hold? | P0 to P3 | T2 misses, 5th percentile rate | v2.0, v3.0 |
@@ -45,7 +45,7 @@ Corner cases test the policy where its assumptions fail. Each one becomes an aut
 | **CC9** | Prediction misses T2 | Older valid forecast, otherwise current beam | No slot decision is lost | v1.0 |
 | **CC10** | HARQ-ACK for the beam switch is missing | DCI is sent again on the old beam, then on the new one, then P0 | Contact is restored whether the DCI or the ACK was lost | v1.0 |
 | **CC11** | Beam report is missing | Sample is marked invalid | Forecast runs with a mask and larger uncertainty | v1.0 |
-| **CC12** | Low confidence in all beams | Top-K probing, then search | Probing cost is charged to the policy | v1.0 |
+| **CC12** | Low confidence in all beams | Top-K probing, then search, in the [extended setting](specs/policy.md#main-and-extended-setting) | Probing cost is charged to the policy | v1.0 |
 | **CC13** | New site, unlike the training data | Calibration check fails, return to P0 | P0 performance is kept | v1.1 |
 | **CC14** | Cell radius above 570 m, or SSB in uplink symbols | Configuration is rejected | Error names the 3GPP limit | v1.0 |
 | **CC15** | PDCP ciphering is inactive and no beam is secure | User data is paused | No user data is sent | v1.0 |

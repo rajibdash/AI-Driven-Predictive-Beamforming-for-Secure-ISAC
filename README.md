@@ -35,7 +35,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 | --- | --- | --- | --- |
 | Measure beams less often without losing rate | P1 against P0 | At a 160 ms measurement period: at least 50% lower mean regret than P0 at the same period, and net throughput above P0 at its best period | M1 |
 | Identify a suitable open model | Granite TTM and Chronos-2 against a GRU | At least 10% and 0.5 percentage points lower mean regret at equal latency | M2 |
-| Determine when sensing repays its cost | P2 against P1 | At least 25% shorter interruptions under blockage, with no loss of net throughput after sensing is charged | M3 |
+| Determine when sensing repays its cost | P2 against P1 | At least 25% lower mean regret during blockage in LOS, with no loss of net throughput after sensing is charged | M3 |
 | Keep communication confidential | P3 against P2 | Secrecy outage at or below 5% where a secure beam exists, with forecast error included, and at most 10% throughput loss. The share of time without a secure beam is reported separately | M4 |
 | Limit what others learn from sensing | P3 against P2 | Adversary's target-position error, reported with the legitimate sensing error | M4 |
 | Act before the beam is needed | Full decision path | 99th percentile time below `Δ`, with energy per decision reported | M5 |
@@ -84,6 +84,7 @@ If no beam ID is secure, the policy uses the conventional beam with PDCP cipheri
 | **Radio** | 28 GHz, 400 MHz, 120 kHz subcarrier spacing, TDD pattern DDDSU |
 | **Antenna** | 16 × 4 elements, 64 beam IDs |
 | **Primary condition** | 120 km/h, 100 m, NLOS, measurement period of 160 ms |
+| **Blockage condition** | The same in LOS, with a truck that blocks the direct path. Used to test sensing |
 | **Predictors** | Last-best beam, Kalman filter, and GRU |
 | **Sensing** | Base station monostatic, 56 symbols over 8.75 ms, every 80 ms. Positions are generated with controlled errors, and echoes are not simulated |
 | **Eavesdropper** | One, passive, fixed, 5 m behind the road, known to within 3 m |
@@ -110,7 +111,8 @@ Regret is the share of rate lost against the best beam at application time. Net 
 | With a 20 ms period, movement alone costs P0 almost nothing | Prediction is useful because beams can be measured **less often** | [Operating region](docs/evaluation.md#operating-region) |
 | Sensing takes 6.7% of downlink symbols every 10 ms, but 0.84% every 80 ms | Sensing runs every 80 ms, with a tracker in between | [TDD pattern](docs/signalling.md#tdd-pattern-and-slot-timing) |
 | A 0.5 ms sensing burst cannot separate a passing car from clutter for 59% of its path. Spread over 8.75 ms, this falls to 3% | The 56 sensing symbols are spread over 14 TDD periods | [Sensing](docs/specs/sensing.md) |
-| At 100 m NLOS, no beam is secure in 17% of positions with the 16 × 4 array, and in 8% with 32 × 2 | The 5% limit applies where a secure beam exists, and the remaining share is reported | [Secrecy reporting](docs/specs/policy.md#how-secrecy-is-reported) |
+| At 100 m NLOS, no beam passes the secrecy test in about 54% of positions, mostly because the eavesdropper's shadowing and reflections are unknown | The 5% limit applies where a secure beam exists, and the remaining share is reported | [Secrecy reporting](docs/specs/policy.md#how-secrecy-is-reported) |
+| In NLOS at 100 m, the echo loses 41 dB and the car cannot be detected | Sensing is tested in LOS with blockage | [Sensing](docs/specs/sensing.md#effect-of-the-environment) |
 | Inference for one user takes 10 mJ, and measuring 12 beams in place of 64 saves 2.3 mJ | Energy is only saved with a small model or with batches of users | [Energy budget](docs/system-budgets.md#energy-budget) |
 
 ## Benefit for the operator
@@ -121,7 +123,7 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 
 ## Releases
 
-![Release plan on a cumulative story point axis: first release 112 points, later releases 123 points](docs/images/release-roadmap.svg)
+![Release plan on a cumulative story point axis: first release 112 points, later releases 131 points](docs/images/release-roadmap.svg)
 
 | Release | Objective | Effort | Decision that follows |
 | --- | --- | ---: | --- |
@@ -129,7 +131,7 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 | **v0.2** Prediction from history | Find out how much RSRP history alone improves the beam choice | 31 SP | Which predictor and measurement period go into v1.0? |
 | **v1.0** Secure sensing-aided beam | Show the gain from sensing and the cost of secrecy in one scenario | 47 SP | At which angle error and sensing period does sensing stop helping? |
 | **v1.1** Open models | Find out whether pretraining beats the GRU | 21 SP | Keep the GRU or change the model? |
-| **v2.0** Full sensing and security | Replace the sensing model with echoes and add active attacks | 81 SP | Which sites justify sensing? |
+| **v2.0** Full sensing and security | Replace the sensing model with echoes and add active attacks | 89 SP | Which sites justify sensing? |
 | **v3.0** Edge feasibility | Show whether decisions arrive in time | 21 SP | Is a field trial justified? |
 
 Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists each work item with its dependencies and completion test, and the [evaluation plan](docs/evaluation.md) gives the hypotheses, metrics, and graphs.

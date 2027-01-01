@@ -54,6 +54,7 @@ Calculated for a target at 100 m, with 110 dB isolation, clutter 10 dB above a c
 | Car, isolation only 70 dB | Own transmission covers the echo | 17 dB | Poor |
 | Car behind foliage, 10 dB each way | Echo loses 20 dB, clutter stays | 10 dB | Bad |
 | Small drone in front of buildings | Clutter is stronger than the echo | 0 dB | Bad |
+| Car in NLOS at 100 m | Echo loses 41 dB over the two-way path, clutter stays | −11 dB | Bad |
 | Car with no radial speed | Clutter cannot be suppressed | −10 dB | Bad |
 | Car behind a truck, 20 dB each way | Echo loses 40 dB | −10 dB | Bad |
 
@@ -75,6 +76,8 @@ Each update gives one record for the user and one for the truck:
 | Age at the time of the forecast | 10 ms, plus the time since the update | Plus 0, 20, and 80 ms |
 
 Errors are normal and independent between updates. Updates in which the radial speed is below 0.61 m/s are lost. The truck hides the user during full blockage, so only the truck is then seen.
+
+**In NLOS, no update is generated**, because the echo is too weak to be detected. Sensing is then masked, and P2 gives the same result as P1. H3 is therefore tested in LOS.
 
 ## Tracking and trust gate
 

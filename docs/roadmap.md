@@ -33,6 +33,7 @@ The first release is a **thin but complete version** of the whole idea: from mea
 | --- | --- | --- | --- |
 | **Network** | One base station, one user | Several users and cells | v2.0 |
 | **Radio** | 28 GHz, 120 kHz, DDDSU, 16 × 4 array, 64 beam IDs | Other numerologies and bands | Not planned |
+| **Hardware** | Analog beamforming, one beam at a time | 32 baseband ports | v2.0 |
 | **Prediction** | Last-best beam, Kalman filter, GRU | Granite TTM, Chronos-2 | v1.1 |
 | **Sensing** | Angle and range of the user and of one blocker, with controlled error, age, and loss | Ray-traced echoes, SRS sensing, measured data | v2.0 |
 | **Security** | One passive eavesdropper, secrecy limit, PDCP fallback | Spoofing, jamming, sensing privacy, joint and null weights | v2.0 |
@@ -51,7 +52,7 @@ The first release is a **thin but complete version** of the whole idea: from mea
 
 ## Milestones and objectives
 
-![Release plan on a cumulative story point axis: first release 112 points, later releases 123 points](images/release-roadmap.svg)
+![Release plan on a cumulative story point axis: first release 112 points, later releases 131 points](images/release-roadmap.svg)
 
 | Milestone | Objective | What is delivered | Complete when | Decision that follows |
 | --- | --- | --- | --- | --- |
@@ -100,7 +101,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **R1.3** | Clean rebuild, licence check, tag | 3 | R1.1, R1.2 | A second person reproduces the results |
 | | **v1.0 subtotal** | **47** | | |
 
-**Later releases: 123 SP**
+**Later releases: 131 SP**
 
 | ID | Work item | SP | Release |
 | --- | --- | ---: | --- |
@@ -118,12 +119,13 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M4.8** | Multi-user scheduler with [RRM algorithms](scheduler.md#rrm-algorithms-in-the-scheduler) and secrecy limits (UC6) | 13 | v2.0 |
 | **M4.9** | Neighbouring-cell beams and device rotation (UC7, CC16) | 5 | v2.0 |
 | **M4.10** | Sensing privacy (UC8) and full H4 experiment | 5 | v2.0 |
+| **M4.11** | Variant with [32 baseband ports](system-budgets.md#variant-with-32-baseband-ports): measurement, P0 reference, and null weights | 8 | v2.0 |
 | **M5.1** | Model export and beam ID comparison | 5 | v3.0 |
 | **M5.2** | Latency and energy measurement | 5 | v3.0 |
 | **M5.3** | Scheduler timing and load test with many users | 8 | v3.0 |
 | **M5.4** | H5 result and field-trial recommendation | 3 | v3.0 |
 
-**Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 6 sprints for v1.0 and 12 for the full plan. The real rate is measured during v0.1.
+**Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 6 sprints for v1.0 and 13 for the full plan. The real rate is measured during v0.1.
 
 **Critical path to v1.0:** M0.1 → M0.3 → M0.5 → M1.2 → M1.4 → M1.5 → M3.3 → M4.3 → M4.4 → R1.2 → R1.3. M3.1, M3.2, M4.1, and M4.2 can run in parallel with it.
 
@@ -171,9 +173,9 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 
 - **Method:** track the target, associate it with the served user, and predict its angle at `t + Δ`. Combine this with communication history. Compare [sensing modes](sensing-and-antennas.md#isac-sensing-modes) A and D in Sionna RT. Use DeepSense 6G and measured SRS captures to check realism.
 - **Beam selection:** sensing updates the ranking of beam IDs. The geometric choice $`b_{\text{geo}}`$ is a separate baseline.
-- **Measures:** regret, association error, outage duration, and sensing resource use. Masked, delayed, and time-shuffled sensing isolate its contribution.
+- **Measures:** regret during blockage, association error, interruption time, and sensing resource use. Masked, delayed, and time-shuffled sensing isolate its contribution.
 - **Layer impact (PHY, MAC scheduler, and RF):** the share of slots and power given to sensing is varied, and its cost is charged to the data rate.
-- **Budget impact:** charge sensing its downlink symbols, 0.84% to 6.7%, and 2.5 mJ per update, and compare them with the shorter interruptions.
+- **Budget impact:** charge sensing its downlink symbols, 0.84% to 6.7%, and 2.5 mJ per update, and compare them with the lower regret during blockage.
 - **Research contribution:** the operating region, in speed, horizon, and sensing error, where sensing adds information beyond communication history.
 - **Operator benefit:** guidance on which sites and mobility conditions justify sensing resources.
 

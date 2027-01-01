@@ -42,7 +42,7 @@
 <text x="322" y="179" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
 <text x="342" y="179" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Measured data check</text>
 <text x="322" y="204" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="204" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Joint and null weights</text>
+<text x="342" y="204" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Joint and null weights, 32 ports</text>
 <text x="322" y="229" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
 <text x="342" y="229" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Separate sensed target</text>
 <text x="322" y="254" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>

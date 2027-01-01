@@ -43,6 +43,7 @@ These values are calculated for a user moving across the beams, with one path an
 | Role in the study | Conditions |
 | --- | --- |
 | **Primary condition** | 16 × 4 array, 120 km/h, 100 m NLOS, $`T_m`$ = 160 ms |
+| **Blockage condition** | The same in LOS, with one blockage per trajectory |
 | **Main region** | 16 or 32 elements per row, 25 to 100 m, $`T_m`$ of 80 and 160 ms, with and without blockage |
 | **Control region** | 8 elements per row, 200 m, or $`T_m`$ = 20 ms, where little gain is expected |
 
@@ -57,13 +58,15 @@ The weight shows how much each package contributes to the [working question](res
 | **M0** | Can beam decisions be evaluated consistently at their application time? | Method validation, no hypothesis | 15% |
 | **M1** | How well can future beam quality be predicted from communication history? | H1: at a 160 ms period, P1 has at least 50% lower mean regret than P0 (H1a), and higher net throughput than P0 at its best period (H1b) | 20% |
 | **M2** | Does pretraining improve prediction at equal latency? | H2: a pretrained open model has at least 10%, and at least 0.5 percentage points, lower mean regret than a GRU at a 160 ms period | 10% |
-| **M3** | When does sensing improve beam ID selection? | H3: under blockage at a 160 ms period, P2 has at least 25% shorter mean interruptions than P1, with no lower net throughput after sensing is charged | 25% |
+| **M3** | When does sensing improve beam ID selection? | H3: in LOS with blockage at a 160 ms period, P2 has at least 25% lower mean regret during blockage than P1, with no lower net throughput after sensing is charged | 25% |
 | **M4** | What is the trade-off between secrecy, throughput, and sensing quality? | H4: where a secure beam exists, P3 keeps secrecy outage at or below 5%, with forecast error included, at no more than 10% throughput loss against P2 | 20% |
 | **M5** | Can the selected method run within the beam-application deadline? | H5: the 99th percentile end-to-end time is shorter than the prediction horizon | 10% |
 
-H1 to H4 are decided in the [primary condition](#operating-region), with blockage added for H3. H5 is decided on the named hardware. Other conditions are reported, but do not change the verdict. For H1, a 50% reduction means going from 9.6% to 4.8% regret, and H1b needs at most 2.8%. H1a shows that prediction works, and H1b that it is worth using.
+H1, H2, and H4 are decided in the [primary condition](#operating-region), and H3 in the blockage condition. No extra probing or search takes place between measurements in these tests ([reason](specs/policy.md#main-and-extended-setting)). H5 is decided on the named hardware. Other conditions are reported, but do not change the verdict. For H1, a 50% reduction means going from 9.6% to 4.8% regret, and H1b needs at most 2.8%. H1a shows that prediction works, and H1b that it is worth using.
 
-For H4, some positions have no secure beam, for example when the eavesdropper is directly behind the user. This is the case in 17% of positions with the 16 × 4 array and 8% with 32 × 2, so no policy could keep the outage below 5% over all decisions. Three values are reported: the outage where P3 claims a secure beam (limit 5%), the share of time without a secure beam, and the total. A fallback to P0 with PDCP ciphering always counts as an outage in the total.
+For H4, some positions have no secure beam, for example when the eavesdropper is directly behind the user. With the [secrecy test of v1.0](specs/policy.md#how-secrecy-is-reported), this is calculated for about 54% of positions, so the outage cannot stay below 5% over all decisions. Three values are reported: the outage where P3 claims a secure beam (limit 5%), the share of time without a secure beam, and the total. A fallback to P0 with PDCP ciphering always counts as an outage in the total.
+
+For H3, sensing needs line of sight. At 100 m NLOS the echo loses 41 dB, the car is not detected, and P2 equals P1. H4 is decided there, so it measures the cost of the secrecy limit alone. In the blockage condition, P0 has a regret of 11.9% during blockage at a 160 ms period ([reference values](specs/measurement.md#reference-values-for-blockage)).
 
 The thresholds are proposed effect sizes, and are fixed after M0, before any model is trained.
 
@@ -141,6 +144,7 @@ Every metric is computed for each decision on unseen test trajectories, comparin
 | **Top-K accuracy** | Share of decisions whose shortlist contains $`b^\star`$ | K = 1, 2, 4, 8 |
 | **Forecast error** | $`\sqrt{\frac{1}{N_d}\sum(\hat\gamma - \gamma)^2}`$ for SINR in dB | By horizon |
 | **Calibration** | Difference between stated Top-K probability and observed share | Mean over probability bins |
+| **Regret during blockage** | $`\rho`$ over the time in which the direct path is fully blocked | Mean per trajectory |
 | **Interruption time** | Time from the start of a blockage to the use of a working beam ID | Mean and 95th percentile in ms |
 | **Beam failure** | Share of time with SINR below the lowest MCS threshold | Percent, and mean duration in ms |
 | **Net throughput** | $`T_{\text{net}}`$, after beam measurement, sensing, and block errors | Mean and 5th percentile |
@@ -165,7 +169,7 @@ Each graph answers one question. All show P0 to P3 in the same colours with 95% 
 | **G5** | Model comparison | Inference time | Mean regret | Which model is best within the time limit | M2 |
 | **G6** | Calibration | Stated probability | Observed share | Whether the 0.9 rule can be trusted | M2 |
 | **G7** | SINR distribution | SINR | Share of decisions below it | Behaviour at the cell edge and in beam collision | M3 |
-| **G8** | Sensing benefit map | Sensing period | Angle error, with interruption time as colour | Where sensing repays its cost | M3 |
+| **G8** | Sensing benefit map | Sensing period | Angle error, with regret during blockage as colour | Where sensing repays its cost | M3 |
 | **G9** | Blockage timeline | Time around blockage | SINR and selected beam ID, in two panels | Whether the switch happens before the drop | M3 |
 | **G10** | Secrecy trade-off | Secrecy outage | Net throughput | Cost of each protection level | M4 |
 | **G11** | Sensing and rate trade-off | Angle error | Net throughput, for several $`\alpha`$ | Best power split | M4 |
