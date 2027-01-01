@@ -73,39 +73,22 @@ The design below is a proposal to build and test against. No component has been 
 
 ```mermaid
 flowchart TB
-    subgraph SRC["Data sources"]
-        CH["Channel simulator or dataset"]
-        SE["Sensing source: echoes, radar, position"]
-    end
-    subgraph OBS["Observation layer"]
-        CF["Communication features: RSRP, CSI, beam history"]
-        SF["Sensing features: range, angle, Doppler"]
-        AL["Time alignment and age tagging"]
-    end
-    subgraph TRUST["Trust gate"]
-        TG{"Sensing fresh and plausible?"}
-    end
-    subgraph PRED["Prediction layer"]
-        PC["Communication-only predictor"]
-        PS["Sensing-aided predictor"]
-    end
-    subgraph DEC["Decision layer"]
-        SP["Security-aware beam policy"]
-        FB["Conventional NR beam management"]
-    end
-    subgraph EVAL["Evaluation"]
-        EV["Utility, cost, sensing and security metrics"]
-    end
-    CH --> CF --> AL
-    SE --> SF --> AL
-    AL --> TG
-    TG -->|yes| PS
-    TG -->|no| PC
-    PC --> SP
-    PS --> SP
-    SP -->|"confident and within limits"| EV
-    SP -->|"low confidence or deadline missed"| FB
-    FB --> EV
+    CH["Scenario: Sionna RT, DeepMIMO, or DeepSense 6G"] --> CM["SSB and CSI-RS measurement: L1-RSRP of 8 to 16 beams"]
+    CH --> SE["Sensing: target range, angle, Doppler"]
+    CM --> OB["Observation record: aligned RSRP history, sensing state, age of each input"]
+    SE --> OB
+    OB --> TG{"Trust gate: sensing fresh, plausible, and matched to user?"}
+    TG -->|no| P1["Communication-only predictor"]
+    TG -->|yes| P2["Sensing-aided predictor"]
+    P1 --> BF["BeamForecast record: RSRP and uncertainty of 64 beam IDs at t + Δ"]
+    P2 --> BF
+    BF --> PO["Beam policy: secrecy, sensing, and probing limits"]
+    PO --> DQ{"Allowed beam ID found before the deadline?"}
+    DQ -->|yes| BD["BeamDecision record: selected beam ID and reason code"]
+    DQ -->|no| P0["Conventional NR beam management"]
+    P0 --> BD
+    BD --> EV["Evaluator: regret, secrecy outage, net throughput, energy"]
+    CH -->|"true channel at t + Δ"| EV
 ```
 
 ### Components and interfaces
@@ -149,21 +132,46 @@ E_{\text{sense}} \le E_{\max},\quad
 C_{\text{probe}} \le C_{\max}
 ```
 
-Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy rate against non-colluding eavesdroppers $`e`$, $`E_{\text{sense}}`$ is the sensing error, and $`C_{\text{probe}}`$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy reports that the problem is infeasible and uses the documented fallback.
+Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy rate against non-colluding eavesdroppers $`e`$, $`E_{\text{sense}}`$ is the sensing error, and $`C_{\text{probe}}`$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy uses the P0 beam with PDCP ciphering and counts the interval as a secrecy outage.
 
 ### Beam prediction and beam ID selection
 
 This section shows how a beam ID gets from measurement to transmission. The codebook has $`N`$ beams, and each **beam ID** is the index of one fixed beam direction. The examples use $`N = 64`$.
 
 ```mermaid
-flowchart LR
-    A["Measure a subset of beams"] --> B["Predict quality of all beams at t + Δ"]
-    T["Predict target angle at t + Δ"] --> B
-    B --> C["Shortlist Top-K beam IDs"]
-    C --> D["Apply security and cost limits"]
-    D --> E["Probe shortlist if confidence is low"]
-    E --> F["Select beam ID and apply"]
-    F --> G["Compare with the true best beam"]
+flowchart TB
+    S1["Step 1: Measure L1-RSRP of 8 to 16 beam IDs on SSB or CSI-RS"] --> S2["Step 2: Add to RSRP history and tag measurement age"]
+    SN["Trusted target angle and geometric beam ID, if available"] --> S3
+    S2 --> S3["Step 3: Predict mean RSRP and standard deviation of all 64 beam IDs at t + Δ"]
+    S3 --> S4["Step 4: Convert RSRP to SNR and expected rate per beam ID"]
+    S4 --> S5["Step 5: Rank by expected rate and keep Top-K, K = 4"]
+    S5 --> S6["Step 6: Remove IDs over the secrecy outage, sensing error, or probing limit"]
+    S6 --> D1{"Any allowed ID in Top-K?"}
+    D1 -->|no| S6B["Apply the same limits to all 64 IDs"]
+    S6B --> D2{"Any allowed ID?"}
+    D2 -->|no| F1["Secrecy infeasible: use P0 beam, rely on PDCP ciphering, log the event"]
+    D1 -->|yes| D3
+    D2 -->|yes| D3{"Step 7: Probability that the top allowed ID is best at least 0.9?"}
+    D3 -->|yes| S9["Step 9: Select allowed ID with highest expected rate"]
+    D3 -->|no| D4{"Step 8: Probability that the best ID is in the shortlist at least 0.9?"}
+    D4 -->|yes| PR["Probe the shortlisted IDs"]
+    D4 -->|no| SW["Run hierarchical search, 16 beams"]
+    PR --> UP["Update RSRP and reapply the limits of Step 6"]
+    SW --> UP
+    UP --> D5{"Any allowed ID?"}
+    D5 -->|no| F1
+    D5 -->|yes| S9
+    S9 --> D6{"Step 10: Current beam ID still within limits?"}
+    D6 -->|no| D8
+    D6 -->|yes| D7{"RSRP gain of new ID above switching margin?"}
+    D7 -->|no| K1["Keep current beam ID"]
+    D7 -->|yes| D8{"Step 11: Time left covers TCI indication and beam switching?"}
+    D8 -->|no| F2["Deadline missed: keep current beam, start P0 search, log the event"]
+    D8 -->|yes| S12["Step 12: Indicate TCI state and transmit on new beam ID at t + Δ"]
+    S12 --> S13["Step 13: Record regret, secrecy margin, and reason code"]
+    K1 --> S13
+    F1 --> S13
+    F2 --> S13
 ```
 
 #### How beams are predicted
@@ -180,10 +188,32 @@ The model predicts a **quality value for every beam ID**, not a single ID. This 
 
 #### From sensed target to beam ID
 
-1. **Track:** estimate the target's angle and motion from several sensing updates. One Doppler measurement gives only radial speed, so the angular rate must come from tracking over time.
-2. **Associate:** match the sensed target to the served user, using position and communication measurements. Without a confident match, sensing is not used for that user.
-3. **Project:** predict the angle at application time, $`\hat\theta(t+\Delta)`$, with its uncertainty.
-4. **Map:** find the beam ID that points best in that direction:
+```mermaid
+flowchart TB
+    A["Step 1: Receive echoes of SSB, CSI-RS, or sensing symbols"] --> B["Step 2: Form range-Doppler-angle map and suppress static clutter"]
+    B --> C{"Step 3: Target detected above CFAR threshold?"}
+    C -->|no| X["No sensing input: use P1 with RSRP history only"]
+    C -->|yes| D["Step 4: Estimate range, angle, and radial speed with their variances"]
+    D --> E{"Step 5: Measurement age within limit and consistent with the track?"}
+    E -->|no| X
+    E -->|yes| F["Step 6: Update Kalman track: position and velocity"]
+    F --> G{"Step 7: Range matches timing advance and angle matches serving beam?"}
+    G -->|no| X
+    G -->|yes| H["Step 8: Project angle and its variance to t + Δ"]
+    H --> I{"Step 9: Line of sight expected at t + Δ?"}
+    I -->|no| J["Pass track and blockage flag; omit geometric beam ID"]
+    I -->|yes| K{"Step 10: Angle error below a quarter of the beamwidth?"}
+    K -->|no| L["Pass track and variance; omit geometric beam ID"]
+    K -->|yes| M["Step 11: Map angle to geometric beam ID"]
+    J --> N["Step 12: P2 predicts RSRP of all 64 beam IDs"]
+    L --> N
+    M --> N
+```
+
+- **Track (Steps 1 to 6):** estimate the target's angle and motion from several sensing updates. One Doppler measurement gives only radial speed, so the angular rate must come from tracking over time.
+- **Associate (Step 7):** match the sensed target to the served user, using position and communication measurements. Without a confident match, sensing is not used for that user.
+- **Project (Steps 8 to 10):** predict the angle at application time, $`\hat\theta(t+\Delta)`$, with its uncertainty.
+- **Map (Step 11):** find the beam ID that points best in that direction:
 
 ```math
 b_{\text{geo}} = \arg\max_{b \in \{1,\dots,N\}} \left| \mathbf{a}^{H}\!\left(\hat\theta(t+\Delta)\right) \mathbf{w}_b \right|^2
@@ -198,11 +228,18 @@ Here $`\mathbf{a}`$ is the array response and $`\mathbf{w}_b`$ is the beam with 
 
 #### How the beam ID is chosen
 
-1. **Shortlist** the Top-K beam IDs by predicted quality.
-2. **Filter** out IDs that break the limits in the [decision rule](#decision-rule).
-3. **Check confidence.** If it is high, go directly to step 4. If it is low, measure only the shortlisted beams. If it is very low, run a conventional sweep.
-4. **Select** the allowed ID with the highest expected rate. Switch only if it beats the current beam by a set margin, which prevents rapid switching between similar beams.
-5. **Apply** the ID through the normal NR beam-indication procedure, and record the reason.
+The flowchart above uses these definitions. The numeric values are proposed and are tuned on validation data.
+
+| Term | Definition | Proposed value |
+| --- | --- | --- |
+| **Top-1 probability** | Probability that the top allowed beam ID is the best allowed ID at `t + Δ`, from the forecast mean and deviation | Select directly at 0.9 or above |
+| **Top-K probability** | Probability that the shortlist contains the best ID | Probe the shortlist at 0.9 or above, otherwise search |
+| **Secrecy limit** | Secrecy outage $`P_{\text{out},b}`$ for each beam ID | At most 5% |
+| **Switching margin** | Predicted RSRP gain required to leave a beam that is still allowed | 3 dB |
+| **Secrecy infeasible** | No beam ID meets the limits, so physical-layer secrecy is not claimed for that interval | P0 beam with PDCP ciphering; counted as a secrecy outage |
+| **Deadline missed** | Remaining time is shorter than TCI indication plus beam switching | Keep current beam and start P0; counted as a fallback, and as a secrecy outage if the current beam breaks the limit |
+
+A current beam that breaks a limit is replaced even when the RSRP gain is below the margin.
 
 **Worked example** (illustrative numbers, `Δ` = 80 ms, secrecy outage limit 5%). A vehicle is moving from beam 17 towards beam 19:
 
@@ -213,7 +250,7 @@ Here $`\mathbf{a}`$ is the array response and $`\mathbf{w}_b`$ is the beam with 
 | 19 | −86 dBm | −79 dBm | 680 Mbps | 9% | Highest rate, but breaks the secrecy limit |
 | 20 | −91 dBm | −84 dBm | 540 Mbps | 4% | Allowed backup |
 
-P0 stays on beam 17, because it is the strongest when measured. P1 or P2 would choose beam 19 if their forecast matched this table. P3 chooses beam 18 and gives up 60 Mbps to meet the secrecy limit. The example shows three separate effects to measure: prediction gain, sensing gain, and security cost.
+P0 stays on beam 17, because it is the strongest when measured. Its predicted RSRP is 7 dB below beam 18, so the 3 dB switching margin is met. P1 or P2 would choose beam 19 if their forecast matched this table. P3 chooses beam 18 and gives up 60 Mbps to meet the secrecy limit. The example shows three separate effects to measure: prediction gain, sensing gain, and security cost.
 
 ### Cross-layer design
 
@@ -407,6 +444,21 @@ With 1 W transmit power and 20% amplifier efficiency, the amplifier draws 5 W:
 ### Mathematical model by layer
 
 Each layer receives a quantity from the layer before it and passes one on. Together they connect a sensed target to secure user throughput. The examples use the assumptions in [System budgets](#system-budgets), a user at 120 km/h, and a 10% block error rate.
+
+```mermaid
+flowchart TB
+    RRC["RRC: CSI-RS resource sets, report period, TCI state list"] --> PHY
+    CH["Channel: paths, Doppler, beam dwell time"] -->|channel vector| RF["RF and beamforming: weights with phase and squint loss"]
+    RF -->|"received power per beam"| PHY["PHY: quantized L1-RSRP of measured beams"]
+    CH -->|target echoes| SEN["Sensing: target angle and variance"]
+    PHY -->|RSRP history| AI["AI predictor: RSRP of 64 beam IDs at t + Δ"]
+    SEN -->|angle at t + Δ| AI
+    AI -->|"mean and deviation per beam ID"| SEC["Security: remove IDs over the secrecy outage limit"]
+    SEC -->|allowed beam IDs| MAC["MAC beam control: select beam ID, probe if uncertain"]
+    MAC -->|"TCI state for t + Δ"| RF
+    MAC -->|beam ID and measurement overhead| SCH["MAC scheduler: users, MCS back-off, sensing share"]
+    SCH -->|net throughput| UP["RLC and PDCP: buffer during outage, ciphering"]
+```
 
 | Layer | Input | Output passed on |
 | --- | --- | --- |
@@ -649,15 +701,16 @@ $`O`$ is the share of resources used for beam measurement, feedback, and sensing
 
 The investigation is organized as six work packages. Each one addresses a research question, tests a stated hypothesis, and contributes a result that the next package builds on. All are planned work.
 
-```mermaid
-flowchart LR
-    M0["M0 Evaluation method"] --> M1["M1 Beam prediction"]
-    M1 --> M2["M2 Open models"]
-    M1 --> M3["M3 Sensing-aided prediction"]
-    M2 --> M3
-    M3 --> M4["M4 Secure beam selection"]
-    M4 --> M5["M5 Edge feasibility"]
-```
+| Package | Needs | Result passed on | Used by |
+| --- | --- | --- | --- |
+| **M0. Evaluation method** | None | Reference beam IDs, metrics, and system budgets | All packages |
+| **M1. Beam prediction** | M0 | P0 and P1 results, and the best simple predictor | M2, M3 |
+| **M2. Open models** | M1 | Best predictor at equal latency | M3 |
+| **M3. Sensing-aided prediction** | M1; M2 if complete | P2 results, and the conditions where sensing helps | M4 |
+| **M4. Secure beam selection** | M3 | P3 policy and its throughput cost | M5 |
+| **M5. Edge feasibility** | M4 | Measured latency, memory, and energy | Final assessment |
+
+M3 can start after M1 with the best simple predictor, and take in the M2 model later.
 
 ### Research questions and hypotheses
 
@@ -783,6 +836,26 @@ docs/decisions/     Architecture decision records
 ## Evaluation plan
 
 Compare P0 to P3 under the same channel, mobility, antenna, and resource assumptions.
+
+```mermaid
+flowchart TB
+    A["Step 1: Fix array, codebook, link budget, speeds, horizons, and eavesdropper model"] --> B["Step 2: Generate user, target, and eavesdropper trajectories in one scene"]
+    B --> C["Step 3: Compute true RSRP of all 64 beam IDs and the best ID at t + Δ"]
+    C --> D["Step 4: Create inputs up to time t: RSRP subset, quantization, sensing error, and age"]
+    D --> E["Step 5: Split by trajectory into training, validation, and test"]
+    E --> F{"Step 6: Any input newer than t, or trajectory shared between splits?"}
+    F -->|yes| D
+    F -->|no| G["Step 7: Train P1 and P2 predictors with five seeds; tune on validation set"]
+    G --> H["Step 8: Run P0, P1, P2, and P3 on the same test trajectories"]
+    H --> I["Step 9: Compute regret, secrecy outage, net throughput, sensing error, latency, and energy"]
+    I --> J["Step 10: Group by speed, horizon, distance, and LOS or NLOS; compute 95% intervals"]
+    J --> K{"Step 11: Threshold of the tested hypothesis met and interval supports it?"}
+    K -->|no| N["Hypothesis not supported: report the conditions"]
+    K -->|yes| L["Step 12: Repeat with the tested input or limit masked, delayed, or shuffled"]
+    L --> M{"Gain disappears as expected?"}
+    M -->|no| N2["Gain has another cause: report as unexplained"]
+    M -->|yes| O["Hypothesis supported for these conditions"]
+```
 
 - **Vary:** mobility, prediction horizon, sensing and CSI quality and age, feedback or probing budget, and eavesdropper or attacker assumptions.
 - **Split by trajectory or scenario:** random splits place neighbouring samples in both training and test data and inflate the results.
