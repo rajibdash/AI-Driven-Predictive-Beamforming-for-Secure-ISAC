@@ -1,3 +1,4 @@
+# Author: Rajib Dash
 """Open the built website in Chrome, and check links, equations, and diagrams.
 
 Run: python tools/ci/check_render.py SITE_FOLDER [CHROME_PROGRAM]

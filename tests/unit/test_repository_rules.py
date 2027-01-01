@@ -1,3 +1,4 @@
+# Author: Rajib Dash
 """The repository check finds forbidden access to the truth (AGENTS.md, rule 4)."""
 import importlib.util
 

@@ -1,3 +1,4 @@
+# Author: Rajib Dash
 """Check documents and repository rules. Uses only the standard library.
 
 Run from the repository root: python tools/ci/check_repo.py

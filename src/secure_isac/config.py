@@ -1,3 +1,4 @@
+# Author: Rajib Dash
 """Read and check the configuration files.
 
 Values and their meaning are defined in docs/specs. There are no defaults: a missing,

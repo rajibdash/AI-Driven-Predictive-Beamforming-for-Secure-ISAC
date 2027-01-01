@@ -1,3 +1,4 @@
+# Author: Rajib Dash
 """A wrong configuration stops the run before it starts (docs/software-architecture.md, Errors)."""
 import dataclasses
 

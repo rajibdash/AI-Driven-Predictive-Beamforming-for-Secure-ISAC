@@ -1,3 +1,4 @@
+# Author: Rajib Dash
 """Build a static website from the Markdown documents.
 
 Run from the repository root: python tools/ci/build_site.py OUTPUT_FOLDER

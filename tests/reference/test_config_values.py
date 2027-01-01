@@ -1,3 +1,4 @@
+# Author: Rajib Dash
 """The configuration files hold the values of the specifications.
 
 Expected values are typed here from docs/specs, and not read from the files under test.
