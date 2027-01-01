@@ -1,10 +1,10 @@
 # AI-Driven Predictive Beamforming for Secure ISAC
 
-![Poster: a base station predicts that a moving car will be in beam 18 and avoids beam 19, where an eavesdropper listens. One decision passes through RIC, CU, DU, and RU in six steps](docs/images/poster.svg)
+![Poster: a base station predicts that a moving car will be in beam 18 and avoids beam 19, where an eavesdropper listens. One decision passes through RIC, CU, DU, and RU in six steps](docs/images/poster.jpg)
 
 This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. [Vendor work](docs/vendors.md#public-work-of-vendors) informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish its security.
 
-**Status:** Architecture, study design, and [implementation specifications](docs/specs/README.md) for the first release, in [review](docs/review-status.md). No implementation or results yet.
+**Status:** Architecture, study design, and [implementation specifications](docs/specs/README.md) for the first release, frozen as [design baseline B1](docs/design-baseline.md) on 2027-01-01. No implementation or results yet.
 
 ## Table of Contents
 
@@ -31,7 +31,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 **Objective.** Define and test a reproducible method that predicts the quality of all 64 beam IDs at application time `t + Δ`, and selects the highest-rate ID that meets limits on secrecy, sensing error, latency, and energy.
 
-**Measurable goals.** The targets are proposed values, to be fixed in M0.
+**Measurable goals.** The targets are fixed in [design baseline B1](docs/design-baseline.md).
 
 | Goal | Comparison | Measure and target | Package |
 | --- | --- | --- | --- |
@@ -127,27 +127,28 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 
 ## Releases
 
-![Release plan on a cumulative story point axis: first release 112 points, later releases 131 points](docs/images/release-roadmap.svg)
+![Release plan on a cumulative story point axis: first release 125 points, later releases 131 points](docs/images/release-roadmap.svg)
 
 | Release | Objective | Effort | Decision that follows |
 | --- | --- | ---: | --- |
-| **v0.1** Trusted evaluation | Calculate the true best beam at `t + Δ` and score any policy | 34 SP | Is the simulator correct enough to compare policies? |
-| **v0.2** Prediction from history | Find out how much RSRP history alone improves the beam choice | 31 SP | Which predictor and measurement period go into v1.0? |
-| **v1.0** Secure sensing-aided beam | Show the gain from sensing and the cost of secrecy in one scenario | 47 SP | At which angle error and sensing period does sensing stop helping? |
+| **v0.1** Trusted evaluation | Calculate the true best beam at `t + Δ` and score any policy | 37 SP | Is the simulator correct enough to compare policies? |
+| **v0.2** Prediction from history | Find out how much RSRP history alone improves the beam choice | 36 SP | Which predictor and measurement period go into v1.0? |
+| **v1.0** Secure sensing-aided beam | Show the gain from sensing and the cost of secrecy in one scenario | 52 SP | At which angle error and sensing period does sensing stop helping? |
 | **v1.1** Open models | Find out whether pretraining beats the GRU | 21 SP | Keep the GRU or change the model? |
 | **v2.0** Full sensing and security | Replace the sensing model with echoes and add active attacks | 89 SP | Which sites justify sensing? |
 | **v3.0** Edge feasibility | Show whether decisions arrive in time | 21 SP | Is a field trial justified? |
 
 Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists each work item with its dependencies and completion test, and the [evaluation plan](docs/evaluation.md) gives the hypotheses, metrics, and graphs.
 
-**To follow or join the work:** there is no code to run yet. The documents are being reviewed page by page ([review status](docs/review-status.md)). One table shows the [status of all work](docs/roadmap.md#work-breakdown). After approval, implementation starts with work items M0.1 to M0.4 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
+**To follow or join the work:** there is no code to run yet. The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). Implementation starts with work items M0.1 to M0.4 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
 
 ## Documentation
 
 | Read this | To find |
 | --- | --- |
 | **Design** | |
-| [Architecture](docs/architecture.md) | Design principles, components, decision rule, threats, and starting assumptions |
+| [Architecture](docs/architecture.md) | Design principles, components, decision rule, and threats |
+| [Software architecture](docs/software-architecture.md) | Python and C++ parts, their functions, build, errors, and test levels |
 | [Use cases and corner cases](docs/use-cases.md) | UC1 to UC8, and CC1 to CC19 with their expected reactions |
 | [Sensing modes, beams, and antennas](docs/sensing-and-antennas.md) | Seven sensing modes, four beamforming modes, array layouts, and the role of SRS |
 | [Beam prediction and beam ID selection](docs/beam-selection.md) | Flowcharts from measurement to beam switch, and a worked example |
@@ -172,6 +173,7 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 | [Research notes](docs/research-notes.md) | Prior work and open questions |
 | **Specifications** | |
 | [Implementation specifications](docs/specs/README.md) | Exact values for v1.0. If another page differs, the specifications apply to v1.0 |
+| [Design baseline B1](docs/design-baseline.md) | What is frozen for v1.0, the choices made for it, and how a frozen page is changed |
 | [Design decisions](docs/decisions/README.md) | Confirmed decisions with reasons |
 | [Review status](docs/review-status.md) | What has been checked, what is approved, and known open points |
 
@@ -187,6 +189,7 @@ The folders for the study contain only descriptions and no code. Each one names 
 │   ├── decisions/                Log of confirmed decisions
 │   ├── images/                   Illustrations
 │   ├── specs/                    Exact values for v1.0
+│   ├── design-baseline.md        What is frozen, and how it is changed
 │   └── review-status.md          What has been checked and approved
 ├── experiments/                  One experiment per hypothesis
 ├── reports/                      Graphs and text for each release

@@ -62,7 +62,8 @@ G7 (SINR distribution) supports H3 and H4, and decides neither.
 | [measurement.md](specs/measurement.md) | M0.6, M0.7, M1.1 | Slot table and P0 reference values; CC11, CC14 |
 | [predictor.md](specs/predictor.md) | M1.2, M1.3, M1.4 | ML7 to ML12 |
 | [sensing.md](specs/sensing.md) | M3.1, M3.2 | Error statistics; CC3, CC4, CC5 |
-| [policy.md](specs/policy.md) | M1.5, M4.2, M4.3, R1.1 | CC1, CC2, CC7 to CC10, CC12, CC15, CC17 to CC19 |
+| [software-architecture.md](software-architecture.md) | M0.1, M0.8, M1.7, M4.12 | Equal results of Python and C++ |
+| [policy.md](specs/policy.md) | M1.5, M4.2, M4.3, R1.1 | CC1, CC2, CC7, CC9, CC12, CC15, CC17 to CC19 |
 
 R1.2 and R1.3 use all of them. Work items of v1.1 and later have no specification yet, as these pages cover v1.0 only.
 
@@ -70,7 +71,7 @@ R1.2 and R1.3 use all of them. Work items of v1.1 and later have no specificatio
 
 | Use case | Hypothesis | Corner cases | Release |
 | --- | --- | --- | --- |
-| **UC1** Moving vehicle | H1 | CC7, CC8, CC11 | v1.0 |
+| **UC1** Moving vehicle | H1 | CC7, CC11; CC8 in v2.0 | v1.0 |
 | **UC2** Slow user | H1 | CC7 | v1.0 |
 | **UC3** Blockage | H3 | CC2, CC3, CC4, CC5 | v1.0 |
 | **UC4** Eavesdropper | H4 | CC1, CC15 | v1.0 |
@@ -89,6 +90,6 @@ These links were missing when the table was made:
 | ---: | --- | --- | --- |
 | **1** | H2 has no model requirement | Add one with the limits of H2 before v1.1 starts | M2.1 |
 | **2** | ML16 covers inference only, while H5 needs the whole decision path | Add a requirement for the 99th percentile of the full path | M5.1 |
-| **3** | CC8 and CC10 have no rule in the specification | Already recorded as [finding F11](review-status.md#findings-of-the-cross-check) | R1.1 |
+| **3** | CC8 and CC10 have no rule in the specification | Moved to v2.0 in [baseline B1](design-baseline.md#choices-made-for-the-freeze) | M3.8, M4.8 |
 | **4** | UC7 belongs to no hypothesis | Report it without a verdict, or remove it from v2.0 | M4.9 |
 | **5** | No specification exists for v1.1 and later | Write it when v1.0 is finished, as results may change the design | M2.1 |

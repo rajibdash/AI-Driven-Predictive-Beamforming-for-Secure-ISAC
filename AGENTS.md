@@ -2,7 +2,7 @@
 
 These rules apply to every AI agent that works in this repository. They also help people who review its work.
 
-**Current phase: design review. Agents must not write implementation code**, until Rajib Kumar Dash, the repository owner, approves the pages needed for v0.1 in the [review status](docs/review-status.md).
+**Current phase: implementation of v0.1.** Rajib Kumar Dash, the repository owner, approved [design baseline B1](docs/design-baseline.md) on 2027-01-01. Agents may write code for the current work item, and only for pages that belong to the baseline.
 
 ## Scope
 
@@ -20,14 +20,14 @@ If two pages disagree, stop and report it. Do not choose one silently.
 
 ## What an agent may change
 
-| Path | During design review | After approval |
-| --- | --- | --- |
-| `docs/`, `README.md` | On request | On request |
-| `docs/specs/`, `docs/ml-requirements.md` | On request, with each changed value listed | Only after the owner agrees to the change |
-| `docs/decisions/` | Only to record a decision the owner has made | The same |
-| `src/`, `configs/`, `experiments/` | Descriptions only | For the current work item |
-| `tests/` | Descriptions only | Yes. Expected values come from the specification |
-| `AGENTS.md`, `LICENSE`, `.github/`, `tools/` | On request | On request |
+| Path | Permission |
+| --- | --- |
+| `docs/`, `README.md` | On request |
+| `docs/specs/`, `docs/ml-requirements.md` | Only after the owner agrees to the change |
+| `docs/decisions/` | Only to record a decision the owner has made |
+| `src/`, `configs/`, `experiments/` | For the current work item |
+| `tests/` | Yes. Expected values come from the specification |
+| `AGENTS.md`, `LICENSE`, `.github/`, `tools/` | On request |
 
 ## Rules for honest results
 
@@ -35,11 +35,11 @@ If two pages disagree, stop and report it. Do not choose one silently.
 2. **Do not change a requirement, limit, or expected test value to make a result pass.**
 3. **Log every training run**, including failed and stopped ones.
 4. **Do not give a model or policy access to the truth.** `trust`, `predictors`, and `policies` must not import `scenarios` or `evaluation`.
-5. **Do not skip, weaken, or delete a failing test.** Report it.
+5. **Do not skip, weaken, or delete a failing test.** Report it. Do not renew the checksums of the [design baseline](docs/design-baseline.md) without a decision of the owner.
 6. **Do not invent values, sources, or results.** Mark each number as calculated, measured, or assumed.
 7. **Treat very good results as a possible error.** Check for future data and shared trajectories first.
 
-## Work loop, after approval
+## Work loop
 
 1. Take one work item, and create a branch such as `m1.4-gru`.
 2. State the "Done when" condition and the ML requirements it affects.

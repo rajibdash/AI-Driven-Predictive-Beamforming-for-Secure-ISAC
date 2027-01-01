@@ -10,7 +10,8 @@ v1.0 does not simulate echoes. It generates positions of the user and the truck 
 | Symbols | 56 per update: 4 in each of 14 TDD periods |
 | Observation time | 8.75 ms |
 | Update period | 80 ms; 10, 20, and 40 ms compared |
-| Cost | 0.84% of downlink symbols at 80 ms |
+| Transmit beams | In each TDD period, 2 symbols use the user's beam and 2 the truck's. Without a truck, all 4 use the user's beam |
+| Cost | 0.84% of downlink symbols at 80 ms, for all 56 symbols. ML4 is decided with this value. 0.42%, for the 28 symbols on the truck's beam only, is reported next to it, because symbols on the user's beam could also carry data |
 | Range resolution | 0.37 m |
 | Radial speed resolution | 0.61 m/s |
 
@@ -44,7 +45,7 @@ Echoes are received by a **separate sensing receiver** at the same base station 
 
 **What it does not solve**
 
-- **Illumination:** the receiver covers all azimuth directions, but only targets inside the transmit beam return a strong echo. User and truck can be in different beams. *Proposal:* of the 4 symbols per TDD period, 2 use the user's beam and 2 the truck's. Each target then loses 3 dB of processing gain, and the echo SINR stays at 30 dB because clutter is the limit. How the truck is first found is still open.
+- **Illumination:** the receiver covers all azimuth directions, but only targets inside the transmit beam return a strong echo. User and truck can be in different beams, so the symbols are divided between them. Each target then loses 3 dB of processing gain, and the echo SINR stays at 30 dB because clutter is the limit.
 - **Blockage:** a truck that hides the user from the transmitter also hides it from the receiver.
 
 ## Echo SINR classes at the base station
@@ -95,15 +96,18 @@ Each update gives one record for the user and one for the truck:
 | Angle error, deviation | 0.5° | 0.1°, 0.25°, 0.5°, 1°, 2° |
 | Range error, deviation | 0.2 m | Fixed |
 | Radial speed error, deviation | 0.5 m/s | Fixed |
+| Alignment offset between the antennas | 0.25° | 0°, 0.25°, 0.5° |
 | Detection probability | 0.95 | 0.5, 0.87, 0.95 |
 | Wrong target matched to the user | 2% of updates | 0%, 2%, 10% |
 | Age at the time of the forecast | 10 ms, plus the time since the update | Plus 0, 20, and 80 ms |
 
-Errors are normal and independent between updates. Updates in which the radial speed is below 0.61 m/s are lost. The truck hides the user during full blockage, so only the truck is then seen.
+Errors are normal and independent between updates. Only the alignment offset is fixed for a whole trajectory, with a random sign, and is the same for user and truck. Updates in which the radial speed is below 0.61 m/s are lost. The truck hides the user during full blockage, so only the truck is then seen.
 
 **In NLOS, no update is generated**, because the echo is too weak to be detected. Sensing is then masked, and P2 gives the same result as P1. H3 is therefore tested in LOS.
 
-**Not included yet: alignment error.** The separate antenna may point in a slightly different direction than the transmit antenna. This error is the same in every update, so the tracking filter cannot average it out. An offset of 0.5° shifts a position at 100 m by 0.87 m. It costs only about 0.1 dB of beam gain, but at 120 km/h it equals 26 ms of movement. User and truck shift in the same direction, so the predicted start of a blockage is affected less. *Proposal:* add a fixed offset per trajectory, and compare 0°, 0.25°, and 0.5°.
+**How the truck is found.** The track of the truck exists from the start of the lead-in, as if an earlier search had found it. The cost and the delay of this search are not modelled ([limitation L15](../limitations.md#list-of-limitations)).
+
+**Alignment offset.** The separate antenna may point in a slightly different direction than the transmit antenna. This error is the same in every update, so the tracking filter cannot average it out. An offset of 0.5° shifts a position at 100 m by 0.87 m. It costs only about 0.1 dB of beam gain, but at 120 km/h it equals 26 ms of movement. User and truck shift in the same direction, so the predicted start of a blockage is affected less. The main value of 0.25° is assumed.
 
 ## Sensor fusion
 
@@ -128,7 +132,7 @@ A Kalman filter tracks $`(x, y, v_x, v_y)`$ for each object, with an acceleratio
 | Age of the last update | 200 ms; 1.5 s while the user is hidden, see below | `SENSING_OLD` |
 | Distance to the track, squared and normalized, for range and angle | 9.2 (99%) | `SENSING_INCONSISTENT` |
 | Range against timing advance | 25 m | `TARGET_MISMATCH` |
-| Angle against the serving beam | 1.5 beamwidths; skipped while blockage is predicted | `TARGET_MISMATCH` |
+| Angle against the serving beam | 1.5 beamwidths; skipped while a [blockage warning](#blockage-warning) is active | `TARGET_MISMATCH` |
 | Second target that also fits the user's track, with a squared distance of at most 9.2 | None | `TARGET_AMBIGUOUS` |
 
 **Result of the tests:** if the user's track fails, all sensing is rejected, and P2 and P3 use the P1 model. Their output is then identical to that of P1. If only the truck's track fails, its values are masked and the P2 model is used.
@@ -137,7 +141,19 @@ A Kalman filter tracks $`(x, y, v_x, v_y)`$ for each object, with an acceleratio
 
 **Truck next to the user.** The truck comes close to the user before every blockage, so its distance alone must not cause a rejection. At 100 m, just before the shadow reaches the user, its squared distance to the user's track is about 100, far above the limit of 9.2. This holds for the nominal angle error of 0.5°. With the largest error compared, 2°, the truck can still be ambiguous for a short time while both are at the same range.
 
-**Hidden user.** During a blockage, no update of the user arrives. Its track is predicted for up to 1.5 s, with reason code `HIDDEN`, if both conditions hold:
+### Blockage warning
+
+Both tracks are extended with constant speed, in steps of 20 ms up to 1.5 s. The truck, 12 m long, is projected from the base station onto the user's lane. With the truck at $`(x_t, y_t)`$ and the user at $`(x_u, d)`$:
+
+```math
+\left| x_u - \frac{d}{y_t}\,x_t \right| \le \frac{d}{y_t}\cdot 6\ \text{m}
+```
+
+A warning is active if this holds at any step. The first such step is stored in `blockage_warning_slot`. Without a valid track of both objects, there is no warning. A warning does not change the beam by itself. It is used by the angle test above, and for K5 and K6.
+
+### Hidden user
+
+**Rule.** During a blockage, no update of the user arrives. Its track is predicted for up to 1.5 s, with reason code `HIDDEN`, if both conditions hold:
 
 - The truck's track is valid and closer to the base station.
 - The predicted azimuth of the user lies behind the truck, taken as 12 m long, within two standard deviations.

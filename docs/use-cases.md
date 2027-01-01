@@ -41,9 +41,9 @@ Corner cases test the policy where its assumptions fail. Each one becomes an aut
 | **CC5** | Sensing data is too old | Sensing is masked | Output equals P1, with the age in the reason code | v1.0 |
 | **CC6** | False SRS or spoofed sensing | Input is rejected when angle and track disagree | False beam ID is not selected; detection rate is reported | v2.0 |
 | **CC7** | User lies between two beams | Current beam is kept below a 1 dB gain | No repeated switching | v1.0 |
-| **CC8** | Very close user: at 20 m and 120 km/h, a beam of the 16 × 4 array lasts 66 ms | Horizon is shortened | No forecast is used beyond the beam's life | v1.0 |
+| **CC8** | Very close user: at 20 m and 120 km/h, a beam of the 16 × 4 array lasts 66 ms | Horizon is shortened | No forecast is used beyond the beam's life | v2.0 |
 | **CC9** | Prediction misses T2 | Older valid forecast, otherwise current beam | No slot decision is lost | v1.0 |
-| **CC10** | HARQ-ACK for the beam switch is missing | DCI is sent again on the old beam, then on the new one, then P0 | Contact is restored whether the DCI or the ACK was lost | v1.0 |
+| **CC10** | HARQ-ACK for the beam switch is missing | DCI is sent again on the old beam, then on the new one, then P0 | Contact is restored whether the DCI or the ACK was lost | v2.0 |
 | **CC11** | Beam report is missing | Sample is marked invalid | Forecast runs with a mask and larger uncertainty | v1.0 |
 | **CC12** | Low confidence in all beams | Top-K probing, then search, in the [extended setting](specs/policy.md#main-and-extended-setting) | Probing cost is charged to the policy | v1.0 |
 | **CC13** | New site, unlike the training data | Calibration check fails, return to P0 | P0 performance is kept | v1.1 |

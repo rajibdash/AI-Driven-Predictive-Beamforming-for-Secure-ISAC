@@ -1,6 +1,6 @@
 # Contributing
 
-The project is in the **design review** phase. Corrections to the documents are the most useful contribution now. Code is accepted after the pages for v0.1 are approved ([review status](docs/review-status.md)).
+The design is frozen as [baseline B1](docs/design-baseline.md), and the implementation of v0.1 can start. Corrections to the documents remain welcome.
 
 ## Correct a document
 
@@ -8,7 +8,9 @@ The project is in the **design review** phase. Corrections to the documents are 
 2. Change the page in a branch. If a value changes, change the [specification](docs/specs/README.md) first, and then every page that repeats it.
 3. Update the [review status](docs/review-status.md), and the [decision log](docs/decisions/README.md) if a decision changes.
 
-## Add code, after the approval
+Pages of the [design baseline](docs/design-baseline.md#how-a-frozen-page-is-changed) have extra steps, because CI compares them with a checksum.
+
+## Add code
 
 1. Take one work item from the [roadmap](docs/roadmap.md#work-breakdown), and name the branch after it, for example `m0.3-codebook`.
 2. Follow the folder rules in [src](src/README.md).

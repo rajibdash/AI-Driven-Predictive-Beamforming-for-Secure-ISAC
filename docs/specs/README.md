@@ -2,7 +2,7 @@
 
 These files give the exact values needed to build the first release. The [main README](../../README.md) gives the overview, and the [architecture](../architecture.md) explains the design.
 
-**Status:** first version. The main design decisions are confirmed, and the detailed values are open for review. Reference values come from a calculation, not from measurements.
+**Status:** part of [design baseline B1](../design-baseline.md), approved on 2027-01-01. A change needs a decision of the owner. Reference values come from a calculation, not from measurements.
 
 | File | Defines |
 | --- | --- |

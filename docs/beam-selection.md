@@ -11,72 +11,49 @@
 
 This section shows how a beam ID gets from measurement to transmission. The codebook has $`N`$ beams, and each **beam ID** is the index of one fixed beam direction. The examples use $`N = 64`$.
 
-**Stage A: predict and apply limits**
+**Stage A: forecast and check**
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
 flowchart TB
-    S1["Step 1: Measure L1-RSRP of 8 to 16 beam IDs"] --> S2["Step 2: Add to RSRP history and tag age"]
-    S2 --> S3["Step 3: Predict RSRP mean and deviation of 64 IDs at t + Δ"]
-    SN["Trusted target angle from sensing, if available"] --> S3
-    S3 --> S4["Step 4: Add interference forecast, get SINR and rate"]
-    S4 --> S5["Step 5: Keep Top-4 IDs by expected rate"]
-    S5 --> S6["Step 6: Remove IDs over the secrecy, sensing, or probing limit"]
-    S6 --> D1{{"Allowed ID in Top-4?"}}
-    D1 -->|yes| OK(["Allowed IDs: go to Stage B"])
-    D1 -->|no| D2{{"Allowed ID among all 64?"}}
-    D2 -->|yes| OK
-    D2 -->|no| NO(["No allowed ID: go to Stage D"])
+    S1["Measure RSRP of 8 wide and 8 narrow beams, every T_m"] --> S2["Add the report to the history of 1.28 s"]
+    S2 --> G1{{"AI on, and model check passed?"}}
+    G1 -->|no| F0(["P0 rule: AI_OFF or MODEL_CHECK"])
+    G1 -->|yes| S3["Forecast mean and deviation of 64 beams at t + 14 ms"]
+    SN["Sensed user and truck, if the trust gate accepts them"] --> S3
+    S3 --> G2{{"In time, and forecast valid?"}}
+    G2 -->|no| F1(["Older forecast for the same time, else keep the beam: LATE or INVALID"])
+    G2 -->|yes| OK(["Go to Stage B"])
 ```
 
-**Stage B: confirm the choice**
+**Stage B: apply the secrecy limit (P3 only)**
 
 ```mermaid
 %%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
 flowchart TB
-    IN(["Allowed IDs from Stage A"]) --> D3{{"Step 7: Top-1 probability at least 0.9?"}}
-    D3 -->|yes| S9["Step 9: Select allowed ID with highest expected rate"]
-    D3 -->|no| D4{{"Step 8: Top-K probability at least 0.9?"}}
-    D4 -->|yes| PR["Probe the shortlisted IDs"]
-    D4 -->|no| SW["Hierarchical search, 16 beams"]
-    PR --> UP["Update RSRP and reapply limits"]
-    SW --> UP
-    UP --> D5{{"Any allowed ID?"}}
-    D5 -->|yes| S9
-    D5 -->|no| NO(["No allowed ID: go to Stage D"])
-    S9 --> OK(["Selected ID: go to Stage C"])
+    IN(["Valid forecast from Stage A"]) --> S4["SINR of 64 beams = RSRP + 113 dBm"]
+    S4 --> S5["Compare each beam with its entry in the secrecy table"]
+    S5 --> D1{{"Any beam allowed?"}}
+    D1 -->|yes| OK(["Allowed beams: go to Stage C"])
+    D1 -->|no| D2{{"PDCP ciphering active?"}}
+    D2 -->|yes| F1(["P0 beam, count secrecy outage: NOT_SECURE"])
+    D2 -->|no| F2(["Pause user data: NOT_SECURE"])
 ```
 
-**Stage C: switch in time**
+**Stage C: choose the beam**
 
 ```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 230, "padding": 10}}}%%
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
 flowchart TB
-    IN(["Selected ID"]) --> D6{{"Step 10: Current beam within limits?"}}
-    D6 -->|yes| D7{{"RSRP gain at least 1 dB?"}}
-    D7 -->|no| K1["Keep current beam ID"]
-    D7 -->|yes| D8{{"Step 11: Time left for TCI and switching?"}}
-    D6 -->|no| D8
-    D8 -->|yes| S12["Step 12: Indicate TCI state, switch beam"]
-    D8 -->|no| F2["Keep best active beam until next measurement"]
-    K1 --> S13["Step 13: Record regret, secrecy margin, reason code"]
-    S12 --> S13
-    F2 --> S13
+    IN(["Allowed beams: from Stage B, or all 64 for P1 and P2"]) --> D1{{"Best allowed beam active in the device?"}}
+    D1 -->|no| A1["Activate it by MAC CE, and use an active beam until then"]
+    D1 -->|yes| D2{{"Current beam allowed, and gain below 1 dB?"}}
+    A1 --> D2
+    D2 -->|yes| K1(["Keep the current beam: KEEP"])
+    D2 -->|no| S1(["Switch by DCI to the highest mean: DIRECT"])
 ```
 
-**Stage D: no allowed beam ID**
-
-```mermaid
-%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 230, "padding": 10}}}%%
-flowchart TB
-    NO(["No allowed ID from Stage A or B"]) --> F0{{"PDCP ciphering active?"}}
-    F0 -->|yes| F1["Use P0 beam, count secrecy outage"]
-    F0 -->|no| F3["Pause user data"]
-    F1 --> S13["Step 13: Record regret, secrecy margin, reason code"]
-    F3 --> S13
-```
-
-**Order in v1.0:** the [policy specification](specs/policy.md#steps-at-each-decision) applies the secrecy limit to all 64 beam IDs first, and checks the switching margin before the Top-1 and Top-4 probabilities. It applies to the first release. Probing and search (Step 8) are used only in its extended setting, and not when the hypotheses are decided. The flowcharts show the general design, which also includes limits on sensing and probing.
+These are the steps of the main setting. The [policy specification](specs/policy.md#steps-at-each-decision) defines them exactly. In its extended setting, Stage C measures four beams or searches again if the Top-1 probability is below 0.9. This is not used when the hypotheses are decided.
 
 ## How beams are predicted
 
@@ -138,17 +115,17 @@ Here $`\mathbf{a}`$ is the array response and $`\mathbf{w}_b`$ is the beam with 
 
 | Target case | Beam IDs selected | Used in |
 | --- | --- | --- |
-| The served user is also the sensed target, such as a connected vehicle | One ID serves both functions | M3, first scope |
-| The sensed target is a separate object | A pair: communication ID and sensing ID, which share power and time | M4 extension |
+| The served user is also the sensed target, such as a connected vehicle | One ID serves both functions | v1.0 |
+| The sensed target is a separate object | A pair: communication ID and sensing ID, which share power and time | v2.0 |
 
 ## How the beam ID is chosen
 
-The flowcharts above use these definitions. The numeric values are proposed and are tuned on validation data.
+The flowcharts above use these definitions.
 
-| Term | Definition | Proposed value |
+| Term | Definition | Value |
 | --- | --- | --- |
 | **Top-1 probability** | Probability that the top allowed beam ID is the best allowed ID at `t + Δ`, from the forecast mean and deviation | Select directly at 0.9 or above |
-| **Top-K probability** | Probability that the shortlist contains the best ID | Probe the shortlist at 0.9 or above, otherwise search |
+| **Top-K probability** | Probability that the shortlist contains the best ID | Extended setting only: probe the shortlist at 0.9 or above, otherwise search |
 | **Secrecy limit** | Secrecy outage $`P_{\text{out},b}`$ for each beam ID | At most 5% |
 | **Switching margin** | Predicted RSRP gain required to leave a beam that is still allowed | 1 dB |
 | **Secrecy infeasible** | No beam ID meets the limits, so physical-layer secrecy is not claimed for that interval | P0 beam with PDCP ciphering; counted as a secrecy outage |

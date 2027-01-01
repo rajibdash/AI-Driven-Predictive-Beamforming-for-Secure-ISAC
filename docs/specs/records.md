@@ -42,7 +42,7 @@ Interference is not forecast in v1.0.
 | Field | Type and shape | Unit | Notes |
 | --- | --- | --- | --- |
 | `trajectory_id` | integer | | |
-| `policy` | text | | `P0`, `P1`, `P2`, or `P3` |
+| `policy` | text | | `P0`, `P0-SSB`, `P1`, `P2`, or `P3` |
 | `setting` | text | | `main` or `extended`, see [policy.md](policy.md#main-and-extended-setting) |
 | `decided_slot` | integer | slot | |
 | `apply_slot` | integer | slot | First slot with the chosen beam |
@@ -51,10 +51,10 @@ Interference is not forecast in v1.0.
 | `allowed` | boolean `[64]` | | Result of the secrecy test; all `true` for P0 to P2 |
 | `shortlist` | integer `[4]` | beam ID | Highest mean first; −1 if fewer than four are allowed |
 | `symbols_used` | integer | symbols | Measurement and probing charged to this decision |
-| `top1_prob`, `top4_prob` | number | | 0 to 1 |
+| `top1_prob`, `top4_prob` | number | | 0 to 1, after calibration |
 | `secrecy_outage` | number | | Predicted for `beam_id`; 1 if the reason of P3 is `NOT_SECURE`, `MODEL_CHECK`, or `AI_OFF` |
 | `data_sent` | boolean | | `false` if user data is paused |
-| `blockage_warning_slot` | integer | slot | Predicted start of a blockage; −1 without a warning. Proposed, for K5 and K6 |
+| `blockage_warning_slot` | integer | slot | Predicted start of a blockage; −1 without a [warning](sensing.md#blockage-warning). For K5 and K6 |
 | `reason` | text | | Code from [policy.md](policy.md) |
 
 ## Evaluation
@@ -82,7 +82,7 @@ The evaluator writes one record per decision, with the true channel. It is never
 | `sensing_correct` | boolean | | The sensing data of the user belongs to the user, with an angle error of at most 1.6°; `false` if there is none |
 | `beam_usable` | boolean | | The device can use the chosen beam at once, see [finding F2](../review-status.md#findings-of-the-cross-check) |
 
-The fields from `beam_before` on are needed for the [KPIs for true and false decisions](../kpis.md#true-and-false-decisions). They are evaluated in the middle of the interval. **Status: proposed.**
+The fields from `beam_before` on are needed for the [KPIs for true and false decisions](../kpis.md#true-and-false-decisions). They are evaluated in the middle of the interval.
 
 ## Storage and checks
 

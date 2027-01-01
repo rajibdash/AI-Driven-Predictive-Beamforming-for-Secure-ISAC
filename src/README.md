@@ -2,7 +2,7 @@
 
 **Status:** planned. This folder contains no code yet.
 
-All code goes into one Python package, `secure_isac`. Each subfolder has one task and passes [records](../docs/specs/records.md) to the next:
+The study is one Python package, `secure_isac`. The decision path is also written in C++, in a folder `cpp/` that is created with M0.8. The [software architecture](../docs/software-architecture.md) defines the functions and the C++ part. Each subfolder has one task and passes [records](../docs/specs/records.md) to the next:
 
 ```text
 scenarios -> observations -> trust -> predictors -> policies -> evaluation
@@ -26,4 +26,5 @@ scenarios -> observations -> trust -> predictors -> policies -> evaluation
 1. **No access to the truth.** `trust`, `predictors`, and `policies` must not import `scenarios` or `evaluation`. They see only an `Observation`.
 2. **One direction.** A part uses only the parts before it, and `radio`, `timing`, and `records`.
 3. **No hidden values.** Numbers come from [configs](../configs/README.md), which follow the [specifications](../docs/specs/README.md).
-4. **Fixed seeds.** Every random value comes from a generator that is passed in.
+4. **Same result in both languages.** The specification decides if Python and C++ differ.
+5. **Fixed seeds.** Every random value comes from a generator that is passed in.

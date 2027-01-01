@@ -1,8 +1,10 @@
 """Check documents and repository rules. Uses only the standard library.
 
 Run from the repository root: python tools/ci/check_repo.py
+After an approved change of a frozen page: python tools/ci/check_repo.py --freeze
 """
 import ast
+import hashlib
 import re
 import subprocess
 import sys
@@ -17,6 +19,12 @@ DESCRIPTION_ONLY = ("src/", "configs/", "experiments/", "tests/")
 # AGENTS.md: these parts must not have access to the truth.
 NO_TRUTH = {"trust", "predictors", "policies"}
 TRUTH = {"scenarios", "evaluation"}
+
+# docs/design-baseline.md: pages that change only with a decision of the owner.
+BASELINE = "docs/baseline.sha256"
+FROZEN = {"src/README.md"} | {f"docs/{n}.md" for n in (
+    "architecture", "software-architecture", "ml-requirements", "evaluation",
+    "system-budgets", "signalling", "beam-selection")}
 
 
 def slug(heading):
@@ -107,10 +115,29 @@ def check_imports(root, files):
     return problems
 
 
+def baseline_lines(root, files):
+    """One 'checksum  path' line for each frozen page."""
+    frozen = sorted(FROZEN | {f for f in files if f.startswith("docs/specs/")})
+    return [f"{hashlib.sha256((root / f).read_bytes()).hexdigest()}  {f}"
+            for f in frozen if (root / f).is_file()]
+
+
+def check_baseline(root, files):
+    path = root / BASELINE
+    if not path.exists():
+        return [f"{BASELINE}: file is missing"]
+    changed = set(path.read_text("utf-8").split("\n")) ^ set(baseline_lines(root, files)) - {""}
+    return [f"{f}: differs from the design baseline, see docs/design-baseline.md"
+            for f in sorted({line.split("  ")[1] for line in changed if line})]
+
+
 def main():
     root = Path.cwd()
     files = tracked_files(root)
+    if sys.argv[1:] == ["--freeze"]:
+        (root / BASELINE).write_text("\n".join(baseline_lines(root, files)) + "\n", "utf-8")
     problems = check_markdown(root, files) + check_files(root, files) + check_imports(root, files)
+    problems += check_baseline(root, files)
     for p in problems:
         print("ERROR", p)
     print(f"{len(files)} files checked, {len(problems)} problems")

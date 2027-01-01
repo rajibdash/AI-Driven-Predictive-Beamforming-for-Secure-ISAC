@@ -38,9 +38,9 @@ This page collects what the first release (v1.0) cannot show. Values and reasons
 | **L11** | Two signals between separate units have no known message: echo samples (I13), and the ciphering state (I15) | A real network needs an agreement between its vendors | [Layers](signalling.md#signalling-between-the-layers) | Standards work, outside this study |
 | | **Sensing** | | | |
 | **L12** | Echoes are not simulated. Positions receive random errors | H3 tests the value of sensing data, and not the sensing itself | [Error model](specs/sensing.md#error-model-for-v10) | M3.5 |
-| **L13** | 110 dB isolation is assumed, and a fixed angle offset between the antennas is left out | **Favours** P2 and P3 | [Receiver](specs/sensing.md#receiver) | M3.5 |
+| **L13** | 110 dB isolation and an angle offset of 0.25° between the antennas are assumed | **Favours** P2 and P3 | [Receiver](specs/sensing.md#receiver) | M3.5 |
 | **L14** | In NLOS the echo is too weak, so sensing is tested only in LOS with blockage | No claim on sensing in NLOS | [Environment](specs/sensing.md#effect-of-the-environment) | M3.6 |
-| **L15** | Not yet specified: transmit beams for user and truck, and how the truck is first found | The sensing cost of 0.84% may be too low | [Review status](review-status.md#pages-needed-later) | Decision before M3.1 |
+| **L15** | The track of the truck exists from the start. The search for it is not modelled | **Favours** P2 and P3. The sensing cost of 0.84% does not include a search | [Error model](specs/sensing.md#error-model-for-v10) | M3.5 |
 | | **Security** | | | |
 | **L16** | One passive, fixed eavesdropper, known to within 3 m | No claim against moving, colluding, unknown, or active attackers | [Eavesdropper](specs/scenario.md#eavesdropper) | M4.7 in part |
 | **L17** | No beam is secure in about 54% of positions in the primary condition | Secrecy by beam choice cannot replace ciphering | [Reporting](specs/policy.md#how-secrecy-is-reported) | M4.5 |

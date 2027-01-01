@@ -63,7 +63,7 @@ The scheduler is the meeting point of all layers. RRC (L3) sets what is possible
 | | **Management** | | | | |
 | **I16** | RIC, O&M → policy | Secrecy and energy limits, model version; counters in return | Over 10 ms to hours | E2, O1 (S12, S13, S25) | New content |
 
-Only **I13 and I15** cross an interface between separate units without a known message. I7, I8, and I11 stay inside the DU. The FAPI, F1, and E1 entries are from general knowledge and not yet checked against the documents.
+Only **I13 and I15** cross an interface between separate units without a known message. I7, I8, and I11 stay inside the DU. The FAPI and fronthaul entries are from general knowledge and not yet checked against the documents.
 
 **One beam switch, seen from the scheduler.** Slots are counted from the narrow-beam measurement:
 
@@ -122,33 +122,40 @@ The ciphering state (I15) is read once, when the bearer is set up, and stored in
 
 | ID | Message or procedure | Interface | Use in this study | Status | Specification |
 | --- | --- | --- | --- | --- | --- |
-| **S1** | UE capability | Uu, RRC | Number of reported beams, beam switching time, L1-SINR support | Existing | TS 38.331, TS 38.306 |
-| **S2** | CSI measurement configuration | Uu, RRC | 8 or 16 CSI-RS resources, report period, four beams per report | Configured | TS 38.331, TS 38.214 |
-| **S3** | L1-RSRP report | Uu, PUCCH or PUSCH | Predictor input; two reports carry 8 beams in 86 bits | Configured | TS 38.214 |
-| **S4** | L1-SINR report | Uu, PUCCH or PUSCH | Shows beam collisions that RSRP misses | Configured, Release 16 or later | TS 38.214 |
-| **S5** | TCI state activation | Uu, MAC CE | Activates the TCI states of likely beam IDs in advance | Configured | TS 38.321 |
-| **S6** | TCI state indication | Uu, DCI | Selects the predicted beam ID | Configured, unified TCI in Release 17 or later | TS 38.212, TS 38.214 |
-| **S7** | Beam failure detection and recovery | Uu, PRACH or MAC CE | Fallback, and reset of the RSRP history | Existing | TS 38.213, TS 38.321 |
-| **S8** | UE context setup and modification | F1-C | Carries the measurement configuration between DU and CU | Existing | TS 38.473 |
+| **S1** | UE capability | Uu, RRC | Number of reported beams, beam switching time, L1-SINR support | Existing | TS 38.306, 4.2.7.2 |
+| **S2** | CSI measurement configuration | Uu, RRC | 8 or 16 CSI-RS resources, report period, four beams per report | Configured | TS 38.331, `CSI-ReportConfig`; TS 38.214, 5.2.1 |
+| **S3** | L1-RSRP report | Uu, PUCCH or PUSCH | Predictor input; two reports carry 8 beams in 86 bits | Configured | TS 38.214, 5.2.1; at most 4 beams per report in TS 38.331 |
+| **S4** | L1-SINR report | Uu, PUCCH or PUSCH | Shows beam collisions that RSRP misses | Configured, Release 16 or later | TS 38.331, `reportQuantity-r16`; TS 38.214, 5.1.6.1.2 |
+| **S5** | TCI state activation | Uu, MAC CE | Activates the TCI states of likely beam IDs in advance | Configured | TS 38.321, 5.18.23 for unified TCI |
+| **S6** | TCI state indication | Uu, DCI | Selects the predicted beam ID | Configured, unified TCI in Release 17 or later | TS 38.212, 7.3.1.2.2: 3 bits, so 8 states |
+| **S7** | Beam failure detection and recovery | Uu, PRACH or MAC CE | Fallback, and reset of the RSRP history | Existing | TS 38.321, 5.17; TS 38.213 |
+| **S8** | UE context setup and modification | F1-C | Carries the measurement configuration between DU and CU | Existing | TS 38.473, 8.3.1 |
 | **S9** | Beam ID per section | Open fronthaul, C-plane | Applies the selected or probed beam ID | Existing | O-RAN WG4 CUS |
 | **S10** | Real-time weights | Open fronthaul, C-plane | Joint and secure beams in M4 | Configured | O-RAN WG4 CUS |
 | **S11** | Echo samples | Open fronthaul, U-plane | Input to sensing, from a separate 16-channel receiver that works while the RU transmits | New | None identified |
 | **S12** | Limits and statistics | E2, A1 | Secrecy, sensing, and energy limits; regret and fallback counts | New content | O-RAN WG2, WG3 |
 | **S13** | Model delivery and monitoring | O1 | Model version, drift statistics, rollback | New content | O-RAN WG2, WG10 |
 | **S14** | Beam collision information | Xn | Planned beam IDs of the neighbouring cell | New | None identified; TS 38.423 covers load per SSB area |
-| **S15** | SRS configuration and transmission | Uu, RRC and uplink | Beam quality measured at the base station, and sensing mode D | Configured | TS 38.331, TS 38.211, TS 38.214 |
+| **S15** | SRS configuration and transmission | Uu, RRC and uplink | Beam quality measured at the base station, and sensing mode D | Configured | TS 38.331, usage `beamManagement`; TS 38.214, 6.2.1 |
 | **S16** | Observation, forecast, decision | Inside the DU | The three records of this design | New | This repository |
 | **S17** | Links between beams (QCL) and TRS | Uu, RRC and downlink | Each narrow beam is linked to its wide SSB beam, so that the device knows it. Every active beam needs a tracking signal | Configured | TS 38.214, 5.1.5 and 5.1.6.1.1; TS 38.133, 8.15 |
-| **S18** | Trigger of the second measurement round | Uu, DCI | Selects the 8 narrow beams under the best wide beam | Configured | TS 38.214 |
+| **S18** | Trigger of the second measurement round | Uu, DCI | Selects the 8 narrow beams under the best wide beam | Configured | TS 38.212, 7.3.1.1.2: field "CSI request" of an uplink grant |
 | **S19** | PDSCH and PDCCH on the new beam | Uu, RRC and DCI | With unified TCI, control and data change together | Configured | TS 38.214, 5.1.5 |
 | **S20** | Slot commands between MAC and PHY | Inside the DU, FAPI | Beam ID per allocation, and reports to the MAC | Existing | Small Cell Forum FAPI |
-| **S21** | Discontinuous reception (DRX) | Uu, RRC and MAC CE | No reports while the device sleeps. Off in this study | Not used | TS 38.321 |
-| **S22** | QoS flows and session | NG and F1 | Delay limit and priority of the traffic | Existing | TS 38.413, TS 38.473 |
-| **S23** | Security activation | RRC, and E1 to the CU user plane | Ciphering state that the policy reads | Existing | TS 38.331, TS 37.483 |
+| **S21** | Discontinuous reception (DRX) | Uu, RRC and MAC CE | No reports while the device sleeps. Off in this study | Not used | TS 38.321, 5.7 |
+| **S22** | QoS flows and session | NG and F1 | Delay limit and priority of the traffic | Existing | TS 38.413, 8.2.1; TS 38.473, 8.3.1 |
+| **S23** | Security activation | RRC, and E1 to the CU user plane | Ciphering state that the policy reads | Existing | TS 38.331, 5.3.4; TS 37.483, 8.3.1 and 9.3.1.31 |
 | **S24** | Radio link failure and re-establishment | Uu, RRC | Last step if beam recovery fails. Not modelled | Existing | TS 38.331 |
 | **S25** | Counters and event records | O1 | [KPIs and events](kpis.md) | New content | TS 28.552 |
 
-S17 was checked against the Release 17 text. S18 to S25 are from general knowledge, like most of S1 to S16. The [full sequence](end-to-end.md#full-sequence) shows them in order.
+**Checked in the Release 17 texts on 2027-01-01:** S1 to S8, S15, S17 to S19, and S21 to S25, and I1 to I6 and I15. **Not checked:** S9, S10, and S20 (O-RAN and FAPI documents), and S12 to S14. These do not affect the simulation of v1.0. S11 and S16 are new.
+
+Two results matter for the design:
+
+- **Ciphering state (I15).** TS 38.473 has no field for ciphering or security. The DU therefore cannot learn the state from F1, while the CU knows it from E1. I15 is a real gap, and not an oversight of this study.
+- **Trigger of the second round (S18).** It is part of an uplink grant. The scheduler must send such a grant for every second round, even if the user has no uplink data.
+
+The [full sequence](end-to-end.md#full-sequence) shows the messages in order.
 
 **Beams that a device can use at once (S5, S17).** A DCI can select one of at most 8 active TCI states. A target beam also counts as known only if all of these hold (TS 38.133, 8.15.2):
 
@@ -193,7 +200,7 @@ Echo sizes assume 264 resource blocks, 56 symbols, and 32 bits per complex sampl
 
 ## TDD pattern and slot timing
 
-The study uses the pattern **DDDSU** at 120 kHz subcarrier spacing: three downlink slots, one special slot, and one uplink slot, repeating every 0.625 ms. The special slot has 10 downlink, 2 guard, and 2 uplink symbols. This is a proposed starting pattern.
+The study uses the pattern **DDDSU** at 120 kHz subcarrier spacing: three downlink slots, one special slot, and one uplink slot, repeating every 0.625 ms. The special slot has 10 downlink, 2 guard, and 2 uplink symbols. It is fixed for v1.0.
 
 ![DDDSU pattern with a legend, showing control, CSI-RS, sensing, SRS, and report positions](images/tdd-pattern.svg)
 

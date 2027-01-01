@@ -1,6 +1,6 @@
 # Design decisions
 
-This log records decisions that Rajib Kumar Dash has confirmed. Proposals that are still open are listed in the [review status](../review-status.md).
+This log records decisions that Rajib Kumar Dash has confirmed. D22 to D32 were approved together with [baseline B1](../design-baseline.md). Proposals that are still open are listed in the [review status](../review-status.md).
 
 | ID | Decision | Reason | Details | Date |
 | --- | --- | --- | --- | --- |
@@ -25,5 +25,16 @@ This log records decisions that Rajib Kumar Dash has confirmed. Proposals that a
 | **D19** | The secrecy test uses a table calculated in advance | Drawing samples at run time took 1.0 ms, and 0.1 ms is planned | [Secrecy test](../specs/policy.md#secrecy-test) | 2027-01-01 |
 | **D20** | No fallback search in the main setting | It would contradict D7 | [Settings](../specs/policy.md#main-and-extended-setting) | 2027-01-01 |
 | **D21** | Reject invalid forecasts, check the model during operation, and allow a person to switch the AI off | A wrong model must not control beams unnoticed | [Model guardrails](../specs/policy.md#model-guardrails) | 2027-01-01 |
+| **D22** | ML4 is decided with the full sensing cost of 0.84%. The result with 0.42% is reported next to it (FC1) | Keeps the requirement as strict as before | [Signal](../specs/sensing.md#signal) | 2027-01-01 |
+| **D23** | The Top-1 and Top-4 probabilities are calibrated separately from the deviation (FC2) | Common shadowing makes the stated probability too low | [Calibration](../specs/policy.md#calibration-of-the-probabilities) | 2027-01-01 |
+| **D24** | P0-SSB is a second reference. H1 is decided against P0, and reported against both (FC3) | P0 can follow the wide beams without extra downlink symbols | [P0-SSB](../specs/measurement.md#variant-p0-ssb) | 2027-01-01 |
+| **D25** | The cost of SSB and TRS is stated, and not charged (FC4) | It is equal for all policies | [Common cost](../specs/measurement.md#cost-that-is-equal-for-all-policies) | 2027-01-01 |
+| **D26** | A blockage warning is given if the truck's tracked shadow reaches the user's predicted position within 1.5 s (FC5) | The trust gate used the term without a definition | [Warning](../specs/sensing.md#blockage-warning) | 2027-01-01 |
+| **D27** | CC8 and CC10 move to v2.0 (FC6) | v1.0 has no user closer than 25 m, and no lost DCI or HARQ-ACK | [Corner cases](../use-cases.md#corner-cases) | 2027-01-01 |
+| **D28** | Python for the study, and C++ for the decision path, with equal results (FC7) | Shows that the decision can run as in a base station | [Software architecture](../software-architecture.md) | 2027-01-01 |
+| **D29** | Per TDD period, 2 sensing symbols use the user's beam and 2 the truck's (FC8) | Only targets inside the transmit beam return a strong echo | [Receiver](../specs/sensing.md#receiver) | 2027-01-01 |
+| **D30** | The track of the truck exists from the start (FC9) | Keeps the search out of v1.0. Recorded as L15 | [Error model](../specs/sensing.md#error-model-for-v10) | 2027-01-01 |
+| **D31** | Alignment offset of 0.25° in the main setting, and 0° and 0.5° for comparison (FC10) | The tracking filter cannot remove a fixed offset. The value is assumed | [Error model](../specs/sensing.md#error-model-for-v10) | 2027-01-01 |
+| **D32** | The order of steps in the policy applies on all pages, and there is no interference forecast (FC11) | Two pages gave different orders | [Policy](../specs/policy.md#steps-at-each-decision) | 2027-01-01 |
 
 **To add a decision:** use the next ID, and give the reason and a link to the page that contains the value. A changed decision gets a new row that names the old one. Old rows stay.

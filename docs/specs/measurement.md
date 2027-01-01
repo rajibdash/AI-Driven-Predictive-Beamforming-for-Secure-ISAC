@@ -76,6 +76,39 @@ A later switch, 2.75 ms in place of 2.125 ms after the measurement, and the limi
 
 These values were calculated twice with separate programs, which agree within 0.3 points for hierarchical search.
 
+## Variant P0-SSB
+
+The 8 wide SSB beams are sent every 20 ms in any case. A base station can use them between two measurements without extra downlink symbols. This variant shows what conventional beam management can reach at a long period:
+
+| Item | Rule |
+| --- | --- |
+| Input | RSRP of the 8 wide beams every 20 ms, with the same measurement error |
+| Switch | If another wide beam is at least 1 dB stronger than the wide beam of the current column pair |
+| New beam | In the same row, the narrow beam of the new wide beam that is closest to the current beam |
+| At each $`T_m`$ | Same rule as P0 |
+| Delay | Same as P0 |
+| Extra cost | One more beam report in the uplink every 20 ms. No downlink symbols |
+
+Calculated with 500 trajectories each, by one program:
+
+| $`T_m`$ | Primary condition: regret | Net rate | Blockage condition: regret during blockage | Net rate |
+| ---: | ---: | ---: | ---: | ---: |
+| 20 ms | 1.8% | 97.3% | 4.7% | 98.0% |
+| 40 ms | 2.1% | **97.4%** | 5.2% | **98.4%** |
+| 80 ms | 3.3% | 96.5% | 6.6% | 98.3% |
+| 160 ms | 6.1% | 93.8% | 8.4% | 97.5% |
+
+P1 to P3 do not use these extra reports. [What this means for H1](../design-baseline.md#effect-on-h1) is part of the baseline.
+
+## Cost that is equal for all policies
+
+| Signal | Share of downlink symbols |
+| --- | ---: |
+| 8 SSB every 20 ms | 1.9% |
+| TRS for 8 active beams | 0.2% to 1.9%, depending on its period |
+
+Both are needed by every policy, so they do not change the order of the results. They are stated next to the net rate, and are not subtracted from it.
+
 ## Reference values for blockage
 
 Blockage condition: 100 m **LOS**, 120 km/h, 16 × 4, hierarchical search, 1,000 trajectories with one blockage each, 8 active beams, without shadowing:

@@ -2,7 +2,7 @@
 
 [Back to the main README](../README.md)
 
-**Status:** the limits are confirmed ([decisions D11 to D14](decisions/README.md)). The page as a whole is still in [review](review-status.md). Values come from the [specifications](specs/README.md) and the [evaluation plan](evaluation.md), or from these decisions. No model has been trained, so no requirement has been tested.
+**Status:** the limits are confirmed ([decisions D11 to D14](decisions/README.md)). The page is part of [baseline B1](design-baseline.md). Values come from the [specifications](specs/README.md) and the [evaluation plan](evaluation.md), or from these decisions. No model has been trained, so no requirement has been tested.
 
 **Contents**
 
@@ -34,7 +34,7 @@ All use the 16 × 4 array, 120 km/h, 100 m, and a measurement period of 160 ms.
 | **ML1** (H1a) | Predict better than waiting for the next measurement | Mean regret of P1 against P0 at the same period | At least 50% lower. With the P0 reference of 9.6%, this is at most 4.8% | NLOS, no blockage | M1.6 |
 | **ML2** (H1b) | Be worth using | Net throughput of P1 against P0 at its best period | Higher. This needs a regret of at most 2.8% | NLOS, no blockage | M1.6 |
 | **ML3** (H3) | Gain from sensing | Mean regret during blockage of P2 against P1 | At least 25% lower | LOS, with blockage | M3.4 |
-| **ML4** (H3) | Repay the cost of sensing | Net throughput of P2 against P1, with sensing symbols charged | Not lower. This needs about 0.8 points less regret over the whole path | LOS, with blockage | M3.4 |
+| **ML4** (H3) | Repay the cost of sensing | Net throughput of P2 against P1, with all 56 sensing symbols charged | Not lower. This needs about 0.8 points less regret over the whole path | LOS, with blockage | M3.4 |
 | **ML5** (H4) | Keep the secrecy limit | Real secrecy outage where P3 claims a secure beam | At most 5% | NLOS, no blockage | M4.4 |
 | **ML6** (H4) | Limit the cost of secrecy | Throughput of P3 against P2 | At most 10% lower | NLOS, no blockage | M4.4 |
 
@@ -112,4 +112,3 @@ If a model is changed after the test set has been seen, a new test set with new 
 | --- | --- | --- |
 | Limits of ML12 and ML13 | P1 and P3 | They are starting values of this study, without an external source. Check after the first training whether they are strict enough for ML5 |
 | Hardware for the latency test | ML16 | Name it before v3.0. It does not affect v1.0 |
-| Alignment error of the sensing receiver | ML3, ML4, ML15 | Add a fixed offset per trajectory to the [error model](specs/sensing.md#error-model-for-v10), and compare 0°, 0.25°, and 0.5° |

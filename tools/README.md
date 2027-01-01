@@ -17,12 +17,14 @@ Defined in [ci.yml](../.github/workflows/ci.yml) and [security.yml](../.github/w
 | **Validation** | Runs `check_repo.py`, and checks the workflow files with actionlint | Always |
 | **Security** | Searches the Git history for secrets, checks dependencies for known vulnerabilities, and analyses scripts and workflows with CodeQL | Always, and every Monday |
 | **Build** | Builds the website and checks it in Chrome | After validation |
-| **Code** | Lints, builds, and tests the Python package | Only when `pyproject.toml` exists, so not during the design review |
+| **Code** | Lints, builds, and tests the Python package | Only when `pyproject.toml` exists |
 | **Package** | Stores source, website, and SHA-256 checksums for 30 days | After all stages above |
 | **Deployment** | Publishes the website on GitHub Pages | Only on `main`, and only when switched on |
 | **Release** | Creates a draft release with a signed build record | Only for a tag such as `v0.1.0`. The owner publishes it |
 
-**Design review:** validation fails if `src/`, `configs/`, `experiments/`, or `tests/` contain anything but descriptions. The rule ends when the line "Current phase: design review" is removed from [AGENTS](../AGENTS.md).
+**Design baseline:** validation fails if a page of the [baseline](../docs/design-baseline.md) differs from its checksum.
+
+**Design review:** a further rule allowed only descriptions in `src/`, `configs/`, `experiments/`, and `tests/`. It ended with baseline B1. It applies again if [AGENTS](../AGENTS.md) contains the line "Current phase: design review".
 
 **To switch on deployment**, the owner does two steps in the repository settings:
 

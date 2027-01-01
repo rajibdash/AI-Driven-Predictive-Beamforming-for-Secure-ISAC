@@ -2,7 +2,7 @@
 
 This page tracks the approval of each page. All other work is tracked in the [work breakdown](roadmap.md#work-breakdown).
 
-Implementation starts only when every page needed for v0.1 is marked **Approved**. No page has this status yet.
+The owner approved [baseline B1](design-baseline.md) on 2027-01-01. It includes every page needed for v0.1, so implementation can start. The date in the column **Approved** is the date of approval.
 
 | Level | Meaning |
 | --- | --- |
@@ -16,28 +16,30 @@ Listed in the proposed order of review. All have passed the format check.
 
 | Order | Page | Values | Approved | Known open points |
 | ---: | --- | --- | --- | --- |
-| 1 | [scenario.md](specs/scenario.md) | Recalculated | Not yet | Foliage and blockage losses are assumed values |
-| 2 | [codebook.md](specs/codebook.md) | Recalculated | Not yet | Wide beams use 8 elements at full power, which needs stronger amplifiers than the narrow beams |
-| 3 | [measurement.md](specs/measurement.md) | Recalculated | Not yet | The measurement error of 1 dB does not depend on SINR |
-| 4 | [records.md](specs/records.md) | Checked against the other specifications | Not yet | None known |
-| 5 | [System budgets](system-budgets.md) | Main link values confirmed, others calculated once | Not yet | The isolation of 110 dB and the clutter values are assumptions |
-| 6 | [Signalling](signalling.md) | Uplink limits checked in Release 17 | Not yet | Most of the signalling record S1 to S25 is from general knowledge and not yet checked |
-| 7 | [Evaluation plan](evaluation.md) | Simple model calculated once | Not yet | The horizon is given as up to 4.0 ms after the period, while predictor.md defines it for the middle of the interval |
-| 8 | [Roadmap](roadmap.md) | Totals checked | Not yet | Story points are first estimates |
+| 1 | [scenario.md](specs/scenario.md) | Recalculated | 2027-01-01 | Foliage and blockage losses are assumed values |
+| 2 | [codebook.md](specs/codebook.md) | Recalculated | 2027-01-01 | Wide beams use 8 elements at full power, which needs stronger amplifiers than the narrow beams |
+| 3 | [measurement.md](specs/measurement.md) | Recalculated | 2027-01-01 | The measurement error of 1 dB does not depend on SINR |
+| 4 | [records.md](specs/records.md) | Checked against the other specifications | 2027-01-01 | None known |
+| 5 | [System budgets](system-budgets.md) | Main link values confirmed, others calculated once | 2027-01-01 | The isolation of 110 dB and the clutter values are assumptions |
+| 6 | [Signalling](signalling.md) | Uplink limits and 3GPP entries checked in Release 17 | 2027-01-01 | O-RAN, FAPI, and Xn entries are not checked. They do not affect v1.0 |
+| 7 | [Evaluation plan](evaluation.md) | Simple model calculated once | 2027-01-01 | None known |
+| 8 | [Roadmap](roadmap.md) | Totals checked | 2027-01-01 | Story points are first estimates |
 
 ## Pages needed later
 
 | Page | Values | Approved | Known open points |
 | --- | --- | --- | --- |
-| [sensing.md](specs/sensing.md) | Recalculated | Not yet | Receiver settled in D15. Open: transmit beams for user and truck, how the truck is first found, and the alignment error |
-| [predictor.md](specs/predictor.md) | Sizes recalculated | Not yet | Training settings are proposals |
+| [sensing.md](specs/sensing.md) | Recalculated | 2027-01-01 | The alignment offset of 0.25° is assumed, and the search for the truck is not modelled |
+| [predictor.md](specs/predictor.md) | Sizes recalculated | 2027-01-01 | Training settings are starting values |
 | [Datasets](datasets.md) | Facts read from the project websites on 2027-01-01 | Not yet | Files not downloaded. Licences are unclear. The choice is a proposal |
-| [ML requirements](ml-requirements.md) | Checked against the specifications | Not yet | The limits for uncertainty are starting values without an external source |
-| [policy.md](specs/policy.md) | Recalculated | Not yet | Secrecy values assume a perfect user forecast |
-| [Architecture](architecture.md) | Not rechecked | Not yet | None known |
+| [ML requirements](ml-requirements.md) | Checked against the specifications | 2027-01-01 | The limits for uncertainty are starting values without an external source |
+| [policy.md](specs/policy.md) | Recalculated | 2027-01-01 | Secrecy values assume a perfect user forecast |
+| [Architecture](architecture.md) | Checked against policy.md | 2027-01-01 | None known |
+| [Software architecture](software-architecture.md) | Checked against records.md and policy.md | 2027-01-01 | New page |
+| [Design baseline](design-baseline.md) | P0-SSB calculated by one program only | 2027-01-01 | New page |
 | [Use cases](use-cases.md) | Not rechecked | Not yet | None known |
 | [Sensing modes and antennas](sensing-and-antennas.md) | Calculated once | Not yet | None known |
-| [Beam selection](beam-selection.md) | Not rechecked | Not yet | The order of steps in the flowcharts differs from policy.md |
+| [Beam selection](beam-selection.md) | Flowcharts checked against policy.md | 2027-01-01 | None known |
 | [Cross-layer model](cross-layer-model.md) | Calculated once | Not yet | None known |
 | [Scheduler](scheduler.md) | Calculated once | Not yet | Task times are planning values |
 | [Operator benefits](operator-benefits.md) | Interruption times recalculated, others calculated once | Not yet | Gains use the simple model, and not the road scenario |
@@ -54,7 +56,7 @@ Listed in the proposed order of review. All have passed the format check.
 
 ## Findings of the cross-check
 
-All pages were compared with each other and with the Release 17 texts on 2027-01-01. F1 to F5 were decided by the owner on 2027-01-01, and the specifications were changed. F6 to F11 are open.
+All pages were compared with each other and with the Release 17 texts on 2027-01-01. F1 to F5 were decided by the owner on 2027-01-01, and the specifications were changed. F6 to F11 and F14 have a choice in [baseline B1](design-baseline.md#choices-made-for-the-freeze), approved on 2027-01-01.
 
 **Decided (D16 to D20)**
 
@@ -66,7 +68,7 @@ All pages were compared with each other and with the Release 17 texts on 2027-01
 | **F4** | **The secrecy test does not fit its time.** 0.1 ms is planned | 1.0 ms measured for one user, 53 ms for 64 users, with unoptimized code | Calculate limits per beam in advance, see the [secrecy test](specs/policy.md#secrecy-test) |
 | **F5** | **The fallback search contradicts decision D7.** [CC2](use-cases.md#corner-cases) and the [scheduler](scheduler.md#how-missed-deadlines-are-avoided) start a P0 search, but the main setting allows none | Comparison of pages | Main setting: best active beam until the next measurement. Search only in the extended setting |
 
-**Must be decided before the work item that uses it**
+**Closed in baseline B1 (D22 to D32).** The proposals are kept as first written. The final choice is on the baseline page
 
 | ID | Finding | Proposal | Needed by |
 | --- | --- | --- | --- |
@@ -78,6 +80,7 @@ All pages were compared with each other and with the Release 17 texts on 2027-01
 | **F11** | CC8 (shorter horizon for a close user) and CC10 (missing HARQ-ACK) have no rule in the specifications | Add both rules, or move them to v2.0 | R1.1 |
 | **F12** | The architecture page listed an interference forecast, which [records](specs/records.md) leave out | **Closed:** the repeated field list was removed, and the page links to the specification | M0.2 |
 | **F13** | Three [AI guardrails](ai-safety.md#guardrails-in-operation) were missing | **Closed:** decided in D21 | R1.1 |
+| **F14** | The [code layout](../src/README.md) plans Python only, and the owner wants C++ as well | Python for simulation, training, and evaluation. C++ for the parts that must be fast in a base station: forecast checks, secrecy table, beam policy, and deadlines. Both must give the same result for the same input | M0.1 |
 
 **Checked without a finding**
 

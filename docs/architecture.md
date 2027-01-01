@@ -12,7 +12,7 @@
 - [Security architecture](#security-architecture)
 - [Initial design decisions](#initial-design-decisions)
 
-The design below is a proposal to build and test against. No component has been implemented in this repository yet.
+This page explains the design and its reasons. The [software architecture](software-architecture.md) defines how the code is divided. No component has been implemented yet.
 
 ## Design principles
 
@@ -89,11 +89,11 @@ E_{\text{sense}} \le E_{\max},\quad
 C_{\text{probe}} \le C_{\max}
 ```
 
-Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy rate against non-colluding eavesdroppers $`e`$, $`E_{\text{sense}}`$ is the sensing error, and $`C_{\text{probe}}`$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy uses the P0 beam with PDCP ciphering and counts the interval as a secrecy outage ([reasons](beam-selection.md#why-transmission-continues-when-no-beam-id-is-secure)).
+In v1.0 only the first limit is active, and the other two belong to v2.0. Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy rate against non-colluding eavesdroppers $`e`$, $`E_{\text{sense}}`$ is the sensing error, and $`C_{\text{probe}}`$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy uses the P0 beam with PDCP ciphering and counts the interval as a secrecy outage ([reasons](beam-selection.md#why-transmission-continues-when-no-beam-id-is-secure)).
 
 ## Security architecture
 
-| Threat | Where it enters | Proposed control | What to measure |
+| Threat | Where it enters | Control | What to measure |
 | --- | --- | --- | --- |
 | Passive or colluding eavesdropper | Radio channel | Secrecy limit in the beam policy; artificial noise as an optional extension | Secrecy rate and secrecy outage |
 | Unauthorized inference about sensed targets | Sensing waveform, stored features, beam-choice logs | Share only the features needed, limit retention, restrict access | An adversary's estimation error for target position or presence |
@@ -103,9 +103,9 @@ Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy r
 
 ## Initial design decisions
 
-These are starting assumptions, open to change as evidence arrives.
+These choices are part of [baseline B1](design-baseline.md). A change needs a decision.
 
-| Decision | Proposed starting point | Reason |
+| Decision | Choice for v1.0 | Reason |
 | --- | --- | --- |
 | Deployment | Vehicular, one base station, one served user who is also the sensed target | Strong mobility effect, and the closest match to prior work and public data |
 | Prediction target | Per-beam RSRP or rate, then rank the beams | Supports regret and Top-K metrics, and suits forecasting models better than raw beam indices |

@@ -6,7 +6,7 @@
 2. **P3 only:** remove every beam ID that fails the secrecy test.
 3. Draw 256 samples of the RSRP of all remaining beams from the forecast, with independent errors. In the main setting, steps 3 to 5 are only logged for ML13, and run after the decision.
 4. Calculate the Top-1 probability: the share of samples in which the beam with the highest mean is the best.
-5. Calculate the Top-4 probability in the same way.
+5. Calculate the Top-4 probability in the same way, and [calibrate](#calibration-of-the-probabilities) both.
 6. Choose the action from the table.
 7. Write the `BeamDecision` record.
 
@@ -34,6 +34,16 @@ A search every 20 ms takes 0.96% of the downlink symbols, the same as P0 measuri
 In the extended setting, probing adds 4 symbols and hierarchical search 16. Measured beams are added to the history. Until the result arrives, the current beam is used. P1 and P2 skip step 2.
 
 **Fallback in the main setting (decision D20).** No extra search takes place. After a late decision, or when the forecast for the current beam becomes weak, the best active beam is used until the next measurement. A P0 search between measurements exists only in the extended setting.
+
+## Calibration of the probabilities
+
+Shadowing is common to all beams. It adds to the deviation of each beam, but does not change their order. The share from step 4 is therefore too low: in one example 70%, while the beam was the best in 84% of cases. A separate calibration corrects this:
+
+```math
+p_{\text{cal}} = \frac{1}{1 + e^{-\left(a \ln\frac{p}{1-p} + c\right)}}
+```
+
+$`p`$ is the share of samples, limited to between 1/512 and 511/512. The factors $`a`$ and $`c`$ are fitted once per model on validation data, by maximum likelihood, and separately for Top-1 and Top-4. All limits in the table above, and ML13, use the calibrated value. The deviation of the forecast is not changed, as the secrecy test needs it.
 
 ## Model guardrails
 

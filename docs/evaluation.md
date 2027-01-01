@@ -21,7 +21,7 @@ The value of prediction depends on how often beams are measured. If P0 measures 
 
 ![Mean regret of P0 against measurement period at 100 m NLOS, for 8, 16, and 32 elements per row](images/measurement-period.svg)
 
-Just before the next measurement, the last one is $`T_m`$ old, plus the 4.0 ms of the decision path. The horizon needed from the predictor is therefore:
+Just before the next measurement, the last one is $`T_m`$ old, plus the 4.0 ms of the decision path. A new beam must therefore be valid at least this long after the measurement:
 
 ```math
 \Delta_{\max} = T_m + T_{\text{path}}, \qquad T_{\text{path}} = 4.0\ \text{ms}
@@ -62,13 +62,13 @@ The weight shows how much each package contributes to the [working question](res
 | **M4** | What is the trade-off between secrecy, throughput, and sensing quality? | H4: where a secure beam exists, P3 keeps secrecy outage at or below 5%, with forecast error included, at no more than 10% throughput loss against P2 | 20% |
 | **M5** | Can the selected method run within the beam-application deadline? | H5: the 99th percentile end-to-end time is shorter than the prediction horizon | 10% |
 
-H1, H2, and H4 are decided in the [primary condition](#operating-region), and H3 in the blockage condition. No extra probing or search takes place between measurements in these tests ([reason](specs/policy.md#main-and-extended-setting)). H5 is decided on the named hardware. Other conditions are reported, but do not change the verdict. For H1, a 50% reduction means going from 9.6% to 4.8% regret, and H1b needs at most 2.8%. H1a shows that prediction works, and H1b that it is worth using.
+H1, H2, and H4 are decided in the [primary condition](#operating-region), and H3 in the blockage condition. No extra probing or search takes place between measurements in these tests ([reason](specs/policy.md#main-and-extended-setting)). H5 is decided on the named hardware. Other conditions are reported, but do not change the verdict. For H1, a 50% reduction means going from 9.6% to 4.8% regret, and H1b needs at most 2.8%. H1a shows that prediction works, and H1b that it is worth using. Both are also reported against the stronger reference [P0-SSB](specs/measurement.md#variant-p0-ssb), without changing the verdict.
 
 For H4, some positions have no secure beam, for example when the eavesdropper is directly behind the user. With the [secrecy test of v1.0](specs/policy.md#how-secrecy-is-reported), this is calculated for about 54% of positions, so the outage cannot stay below 5% over all decisions. Three values are reported: the outage where P3 claims a secure beam (limit 5%), the share of time without a secure beam, and the total. A fallback to P0 with PDCP ciphering always counts as an outage in the total.
 
 For H3, sensing needs line of sight. At 100 m NLOS the echo loses 41 dB, the car is not detected, and P2 equals P1. H4 is decided there, so it measures the cost of the secrecy limit alone. In the blockage condition, P0 has a regret of 13.1% during blockage at a 160 ms period ([reference values](specs/measurement.md#reference-values-for-blockage)).
 
-The thresholds are proposed effect sizes, and are fixed after M0, before any model is trained.
+The thresholds are effect sizes chosen for this study. They are fixed in [baseline B1](design-baseline.md), before any model is trained.
 
 ## Common experimental method
 
@@ -78,11 +78,11 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 \rho(t+\Delta) = \frac{\max_{b} R_b(t+\Delta) - R_{\hat b}(t+\Delta)}{\max_{b} R_b(t+\Delta)}
 ```
 
-| Factor | Proposed values |
+| Factor | Values |
 | --- | --- |
 | User speed | 30, 60, and 120 km/h |
 | Measurement period $`T_m`$ | 20, 40, 80, and 160 ms; decisions every 20 ms in between |
-| Prediction horizon `Δ` | Up to $`T_m`$ + 4.0 ms in simulation; set by the sampling rate for measured data |
+| Prediction horizon `Δ` | Up to $`T_m`$ + 14 ms for the next interval, and $`T_m`$ + 34 ms for the reserve, as defined in the [predictor specification](specs/predictor.md#input); set by the sampling rate for measured data |
 | Sensing period | 10, 20, 40, and 80 ms |
 | Distance and propagation | 25, 50, 100, and 200 m; LOS, NLOS, and blockage |
 | Array | 64 elements as 8 × 8, 16 × 4, and 32 × 2 |
