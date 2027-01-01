@@ -429,10 +429,34 @@ class Training:
 
 
 @dataclass(frozen=True)
+class SimplePredictors:
+    """Settings of the predictors without machine learning. Fitted on training data."""
+
+    value_std_db: float  # deviation of a forecast right after the measurement
+    value_drift_db: float  # further deviation per second
+    unseen_std_db: float  # trackers: further deviation of beams missing in the newest report
+    gain_floor_db: float  # lowest gain of a beam, as reflections fill the gaps of the pattern
+    angle_std: float  # Kalman filter: deviation of the measured angle
+    rate_noise: float  # Kalman filter: change of the rate, per square root of a second
+    prior_rate: float  # Kalman filter: deviation of the rate before the first measurement
+    memory_s: float  # Bayesian tracker: reports lose their weight over this time
+    outlier_share: float  # Bayesian tracker: share of reports that fit to no angle
+    difference_std_db: float  # Bayesian tracker: multipath in the difference of two beams
+    missing_above_db: float  # Bayesian tracker: a weaker neighbour is not reported
+    missing_width_db: float
+    residual_s: float  # Bayesian tracker: how long a reflection stays strong
+
+    def __post_init__(self):
+        _positive(self, *(f.name for f in fields(self) if f.name != "gain_floor_db"))
+        _require(self.gain_floor_db < 0, "gain_floor_db must be below 0")
+        _require(self.outlier_share < 1, "outlier_share must be below 1")
+
+
+@dataclass(frozen=True)
 class Predictor:
     """Forecast method, its input and output, and the size of the GRU."""
 
-    method: Literal["last_best", "kalman", "gru"]
+    method: Literal["last_best", "kalman", "bayes", "gru"]
     history_ms: int
     next_ms: int  # from the decision to the middle of the next interval
     reserve_ms: int  # to the middle of the interval after it
@@ -446,6 +470,7 @@ class Predictor:
     dense_units: int
     ranking_weight: float  # weight of the second part of the loss
     training: Training
+    simple: SimplePredictors
 
     def __post_init__(self):
         _positive(self, "history_ms", "next_ms", "min_std_db", "rsrp_scale_db", "gru_units",

@@ -21,6 +21,7 @@ from .radio import link
 from .records import save_run
 from .records.base import BEAMS
 from .scenarios import datasets, make_trajectory
+from .simulation import random_start
 
 INTERVAL_MS = 20          # between two rows: the decision interval, docs/specs/README.md
 SLOTS_PER_INTERVAL = 160  # of 0.125 ms
@@ -137,11 +138,24 @@ class TrajectorySet:
             result.append(self._samples(settings, p, owner[own], target[own], horizon[own]))
         return result
 
-    def _samples(self, settings, period_ms, owner, target, k):
-        """Samples whose last measurement is k rows before the row of the target."""
+    def decisions(self, radio: config.Radio):
+        """Every decision in the evaluated path, as in the closed loop.
+
+        Returns the index of the trajectory, the row of the target, and the number of rows
+        since the last measurement. The measurements start as in the closed loop (D37).
+        """
+        spacing = radio.measurement.period_ms // INTERVAL_MS
+        found = []
+        for i, seed in enumerate(self.trajectory_id):
+            begin = random_start(radio, int(seed)) // SLOTS_PER_INTERVAL
+            target = np.arange(self.first[i], self.start[i + 1] - self.start[i])
+            found.append(np.stack([np.full(len(target), i), target, (target - begin) % spacing]))
+        return np.concatenate(found, axis=1)
+
+    def reports(self, settings: config.Predictor, period_ms: int, owner, last):
+        """Reports of the last 1.28 s before a row: RSRP, mask, and age in rows."""
         spacing = period_ms // INTERVAL_MS
         steps = settings.history_ms // period_ms
-        last = target - k
         back = spacing * np.arange(steps)[::-1]           # oldest measurement first
         rows = self.start[owner][:, None] + last[:, None] - back
         rsrp = np.zeros((*rows.shape, BEAMS), np.float32)
@@ -149,6 +163,12 @@ class TrajectorySet:
         beams = self.beams[rows].astype(np.int64)
         np.put_along_axis(rsrp, beams, self.rsrp_dbm[rows], axis=-1)
         np.put_along_axis(mask, beams, True, axis=-1)
+        return rsrp, mask, back
+
+    def _samples(self, settings, period_ms, owner, target, k):
+        """Samples whose last measurement is k rows before the row of the target."""
+        last = target - k
+        rsrp, mask, back = self.reports(settings, period_ms, owner, last)
         horizon_s = (k * INTERVAL_MS + settings.next_ms) / 1000
         age_s = horizon_s[:, None] + back * INTERVAL_MS / 1000
         truth = self.truth_dbm[self.start[owner] + target]

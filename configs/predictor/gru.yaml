@@ -19,3 +19,17 @@ training:
   patience: 5
   decisions_per_trajectory: 100
   seeds: [0, 1, 2, 3, 4]
+simple: # used by last_best, kalman, and bayes only. Fitted on training data (M1.3)
+  value_std_db: 3.5
+  value_drift_db: 20
+  unseen_std_db: 6
+  gain_floor_db: -20
+  angle_std: 0.04 # 0.32 of a beam
+  rate_noise: 0.6
+  prior_rate: 0.6
+  memory_s: 0.25
+  outlier_share: 0.05
+  difference_std_db: 2
+  missing_above_db: 18
+  missing_width_db: 2.5
+  residual_s: 0.5
