@@ -8,6 +8,6 @@ updates:
       actions:
         patterns: ["*"]
   - package-ecosystem: pip
-    directory: /tools/ci
+    directories: ["/", "/tools/ci"]
     schedule:
       interval: monthly

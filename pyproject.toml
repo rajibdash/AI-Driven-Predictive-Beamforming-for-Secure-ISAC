@@ -12,7 +12,7 @@ license-files = ["LICENSE"]
 authors = [{ name = "Rajib Kumar Dash" }]
 requires-python = ">=3.12"
 # Exact versions with checksums are in requirements.txt.
-dependencies = ["numpy>=1.26.4,<2", "pyarrow>=25,<26", "pyyaml>=6.0.2,<7"]
+dependencies = ["numpy>=2,<3", "pyarrow>=26.0.1,<28", "pyyaml>=6.0.2,<7"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
