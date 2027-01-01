@@ -20,7 +20,16 @@ The history always covers 1.28 s, so its number of steps depends on $`T_m`$:
 | Sensing, user and truck: $`x/d`$, $`y/d`$, $`v_x`$, $`v_y`$, their position deviation, age, trend of the angle, valid flag | 18 | Speeds / 33 m/s; metres / 10; 0 if masked |
 | **P2 and P3 total** | **147** | |
 
-Each object has 9 values: the position deviation is given for $`x`$ and $`y`$. Here $`d`$ is the distance of the tracked object at the time of the step. Wide-beam reports are used for the search but are not a model input. The horizon $`\Delta`$ in seconds is added after the GRU.
+Each object has 9 values: the position deviation is given for $`x`$ and $`y`$. Here $`d`$ is the distance of the tracked object at the time of the step. Wide-beam reports are used for the search but are not a model input. Two inputs are added after the GRU:
+
+- The horizon $`\Delta`$ in seconds.
+- For P2 and P3, the 18 sensing values at decision time. The GRU receives sensing only at beam measurements. With $`T_m`$ = 160 ms, that data is 108 ms old on average, against 38 ms at decision time.
+
+**Time of the forecast.** A beam chosen at decision time $`t`$ is used from $`t`$ + 3.375 ms for 20 ms. The forecast is made for the middle of this interval, $`t`$ + 13.375 ms. Each run also forecasts the following interval, $`t`$ + 33.375 ms, as a reserve for a late decision. The horizon is counted from the last measurement:
+
+```math
+\Delta = 20\,k + 13.375\ \text{ms}, \qquad k = 0, \dots, T_m / 20\ \text{ms}
+```
 
 The input must not contain true positions, the true channel, or any value measured after time $`t`$.
 
@@ -29,11 +38,11 @@ The input must not contain true positions, the true channel, or any value measur
 | Layer | Size |
 | --- | --- |
 | GRU | 1 layer, 128 units |
-| Dense, ReLU | 129 to 128 (GRU output and horizon) |
+| Dense, ReLU | P1: 129 to 128 (GRU output and horizon). P2 and P3: 147 to 128 (also the current sensing values) |
 | Dense | 128 to 128: mean and log variance for 64 beams |
-| **Parameters** | 132,608 for P1; 139,520 for P2 and P3 |
+| **Parameters** | 132,608 for P1; 141,824 for P2 and P3 |
 
-The deviation is limited to between 0.5 and 15 dB. P1 and P2 are trained separately, with the same settings. P3 uses the P2 model.
+The deviation is limited to between 0.5 and 15 dB. P1 and P2 are trained separately, with the same settings. P3 uses the P2 model. If the [trust gate](sensing.md#tracking-and-trust-gate) rejects sensing, both use the P1 model.
 
 ## Loss
 
@@ -52,8 +61,10 @@ The first part gives accurate values and deviations, and the second a correct ra
 | Optimizer | Adam, learning rate 0.001 |
 | Batch size | 256 samples |
 | Epochs | At most 50; stop after 5 without a lower validation loss |
-| Horizons | Drawn from 20 ms steps up to $`T_m`$, plus 3.4 ms |
+| Samples | 100 decision times per trajectory and epoch, drawn at random with replacement. Each condition then has the same weight |
+| Horizons | $`k`$ drawn with equal probability |
 | Measurement period | Drawn from the four values, with equal probability |
+| Sensing in training | For P2, only samples accepted by the trust gate |
 | Calibration | One scale factor for $`\sigma_b`$, set on validation data |
 | Seeds | 0 to 4 |
 

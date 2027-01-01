@@ -85,10 +85,21 @@ A Kalman filter tracks $`(x, y, v_x, v_y)`$ for each object, with an acceleratio
 
 | Test | Limit | Reason code if it fails |
 | --- | --- | --- |
-| Age of the last update | 200 ms | `SENSING_OLD` |
+| Age of the last update | 200 ms; 1.5 s while the user is hidden, see below | `SENSING_OLD` |
 | Distance to the track, squared and normalized, for range and angle | 9.2 (99%) | `SENSING_INCONSISTENT` |
-| Range against timing advance | 10 m | `TARGET_MISMATCH` |
+| Range against timing advance | 25 m | `TARGET_MISMATCH` |
 | Angle against the serving beam | 1.5 beamwidths; skipped while blockage is predicted | `TARGET_MISMATCH` |
-| Second target within the same limits | None | `TARGET_AMBIGUOUS` |
+| Second target that also fits the user's track, with a squared distance of at most 9.2 | None | `TARGET_AMBIGUOUS` |
 
-If a test fails, all sensing inputs are masked and the output equals that of P1.
+**Result of the tests:** if the user's track fails, all sensing is rejected, and P2 and P3 use the P1 model. Their output is then identical to that of P1. If only the truck's track fails, its values are masked and the P2 model is used.
+
+**Timing advance limit.** The timing error of a device may reach 3.5 · 64 $`T_c`$, which is 17 m in range (TS 38.133, Table 7.1.2-1). One timing advance step adds up to 5 m.
+
+**Truck next to the user.** The truck comes close to the user before every blockage, so its distance alone must not cause a rejection. At 100 m, just before the shadow reaches the user, its squared distance to the user's track is about 100, far above the limit of 9.2. This holds for the nominal angle error of 0.5°. With the largest error compared, 2°, the truck can still be ambiguous for a short time while both are at the same range.
+
+**Hidden user.** During a blockage, no update of the user arrives. Its track is predicted for up to 1.5 s, with reason code `HIDDEN`, if both conditions hold:
+
+- The truck's track is valid and closer to the base station.
+- The predicted azimuth of the user lies behind the truck, taken as 12 m long, within two standard deviations.
+
+The consistency, timing advance, and angle tests need an update, so they are skipped during this time. After 1.23 s, the longest blockage in the blockage condition, the position error along the road is about 0.8 m, or 0.45° at 100 m.

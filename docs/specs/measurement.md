@@ -9,6 +9,8 @@
 
 P1, P2, and P3 use **exactly the same measurements** as P0. They differ only in what they do with them, so the measurement overhead is equal. Probing and search between measurements are off in the main setting ([policy](policy.md#main-and-extended-setting)).
 
+P0 switches if the strongest reported beam is at least 1 dB above its current beam. If its current beam is not in the report, it switches to the strongest reported beam.
+
 Rounds start at 0, $`T_m`$, $`2T_m`$, and so on. Between measurements, P0 keeps its beam, and P1 to P3 make a new forecast every 20 ms.
 
 ## Measured value

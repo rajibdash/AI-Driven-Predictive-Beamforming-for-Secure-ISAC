@@ -15,11 +15,11 @@ $`N`$ is the number of history steps, from 8 to 64.
 | `rsrp_mask` | boolean `[N, 64]` | | `true` if reported |
 | `rsrp_slot` | integer `[N]` | slot | Time of each measurement |
 | `current_beam` | integer | beam ID | 0 to 63 |
-| `sensing_state` | `[2, 4]` | m, m/s | $`x, y, v_x, v_y`$ for user and truck |
+| `sensing_state` | `[2, 4]` | m, m/s | $`x, y, v_x, v_y`$ for user and truck, predicted to `t_slot` |
 | `sensing_var` | `[2, 4]` | m², m²/s² | Variance of each value |
 | `sensing_slot` | integer `[2]` | slot | Time of the last update |
 | `sensing_valid` | boolean `[2]` | | Result of the trust gate |
-| `sensing_reason` | text `[2]` | | `OK`, or a code from [sensing.md](sensing.md) |
+| `sensing_reason` | text `[2]` | | `OK`, `HIDDEN` (still valid), or another code from [sensing.md](sensing.md) |
 
 Sensing history is rebuilt from earlier records of the same trajectory.
 
@@ -29,10 +29,10 @@ Sensing history is rebuilt from earlier records of the same trajectory.
 | --- | --- | --- | --- |
 | `trajectory_id` | integer | | |
 | `created_slot` | integer | slot | `t_slot` of the input |
-| `target_slot` | integer | slot | Time for which the forecast is valid |
+| `target_slot` | integer | slot | `created_slot` + 107, or + 267 for the reserve |
 | `mean_dbm` | `[64]` | dBm | |
 | `std_db` | `[64]` | dB | 0.5 to 15 |
-| `model_id` | text | | Name, version, and training seed |
+| `model_id` | text | | Name, version, and training seed. Shows the P1 model if sensing was rejected |
 | `inference_us` | integer | µs | Measured, or the planned 1000 |
 
 Interference is not forecast in v1.0.
@@ -43,6 +43,7 @@ Interference is not forecast in v1.0.
 | --- | --- | --- | --- |
 | `trajectory_id` | integer | | |
 | `policy` | text | | `P0`, `P1`, `P2`, or `P3` |
+| `setting` | text | | `main` or `extended`, see [policy.md](policy.md#main-and-extended-setting) |
 | `decided_slot` | integer | slot | |
 | `apply_slot` | integer | slot | First slot with the chosen beam |
 | `beam_id` | integer | beam ID | 0 to 63 |
@@ -54,6 +55,23 @@ Interference is not forecast in v1.0.
 | `data_sent` | boolean | | `false` if user data is paused |
 | `reason` | text | | Code from [policy.md](policy.md) |
 
+## Evaluation
+
+The evaluator writes one record per decision, with the true channel. It is never an input to a predictor or policy. Values are averaged over the simulation steps of the 20 ms in which the beam is used.
+
+| Field | Type and shape | Unit | Notes |
+| --- | --- | --- | --- |
+| `trajectory_id`, `policy`, `setting`, `decided_slot` | | | Same as in `BeamDecision` |
+| `best_beam` | integer | beam ID | True best beam in the middle of the interval |
+| `rate`, `rate_best` | number | bit/s/Hz | Selected beam, and best beam at each step |
+| `regret` | number | | 0 to 1 |
+| `blocked_share` | number | | Share of steps with full blockage |
+| `regret_blocked` | number | | Mean over steps with full blockage; 0 if there are none |
+| `interrupted_ms` | number | ms | Definition in [measurement.md](measurement.md#reference-values-for-blockage) |
+| `secure_claimed` | boolean | | `false` if the reason is `NOT_SECURE`; always `false` for P0 to P2 |
+| `secrecy_outage_true` | number | | Outage probability with the true mean SINR of user and eavesdropper, before the accounting rule for a fallback |
+| `symbols_used` | integer | symbols | Copied from `BeamDecision`, plus sensing symbols |
+
 ## Storage and checks
 
 Records are stored as Parquet files, with one file per policy, condition, and seed. The configuration is stored next to them as YAML, with the Git commit.
@@ -64,4 +82,5 @@ Records are stored as Parquet files, with one file per policy, condition, and se
 | Time order | `created_slot` < `target_slot`, and `decided_slot` < `apply_slot` |
 | Valid beam | `beam_id` is 0 to 63, and is allowed unless `reason` is `NOT_SECURE` or `LATE` |
 | No data leak | No `trajectory_id` appears in two data sets |
+| Rejected sensing | If `sensing_valid` of the user is `false`, the forecasts of P2 and P3 equal that of P1 |
 | Honest fallback | `NOT_SECURE` has `secrecy_outage` = 1 |

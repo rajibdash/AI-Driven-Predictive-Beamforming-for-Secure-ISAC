@@ -36,6 +36,16 @@ Neighbouring IDs in a row are neighbours in azimuth. Beam 16 points to $`u_h`$ =
 
 **Consequence:** a road user is served by row 1, so about 16 of the 64 IDs matter, and only 8 of them (20 to 27) within ±30°. Top-K accuracy must therefore be compared with a random choice among 16 beams, not 64.
 
+**Loss between rows:** the road does not lie in the centre of a row at every distance. The mean loss in elevation is:
+
+| Layout | 25 m | 50 m | 100 m | 200 m |
+| --- | ---: | ---: | ---: | ---: |
+| 16 × 4 | 3.1 dB | 0.3 dB | 0.0 dB | 0.1 dB |
+| 8 × 8 | 2.6 dB | 0.5 dB | 3.3 dB | 1.9 dB |
+| 32 × 2 | 2.7 dB | 1.2 dB | 0.7 dB | 0.5 dB |
+
+With 8 × 8 at 100 m, the road lies between rows 2 and 3, so the best beam can change between rows without a change in azimuth. Results of this control case are therefore read with care.
+
 ## Gain
 
 The gain relative to the peak is the product of the two directions:
@@ -54,14 +64,14 @@ Eight wide beams use 8 × 1 elements. Wide beam $`k`$ points to $`u_h`$ = $`(2k-
 
 ## Tests
 
-The user is at $`(x, 100)`$ m with a height of 1.5 m, in NLOS, without scatterers or shadowing:
+The user is at $`(x, 100)`$ m with a height of 1.5 m, in NLOS, with the direct path only and no shadowing:
 
 | $`x`$ | $`u_h`$ | $`u_v`$ | Best beam ID | SINR |
 | ---: | ---: | ---: | ---: | ---: |
-| −50 m | −0.4459 | 0.2338 | 20 | 6.4 dB |
-| −20 m | −0.1954 | 0.2562 | 22 | 7.8 dB |
-| 0 m | 0 | 0.261 | 23 and 24, equal | 4.2 dB |
-| 20 m | 0.1954 | 0.2562 | 25 | 7.8 dB |
-| 50 m | 0.4459 | 0.2338 | 27 | 6.4 dB |
+| −50 m | −0.4459 | 0.2338 | 20 | 6.34 dB |
+| −20 m | −0.1954 | 0.2562 | 22 | 7.76 dB |
+| 0 m | 0 | 0.261 | 23 and 24, equal | 4.21 dB |
+| 20 m | 0.1954 | 0.2562 | 25 | 7.76 dB |
+| 50 m | 0.4459 | 0.2338 | 27 | 6.34 dB |
 
 Tolerance: 0.05 dB.

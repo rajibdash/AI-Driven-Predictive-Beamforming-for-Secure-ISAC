@@ -74,7 +74,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | ID | Work item | SP | Needs | Done when |
 | --- | --- | ---: | --- | --- |
 | **M0.1** | Repository setup, configuration, automated tests | 3 | None | Tests run on every change |
-| **M0.2** | `Observation`, `BeamForecast`, and `BeamDecision` records | 3 | M0.1 | Schema tests pass |
+| **M0.2** | `Observation`, `BeamForecast`, `BeamDecision`, and `Evaluation` records | 3 | M0.1 | Schema tests pass |
 | **M0.3** | Array and 64-beam codebook for 8 × 8 and 16 × 4 | 5 | M0.1 | Gain and beamwidth match theory |
 | **M0.4** | Link, SINR, secrecy, and energy functions | 5 | M0.3 | Values of the [system budgets](system-budgets.md#system-budgets) are reproduced |
 | **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | M0.3 | Path loss follows TR 38.901 |

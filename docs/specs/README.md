@@ -45,6 +45,9 @@ The values were checked together before they were written down. This led to thes
 | **Secrecy target (H4)** | 5% outage where a secure beam exists; the remaining share reported separately | In about half of the positions no beam passes the test, so a 5% limit over all decisions cannot be met |
 | **Secrecy test** | Eavesdropper with its own shadowing, and a 10 dB reflection allowance | Without the allowance, the real outage was 8% in beams accepted as secure |
 | **Sensing test (H3)** | Regret during blockage in LOS, earlier interruption time in the primary condition | In NLOS the echo is too weak to detect. In LOS a blocked beam loses rate but is not interrupted |
+| **Trust gate** | The truck counts as ambiguous only if it fits the user's track, and a hidden user is predicted for up to 1.5 s | The first rules rejected sensing just before and during every blockage in the same direction at 100 m |
+| **Current sensing state** | Given to the model at decision time, and not only at beam measurements | Reduces the mean age of the data from 108 to 38 ms |
+| **Rejected sensing** | P2 and P3 use the P1 model | Separately trained models would not give equal results |
 | **Extra measurements** | No probing or search between measurements when the hypotheses are decided | A search every 20 ms costs as much as P0 at its shortest period |
 
 Confirmed for v1.0: a straight road with a base station at 10 m height, and one fixed eavesdropper 5 m behind the user's lane.
