@@ -37,6 +37,21 @@ def wide_beam_directions(array: config.Array):
     return (2 * np.arange(array.wide_beams) - array.wide_beams + 1) / array.wide_beams
 
 
+def steering(array: config.Array, u_h, u_v):
+    """Phases of a wave at the elements, for one direction. Row 0 comes first, from the left."""
+    row, column = np.divmod(np.arange(array.columns * array.rows), array.columns)
+    return np.exp(1j * np.pi * (column * u_h - row * u_v))
+
+
+def beam_weights(array: config.Array, beam_id: int):
+    """Weights of a narrow beam for the elements, with a total power of 1.
+
+    With them, the gain |w^H a|^2 / N of any direction is the one of beam_gain.
+    """
+    u_h, u_v = (u[beam_id] for u in beam_directions(array))
+    return steering(array, u_h, u_v) / math.sqrt(array.columns * array.rows)
+
+
 def pattern(elements, difference):
     """Relative gain of a line of elements, for a difference in u from the beam centre."""
     half_phase = np.pi * np.asarray(difference, dtype=float) / 2

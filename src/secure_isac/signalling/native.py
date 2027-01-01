@@ -5,14 +5,16 @@ The functions have the names and results of the Python parts next to this file. 
 beam_core.py, the path of the library is given and never searched.
 """
 import ctypes
-from ctypes import POINTER, byref, c_char_p, c_int32, c_int64, c_uint32
+from ctypes import POINTER, byref, c_char_p, c_double, c_float, c_int32, c_int64, c_uint32
 from pathlib import Path
 
+import numpy as np
+
 from .. import config
-from . import asn1, beam_report, dci, device_setup, mac, rrc_values
+from . import asn1, beam_report, dci, device_setup, internal, mac, rrc_values
 from .bits import Message, MessageError
 
-INTERFACE_VERSION = 3  # BM_INTERFACE_VERSION
+INTERFACE_VERSION = 4  # BM_INTERFACE_VERSION
 CRCS = ("24A", "24B", "24C", "16", "11", "6")  # in the order of their numbers
 FORMATS = ("1_1", "0_1")
 DIRECTIONS = ("downlink", "uplink")
@@ -69,6 +71,27 @@ class _Setup(ctypes.Structure):
                 ("srs_symbols", c_int32 * 16), ("sleeps", c_int32)]
 
 
+class _Header(ctypes.Structure):
+    _fields_ = [("type", c_int32), ("sequence", c_uint32), ("slot", c_uint32)]
+
+
+class _SlotRules(ctypes.Structure):
+    _fields_ = [("resource_blocks", c_int32), ("pattern_slots", c_int32),
+                ("pattern", c_int32 * 80), ("special_downlink", c_int32),
+                ("special_uplink", c_int32)]
+
+
+class _Entry(ctypes.Structure):
+    _fields_ = [(name, c_int32) for name in (
+        "channel", "wide", "beam", "first_symbol", "symbols", "first_block", "blocks",
+        "payload")]
+
+
+class _Section(ctypes.Structure):
+    _fields_ = [(name, c_int32) for name in ("first_symbol", "symbols", "uplink", "wide",
+                                             "beam")]
+
+
 _INT = POINTER(c_int32)
 _ARGUMENTS = {
     "bm_crc": (c_int32, c_char_p, c_int32, POINTER(c_uint32)),
@@ -86,6 +109,14 @@ _ARGUMENTS = {
     "bm_rrc_encode": (c_int32, POINTER(c_int64), c_int32, c_char_p, c_int32, _INT),
     "bm_rrc_decode": (c_int32, c_char_p, c_int32, POINTER(c_int64), c_int32, _INT),
     "bm_setup_read": (c_char_p, c_int32, POINTER(c_int64), c_int32, POINTER(_Setup)),
+    "bm_internal_encode": (c_int32, c_uint32, c_uint32, POINTER(c_double), c_int32, c_char_p,
+                           c_int32, c_char_p, c_int32, _INT),
+    "bm_internal_decode": (c_char_p, c_int32, POINTER(_Header), POINTER(c_double), c_int32,
+                           _INT),
+    "bm_slot_check": (POINTER(_SlotRules), c_uint32, POINTER(_Entry), c_int32, c_int32, _INT),
+    "bm_beam_control": (POINTER(_Entry), c_int32, POINTER(_Section), c_int32, _INT),
+    "bm_echo_pack": (POINTER(c_float), c_int32, c_char_p, c_int32, _INT),
+    "bm_echo_unpack": (c_char_p, c_int32, c_int32, POINTER(c_float), c_int32),
     "bm_block_encode": (c_int32, POINTER(_Element), c_int32, c_char_p, c_int32, c_char_p,
                         c_int32),
     "bm_block_decode": (c_int32, c_char_p, c_int32, POINTER(_Element), c_int32, _INT)}
@@ -286,3 +317,66 @@ class BeamMessages:
                                     found.wide_reported, found.wide_period, found.wide_offset,
                                     found.pucch_resource),
             device_setup.Sounding(found.srs_period, tuple(places)), bool(found.sleeps))
+
+    def encode_internal(self, name: str, slot: int, content: dict, sequence: int = 0):
+        """Octets of a message inside the base station."""
+        if name not in internal.NAMES:
+            raise MessageError(f"{name} is unknown")
+        for value in (slot, sequence):
+            if type(value) is not int or not 0 <= value <= internal.U32:
+                raise MessageError(f"{value} is not a slot or sequence number")
+        row, octets = internal.to_row(name, content)
+        data, size = self._written(
+            "bm_internal_encode", 32 + 8 * len(row) + len(octets), internal.NAMES.index(name) + 1,
+            sequence, slot, (c_double * len(row))(*row), len(row), octets, len(octets))
+        return data[:size]
+
+    def decode_internal(self, data: bytes):
+        """Checked content of a received message."""
+        header, count, room = _Header(), c_int32(), len(data) + 64
+        row = (c_double * room)()
+        self._call("bm_internal_decode", data, len(data), byref(header), row, room, byref(count))
+        name = internal.NAMES[header.type - 1]
+        return internal.Received(name, header.sequence, header.slot,
+                                 internal.from_row(name, row[:count.value], data))
+
+    @staticmethod
+    def _entries(command):
+        names = [name for name, _ in _Entry._fields_]
+        allocations = command["allocations"]
+        return (_Entry * len(allocations))(
+            *(_Entry(*(_number(a[n], n) for n in names)) for a in allocations))
+
+    def check_slot(self, carrier: config.Carrier, slot: int, command: dict):
+        """First rule that a slot command breaks, as in slot_command.py."""
+        kinds = ["DSU".index(kind) for kind in carrier.tdd_pattern]
+        if len(kinds) > 80:
+            raise MessageError("the TDD pattern is too long")
+        rules = _SlotRules(carrier.resource_blocks, len(kinds), (c_int32 * 80)(*kinds),
+                           carrier.special_downlink, carrier.special_uplink)
+        entries, result = self._entries(command), c_int32()
+        self._call("bm_slot_check", byref(rules), slot, entries, len(entries),
+                   len(command["payloads"]), byref(result))
+        return result.value
+
+    def beam_control(self, command: dict):
+        """Content of the beam control for the radio unit."""
+        entries, sections, count = self._entries(command), (_Section * 14)(), c_int32()
+        self._call("bm_beam_control", entries, len(entries), sections, 14, byref(count))
+        return {"sections": [
+            {"first_block": 0, "blocks": 275, **{n: getattr(s, n) for n, _ in _Section._fields_}}
+            for s in sections[:count.value]]}
+
+    def pack_samples(self, samples):
+        """Exponent and octets of complex samples."""
+        parts = np.ascontiguousarray(samples, np.complex64).view(np.float32)
+        exponent, data = c_int32(), ctypes.create_string_buffer(max(2 * len(parts), 1))
+        self._call("bm_echo_pack", parts.ctypes.data_as(POINTER(c_float)), len(parts), data,
+                   2 * len(parts), byref(exponent))
+        return exponent.value, data.raw[:2 * len(parts)]
+
+    def unpack_samples(self, exponent: int, content: bytes):
+        parts = np.zeros(len(content) // 2, np.float32)
+        self._call("bm_echo_unpack", content, len(content), _number(exponent, "exponent"),
+                   parts.ctypes.data_as(POINTER(c_float)), len(parts))
+        return parts.view(np.complex64)

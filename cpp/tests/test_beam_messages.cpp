@@ -374,6 +374,90 @@ void test_damaged_setup() {
     CHECK(accepted > 0 && refused > 0);
 }
 
+// One bearer, with the octets of tests/unit/test_internal_messages.py
+void test_internal() {
+    const double row[] = {1, 0x4601, 4, 70000, 12};
+    const uint8_t content[] = {0x53, 0x49, 1, 1, 0, 0, 0, 5, 0, 0, 1, 0x41, 0, 0, 0, 11,
+                               0, 1, 0x46, 1, 4, 0, 1, 0x11, 0x70, 0, 12};
+    uint8_t data[64];
+    int32_t size = 0, count = 0;
+    CHECK(bm_internal_encode(BM_BUFFER_STATUS, 5, 321, row, 5, nullptr, 0, data, 64, &size) ==
+          BM_OK);
+    CHECK(size == 31 && std::memcmp(data, content, sizeof content) == 0);
+    bm_internal_header header{};
+    double read[8] = {};
+    CHECK(bm_internal_decode(data, size, &header, read, 8, &count) == BM_OK);
+    CHECK(header.type == BM_BUFFER_STATUS && header.sequence == 5 && header.slot == 321);
+    CHECK(count == 5 && std::memcmp(read, row, sizeof row) == 0);
+    CHECK(bm_internal_decode(data, size, &header, read, 4, &count) == BM_ERR_SIZE);
+    CHECK(bm_internal_decode(data, size - 1, &header, read, 8, &count) == BM_ERR_MESSAGE);
+    data[20] ^= 1;
+    CHECK(bm_internal_decode(data, size, &header, read, 8, &count) == BM_ERR_PARITY);
+    for (int32_t room = 0; room < 31; ++room) {  // writes nothing behind the end
+        data[room] = 0xA5;
+        CHECK(bm_internal_encode(1, 5, 321, row, 5, nullptr, 0, data, room, &size) == BM_ERR_SIZE);
+        CHECK(data[room] == 0xA5);
+    }
+    CHECK(bm_internal_encode(1, 0, 0, row, 4, nullptr, 0, data, 64, &size) == BM_ERR_VALUE);
+    CHECK(bm_internal_encode(13, 0, 0, row, 5, nullptr, 0, data, 64, &size) == BM_ERR_CONFIG);
+    // Octets that the caller does not have
+    const double payload[] = {0, 1, 1, 9};
+    const uint8_t octets[2] = {0xFF, 0x80};
+    CHECK(bm_internal_encode(BM_SLOT_COMMAND, 0, 0, payload, 4, octets, 2, data, 64, &size) ==
+          BM_ERR_VALUE);
+}
+
+void test_slot_rules() {
+    bm_slot_rules rules{264, 5, {0, 0, 0, 1, 2}, 10, 2};
+    bm_slot_entry e[2] = {{BM_CHANNEL_PDCCH, 0, 23, 0, 2, 0, 264, 0},
+                          {BM_CHANNEL_PDSCH, 0, 24, 2, 12, 0, 264, 1}};
+    int32_t result = -1, count = 0;
+    CHECK(bm_slot_check(&rules, 5, e, 2, 2, &result) == BM_OK && result == BM_SLOT_OK);
+    CHECK(bm_slot_check(&rules, 3, e, 2, 2, &result) == BM_OK && result == BM_SLOT_DIRECTION);
+    bm_beam_section sections[BM_MAX_SECTIONS];
+    CHECK(bm_beam_control(e, 2, sections, 14, &count) == BM_OK && count == 2);
+    CHECK(sections[1].first_symbol == 2 && sections[1].symbols == 12 && sections[1].beam == 24);
+    CHECK(bm_beam_control(e, 2, sections, 13, &count) == BM_ERR_SIZE);
+    e[1].first_symbol = 1;
+    CHECK(bm_slot_check(&rules, 0, e, 2, 2, &result) == BM_OK && result == BM_SLOT_BEAMS);
+    e[1].beam = 23;
+    CHECK(bm_slot_check(&rules, 0, e, 2, 2, &result) == BM_OK && result == BM_SLOT_OVERLAP);
+    e[1].beam = 64;
+    CHECK(bm_slot_check(&rules, 0, e, 2, 2, &result) == BM_ERR_VALUE);
+    rules.pattern_slots = 0;
+    CHECK(bm_slot_check(&rules, 0, e, 2, 2, &result) == BM_ERR_CONFIG);
+}
+
+// Every type with random octets and a right checksum. The sanitizers look for wrong accesses
+void test_random_internal() {
+    std::mt19937 random(7);
+    std::vector<double> row(5000);
+    for (int i = 0; i < 20000; ++i) {
+        std::vector<uint8_t> data(20 + random() % 400);
+        for (uint8_t& d : data) d = static_cast<uint8_t>(random() % 4 == 0 ? random() : 0);
+        const auto size = static_cast<int32_t>(data.size());
+        const auto content = static_cast<uint32_t>(size - 20);
+        const uint8_t head[4] = {0x53, 0x49, 1, static_cast<uint8_t>(1 + random() % 12)};
+        std::memcpy(data.data(), head, 4);
+        data[12] = data[13] = 0;
+        data[14] = static_cast<uint8_t>(content >> 8);
+        data[15] = static_cast<uint8_t>(content);
+        uint32_t rest = 0xFFFFFFFFU;  // CRC-32, bit by bit
+        for (int32_t k = 0; k < size - 4; ++k) {
+            rest ^= data[static_cast<size_t>(k)];
+            for (int b = 0; b < 8; ++b) rest = (rest >> 1) ^ ((rest & 1U) ? 0xEDB88320U : 0U);
+        }
+        for (int k = 0; k < 4; ++k) {
+            data[data.size() - 1 - static_cast<size_t>(k)] = static_cast<uint8_t>(~rest >> 8 * k);
+        }
+        bm_internal_header header;
+        int32_t count = 0;
+        const int32_t status = bm_internal_decode(data.data(), size, &header, row.data(), 5000,
+                                                  &count);
+        CHECK(status == BM_OK || status == BM_ERR_MESSAGE);
+    }
+}
+
 }  // namespace
 
 int main() {
@@ -386,12 +470,15 @@ int main() {
     test_failure();
     test_rrc();
     test_setup();
+    test_internal();
+    test_slot_rules();
     CHECK(allocations == before);
     test_allocation();
     test_block();
     test_random_bytes();
     test_rrc_with_random_octets();
     test_damaged_setup();
+    test_random_internal();
     if (failures == 0) std::printf("all tests passed\n");
     return failures == 0 ? 0 : 1;
 }

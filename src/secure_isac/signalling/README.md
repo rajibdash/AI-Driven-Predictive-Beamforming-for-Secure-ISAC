@@ -1,6 +1,6 @@
 # Signalling messages
 
-**Status:** the L1 and L2 messages for beams (M1.8) and the L3 messages (M1.9) are built, in Python and in [C++](../../../cpp/README.md). The simulation does not use them yet (M1.12).
+**Status:** the L1 and L2 messages for beams (M1.8), the L3 messages (M1.9), and the messages inside the base station (M1.10) are built, in Python and in [C++](../../../cpp/README.md). The simulation does not use them yet (M1.12).
 
 Writes and reads the messages of the [signalling record](../../../docs/signalling.md#signalling-record) as bits. Until now, the simulation passed the values from one part to the next without a message.
 
@@ -57,6 +57,45 @@ RRC messages have no fixed fields: each optional field that is present moves all
 
 **Limits:** the message holds what the beam procedures need. Control channels, data bearers, and the values of the system information are not included, and the calculation of the ShortMAC-I is not either. Changing single parts of an existing setup is not supported.
 
+## Messages inside the base station (M1.10)
+
+> **Format of this study.** All 12 messages below are defined here, in [internal.py](internal.py). They carry the content of the FAPI and O-RAN interfaces, but not their bits, and do not work with a product. The documents of the Small Cell Forum and of O-RAN have not been checked.
+
+| Signal | Message | From, to | Content |
+| --- | --- | --- | --- |
+| **I5** | `BufferStatus` | RLC, MAC | Octets waiting and age of the oldest data, for each bearer |
+| **I6** | `SendRequest` | MAC, RLC | Octets that each bearer may send |
+| **S20** (I9) | `SlotCommand` | MAC, PHY | Up to 64 allocations with channel, beam ID, symbols, resource blocks, MCS, and HARQ process; the DCI and data |
+| **S20** (I10) | `SlotTick`, `UplinkResult` | PHY, MAC | Start of a slot; HARQ-ACK, beam reports, decoding results, and SRS power for each beam |
+| **S9** | `BeamControl` | PHY, radio unit | Beam ID for each group of symbols |
+| **S10** | `BeamWeights` | PHY, radio unit | 64 complex weights with 16 bits for each part |
+| **S11** (I13) | `EchoSamples` | Radio unit, sensing | One symbol of one of the 16 channels |
+| **I11** | `SensingResult` | Sensing, trust gate | Angle, range, radial speed, and echo SINR of each detection |
+| **S16** (I7, I8) | `Observation`, `BeamForecast`, `BeamDecision` | MAC, predictor, policy | The [records](../../../docs/specs/records.md), without a loss |
+
+**Layout.** A header of 16 octets holds a mark, the version, the type, a sequence number, the slot, and the length. The content follows, and then a CRC-32. A gap in the sequence numbers shows a lost message. The slot is the one in which a command is executed, or a result was measured.
+
+**One table for both languages.** Each message is a list of fields with type and limits. [internal.cpp](../../../cpp/src/internal.cpp) uses a table that is generated from it, so a new message needs no new C++ code.
+
+**Slot commands are checked before they are sent.** [slot_command.py](slot_command.py) refuses a command that the radio cannot execute:
+
+| Result | Broken rule |
+| --- | --- |
+| `OUTSIDE` | An allocation ends after the slot or the carrier, or the wide beam does not exist |
+| `DIRECTION` | Downlink in uplink symbols, uplink in downlink symbols, or any use of the guard |
+| `BEAMS` | Two beams in one symbol. The analog antenna forms one beam at a time |
+| `OVERLAP` | A resource block is used twice in one symbol |
+| `PAYLOAD` | Data without content, or content without data |
+
+**Design choices**
+
+- **Detections, and not tracks, go to the trust gate.** It compares them with its own track. A second target near the user must reach it as well, so a message holds up to 16.
+- **An unusable forecast is sent as it is.** NaN and infinite values pass, so that the policy can answer with `INVALID`. Every other message refuses them.
+- **Echo samples share one exponent per message.** The rounding error is at least 90 dB below the largest sample. One update of 56 symbols has 91 Mbit, as in the [interface load](../../../docs/signalling.md#interface-load).
+- **Weights give the same beam as the beam ID.** A test sends the weights of a beam as a message, and compares the resulting pattern with the one of the simulator.
+
+**Checked with:** octets worked out by hand, and for each message type 150 random and 300 damaged messages, with equal results in Python and C++. 6,000 slot commands give the same result in both.
+
 ## Signals and work items
 
 | Work item | Signals |
@@ -67,7 +106,7 @@ RRC messages have no fixed fields: each optional field that is present moves all
 | **M1.11** Between network units | S8, S12, S13, S14, S22, S25, and the E1 part of S23; I15 |
 | **M1.12** Closed loop | All signals of the beam decision, with lost and damaged messages |
 
-S11, S14, S16, and I15 have no standard message in Release 17. They get a format of this study, which is marked as such. The O-RAN and FAPI documents for S9, S10, and S20 have not been checked, so these formats are marked in the same way until they are.
+S11, S14, S16, and I15 have no standard message in Release 17. They get a format of this study, which is marked as such. The same holds for S9, S10, and S20, until the O-RAN and FAPI documents are checked.
 
 ## Rules that are easy to miss
 

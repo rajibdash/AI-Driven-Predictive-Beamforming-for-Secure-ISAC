@@ -24,7 +24,7 @@ extern "C" {
 #define BM_NOEXCEPT
 #endif
 
-#define BM_INTERFACE_VERSION 3  // raised with every change of a structure or function
+#define BM_INTERFACE_VERSION 4  // raised with every change of a structure or function
 #define BM_MAX_BEAMS 4          // in one report
 #define BM_MAX_REPORTS 8        // in one message
 #define BM_MAX_RESOURCES 64     // in one resource set
@@ -238,6 +238,113 @@ typedef struct {
 // enough for a message of this kind. After an error, the content of setup is not defined.
 BM_API int32_t bm_setup_read(const uint8_t* data, int32_t octets, int64_t* values,
                              int32_t capacity, bm_setup* setup) BM_NOEXCEPT;
+
+// Messages inside the base station --------------------------------------------------------------
+//
+// FORMAT OF THIS STUDY, defined in src/secure_isac/signalling/internal.py. It carries the content
+// of the FAPI and O-RAN interfaces, but not their bits, and does not work with a product.
+
+enum {
+    BM_BUFFER_STATUS = 1,    // I5: RLC to MAC
+    BM_SEND_REQUEST = 2,     // I6: MAC to RLC
+    BM_SLOT_COMMAND = 3,     // S20: MAC to PHY
+    BM_SLOT_TICK = 4,        // S20: PHY to MAC
+    BM_UPLINK_RESULT = 5,    // S20: PHY to MAC
+    BM_BEAM_CONTROL = 6,     // S9: PHY to radio unit
+    BM_BEAM_WEIGHTS = 7,     // S10: PHY to radio unit
+    BM_ECHO_SAMPLES = 8,     // S11: radio unit to sensing receiver
+    BM_SENSING_RESULT = 9,   // I11: sensing to trust gate
+    BM_OBSERVATION = 10,     // S16: records of docs/specs/records.md
+    BM_BEAM_FORECAST = 11,
+    BM_BEAM_DECISION = 12,
+    BM_INTERNAL_TYPES = 12
+};
+
+typedef struct {
+    int32_t type;
+    uint32_t sequence;  // a gap shows a lost message
+    uint32_t slot;      // when the command is executed, or the result was measured
+} bm_internal_header;
+
+// The content is a row of numbers in the order of the fields: each value, a list as its number of
+// entries and the entries, and octets as their start and length. For a payload, the length counts
+// bits. The start refers to octets when writing, and to data when reading.
+// After an error, data is not defined. One number per octet of a message is enough for row.
+BM_API int32_t bm_internal_encode(int32_t type, uint32_t sequence, uint32_t slot,
+                                  const double* row, int32_t count, const uint8_t* octets,
+                                  int32_t octets_size, uint8_t* data, int32_t capacity,
+                                  int32_t* size) BM_NOEXCEPT;
+// header and count are written only if the whole message is valid. Ignore row after an error.
+BM_API int32_t bm_internal_decode(const uint8_t* data, int32_t size, bm_internal_header* header,
+                                  double* row, int32_t capacity, int32_t* count) BM_NOEXCEPT;
+
+// Rules of a slot command, and beams for the radio unit
+
+#define BM_MAX_ALLOCATIONS 64
+#define BM_MAX_PATTERN 80      // slots
+#define BM_NO_PAYLOAD 65535
+#define BM_MAX_SECTIONS 14     // one per symbol
+
+enum {
+    BM_CHANNEL_SSB = 0, BM_CHANNEL_PDCCH = 1, BM_CHANNEL_PDSCH = 2, BM_CHANNEL_CSI_RS = 3,
+    BM_CHANNEL_TRS = 4, BM_CHANNEL_SENSING = 5, BM_CHANNEL_PUCCH = 6, BM_CHANNEL_PUSCH = 7,
+    BM_CHANNEL_SRS = 8, BM_CHANNEL_PRACH = 9
+};
+enum { BM_SLOT_DOWNLINK = 0, BM_SLOT_SPECIAL = 1, BM_SLOT_UPLINK = 2 };
+enum {
+    BM_SLOT_OK = 0,
+    BM_SLOT_OUTSIDE = 1,    // after the end of the slot or carrier, or no such wide beam
+    BM_SLOT_DIRECTION = 2,  // downlink in uplink symbols, or the other way round
+    BM_SLOT_BEAMS = 3,      // two beams in one symbol
+    BM_SLOT_OVERLAP = 4,    // a resource block is used twice
+    BM_SLOT_PAYLOAD = 5     // data without content, or content without data
+};
+
+typedef struct {
+    int32_t resource_blocks;
+    int32_t pattern_slots;
+    int32_t pattern[BM_MAX_PATTERN];  // BM_SLOT_DOWNLINK, _SPECIAL, or _UPLINK
+    int32_t special_downlink;         // symbols of the special slot
+    int32_t special_uplink;
+} bm_slot_rules;
+
+typedef struct {
+    int32_t channel;
+    int32_t wide;  // 1: beam is one of the 8 wide beams
+    int32_t beam;
+    int32_t first_symbol;
+    int32_t symbols;
+    int32_t first_block;
+    int32_t blocks;
+    int32_t payload;  // number of the payload, or BM_NO_PAYLOAD
+} bm_slot_entry;
+
+typedef struct {
+    int32_t first_symbol;
+    int32_t symbols;
+    int32_t uplink;
+    int32_t wide;
+    int32_t beam;
+} bm_beam_section;
+
+// result gets the first rule that the command breaks
+BM_API int32_t bm_slot_check(const bm_slot_rules* rules, uint32_t slot,
+                             const bm_slot_entry* entries, int32_t count, int32_t payloads,
+                             int32_t* result) BM_NOEXCEPT;
+// For a checked command. sections needs room for BM_MAX_SECTIONS.
+BM_API int32_t bm_beam_control(const bm_slot_entry* entries, int32_t count,
+                               bm_beam_section* sections, int32_t capacity,
+                               int32_t* number) BM_NOEXCEPT;
+
+// Echo samples: 16 bits for each real and imaginary part, and one exponent for all of them
+
+#define BM_MAX_ECHO_PARTS 6600  // 3300 subcarriers
+#define BM_MAX_EXPONENT 112
+
+BM_API int32_t bm_echo_pack(const float* parts, int32_t count, uint8_t* data, int32_t capacity,
+                            int32_t* exponent) BM_NOEXCEPT;
+BM_API int32_t bm_echo_unpack(const uint8_t* data, int32_t size, int32_t exponent, float* parts,
+                              int32_t capacity) BM_NOEXCEPT;
 
 #ifdef __cplusplus
 }
