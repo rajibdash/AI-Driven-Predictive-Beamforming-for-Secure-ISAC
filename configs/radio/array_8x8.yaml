@@ -11,6 +11,14 @@ carrier:
   special_uplink: 2
   max_spectral_efficiency: 7.4 # bit/s/Hz
   min_sinr_db: -6.7
+link: # docs/system-budgets.md
+  transmit_power_dbm: 30
+  losses_db: 10 # implementation, polarization, body or vehicle
+  device_elements: 4
+  device_noise_figure_db: 10
+  station_noise_figure_db: 7
+  amplifier_efficiency: 0.2
+  inference_power_w: 10
 array:
   columns: 8
   rows: 8

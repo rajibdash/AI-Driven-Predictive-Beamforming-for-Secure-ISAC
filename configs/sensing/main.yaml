@@ -3,6 +3,12 @@ symbols: 56 # per update
 symbols_per_tdd_period: 4
 truck_symbols_per_tdd_period: 2
 update_period_ms: 80
+echo: # docs/system-budgets.md, assumed values
+  cross_section_dbsm: 10 # car
+  isolation_db: 110
+  clutter_above_target_db: 10
+  clutter_suppression_db: 40
+  false_alarm_probability: 1.0e-6
 errors:
   angle_deg: 0.5
   range_m: 0.2

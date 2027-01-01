@@ -79,11 +79,34 @@ class Carrier:
         return 15 / self.subcarrier_spacing_khz
 
     @property
+    def symbol_ms(self):
+        """Mean length of a symbol, with its cyclic prefix."""
+        return self.slot_ms / 14
+
+    @property
     def downlink_symbols_per_ms(self):
         """Mean over one TDD pattern. Uplink slots count as zero."""
         symbols = (14 * self.tdd_pattern.count("D")
                    + self.special_downlink * self.tdd_pattern.count("S"))
         return symbols / (len(self.tdd_pattern) * self.slot_ms)
+
+
+@dataclass(frozen=True)
+class Link:
+    """Power, noise, and losses of docs/system-budgets.md."""
+
+    transmit_power_dbm: float
+    losses_db: float  # implementation, polarization, body or vehicle
+    device_elements: int  # of the same type as in the base station
+    device_noise_figure_db: float
+    station_noise_figure_db: float
+    amplifier_efficiency: float
+    inference_power_w: float
+
+    def __post_init__(self):
+        _positive(self, "device_elements", "amplifier_efficiency", "inference_power_w")
+        _not_negative(self, "losses_db", "device_noise_figure_db", "station_noise_figure_db")
+        _share(self, "amplifier_efficiency")
 
 
 @dataclass(frozen=True)
@@ -167,6 +190,7 @@ class Radio:
 
     decision_interval_ms: int
     carrier: Carrier
+    link: Link
     array: Array
     measurement: Measurement
     switching: Switching
@@ -283,6 +307,22 @@ class Scenario:
 # Sensing -------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
+class Echo:
+    """Assumptions for the echo of a target (docs/system-budgets.md)."""
+
+    cross_section_dbsm: float
+    isolation_db: float  # from the transmitter to the sensing receiver
+    clutter_above_target_db: float
+    clutter_suppression_db: float
+    false_alarm_probability: float
+
+    def __post_init__(self):
+        _not_negative(self, "isolation_db", "clutter_suppression_db")
+        _require(0 < self.false_alarm_probability < 1,
+                 "false_alarm_probability must be between 0 and 1")
+
+
+@dataclass(frozen=True)
 class SensingErrors:
     """Errors of the sensed positions. Errors in metres and degrees are deviations."""
 
@@ -327,6 +367,7 @@ class Sensing:
     symbols_per_tdd_period: int
     truck_symbols_per_tdd_period: int
     update_period_ms: Literal[10, 20, 40, 80]
+    echo: Echo
     errors: SensingErrors
     trust: Trust
 

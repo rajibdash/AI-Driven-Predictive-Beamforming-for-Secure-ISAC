@@ -1,6 +1,6 @@
 # Radio functions
 
-**Status:** the [codebook](codebook.py) is built (M0.3). The link, secrecy, and energy functions follow in M0.4.
+**Status:** the [codebook](codebook.py) is built (M0.3). The [link](link.py), [echo](echo.py), [secrecy](secrecy.py), and [energy](energy.py) functions are built (M0.4). The table of the secrecy test follows in M4.2.
 
 Calculates beam gains, SINR, secrecy outage, overhead, and energy. It contains no random values.
 

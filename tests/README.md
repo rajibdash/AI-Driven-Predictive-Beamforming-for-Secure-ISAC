@@ -1,6 +1,6 @@
 # Tests
 
-**Status:** M0.1 tests the configuration and the import rules, M0.2 the records and their storage, and M0.3 the codebook. The other tests follow with their work items.
+**Status:** M0.1 tests the configuration and the import rules, M0.2 the records and their storage, M0.3 the codebook, and M0.4 the system budgets. The other tests follow with their work items.
 
 | Subfolder | What is tested | Source of the expected result |
 | --- | --- | --- |

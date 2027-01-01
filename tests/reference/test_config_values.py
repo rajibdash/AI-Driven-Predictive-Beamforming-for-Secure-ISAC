@@ -42,6 +42,21 @@ def test_derived_radio_values(h1):  # specs/README.md
     assert h1.radio.carrier.downlink_symbols_per_ms == pytest.approx(83.2)
 
 
+def test_link(h1):  # system-budgets.md
+    k = h1.radio.link
+    assert (k.transmit_power_dbm, k.losses_db, k.device_elements) == (30, 10, 4)
+    assert (k.device_noise_figure_db, k.station_noise_figure_db) == (10, 7)
+    assert (k.amplifier_efficiency, k.inference_power_w) == (0.2, 10)
+    assert h1.radio.carrier.symbol_ms == pytest.approx(0.00893, abs=5e-6)
+
+
+def test_echo(h3):  # system-budgets.md, and sensing.md for the false alarms
+    e = h3.sensing.echo
+    assert (e.cross_section_dbsm, e.isolation_db) == (10, 110)
+    assert (e.clutter_above_target_db, e.clutter_suppression_db) == (10, 40)
+    assert e.false_alarm_probability == 1e-6
+
+
 def test_codebook(h1):  # specs/codebook.md
     a = h1.radio.array
     assert (a.columns, a.rows, a.height_m, a.downtilt_deg) == (16, 4, 10, 20)
