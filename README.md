@@ -127,12 +127,12 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 
 ## Releases
 
-![Release plan on a cumulative story point axis: first release 125 points, later releases 131 points](docs/images/release-roadmap.svg)
+![Release plan on a cumulative story point axis: first release 170 points, later releases 131 points](docs/images/release-roadmap.svg)
 
 | Release | Objective | Effort | Decision that follows |
 | --- | --- | ---: | --- |
 | **v0.1** Trusted evaluation | Calculate the true best beam at `t + Δ` and score any policy | 37 SP | Is the simulator correct enough to compare policies? |
-| **v0.2** Prediction from history | Find out how much RSRP history alone improves the beam choice | 36 SP | Which predictor and measurement period go into v1.0? |
+| **v0.2** Prediction from history | Find out how much RSRP history alone improves the beam choice | 81 SP | Which predictor and measurement period go into v1.0? |
 | **v1.0** Secure sensing-aided beam | Show the gain from sensing and the cost of secrecy in one scenario | 52 SP | At which angle error and sensing period does sensing stop helping? |
 | **v1.1** Open models | Find out whether pretraining beats the GRU | 21 SP | Keep the GRU or change the model? |
 | **v2.0** Full sensing and security | Replace the sensing model with echoes and add active attacks | 89 SP | Which sites justify sensing? |
@@ -140,7 +140,7 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 
 Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists each work item with its dependencies and completion test, and the [evaluation plan](docs/evaluation.md) gives the hypotheses, metrics, and graphs.
 
-**To follow or join the work:** the configuration, the data records, the codebook, the radio functions, the simulated road and channel, the slot timing, the metrics, the conventional policies P0 and P0-SSB, the data sets for training, and three [forecasts without machine learning](src/secure_isac/predictors/README.md#results-on-validation-data) exist, with their tests. The GRU is built, but not fully trained yet ([run the tests](tests/README.md#run-the-tests)). The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). The [C++ beam core](cpp/README.md) has the slot rules, the slot timer, and the GRU forecast. [P1](src/secure_isac/policies/README.md#first-results-of-the-closed-loop) runs in the closed loop with a forecast. The current work items are M1.4 and M1.5 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
+**To follow or join the work:** the configuration, the data records, the codebook, the radio functions, the simulated road and channel, the slot timing, the metrics, the conventional policies P0 and P0-SSB, the data sets for training, and three [forecasts without machine learning](src/secure_isac/predictors/README.md#results-on-validation-data) exist, with their tests. The GRU is built, but not fully trained yet ([run the tests](tests/README.md#run-the-tests)). The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). The [C++ beam core](cpp/README.md) has the slot rules, the slot timer, and the GRU forecast. [P1](src/secure_isac/policies/README.md#first-results-of-the-closed-loop) runs in the closed loop with a forecast. The [L1 and L2 messages](src/secure_isac/signalling/README.md) for beams are written and read as bits, and the messages of the other layers follow. The current work items are M1.4, M1.5, and M1.8 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
 
 ## Documentation
 

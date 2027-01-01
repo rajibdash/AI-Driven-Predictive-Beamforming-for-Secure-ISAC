@@ -1,0 +1,229 @@
+# Author: Rajib Dash
+"""Python access to the C++ messages (cpp/include/beam_messages.h).
+
+The functions have the names and results of the Python parts next to this file. As in
+beam_core.py, the path of the library is given and never searched.
+"""
+import ctypes
+from ctypes import POINTER, byref, c_char_p, c_int32, c_uint32
+from pathlib import Path
+
+from .. import config
+from . import beam_report, dci, mac
+from .bits import Message, MessageError
+
+INTERFACE_VERSION = 1  # BM_INTERFACE_VERSION
+CRCS = ("24A", "24B", "24C", "16", "11", "6")  # in the order of their numbers
+FORMATS = ("1_1", "0_1")
+DIRECTIONS = ("downlink", "uplink")
+MAX_ELEMENTS = 64  # that a received block may have here
+ERRORS = {-1: "a pointer is missing", -2: "a setting is outside of its range",
+          -3: "a value cannot be sent", -4: "the output is too small",
+          -5: "wrong content or length", -6: "the parity bits do not match"}
+
+
+class _Report(ctypes.Structure):
+    _fields_ = [("beams", c_int32), ("resources", c_int32 * 4), ("strongest", c_int32),
+                ("differences", c_int32 * 3)]
+
+
+class _Settings(ctypes.Structure):
+    _fields_ = [(name, c_int32) for name in (
+        "resource_blocks", "bandwidth_part_bits", "downlink_time_entries",
+        "uplink_time_entries", "harq_timing_entries", "dynamic_harq_codebook", "tci_in_dci",
+        "downlink_antenna_port_bits", "uplink_antenna_port_bits", "srs_resource_bits",
+        "precoding_bits", "csi_request_bits", "beta_offset_bits")]
+
+
+class _Activation(ctypes.Structure):
+    _fields_ = [("cell", c_int32), ("downlink_part", c_int32), ("uplink_part", c_int32),
+                ("codepoints", c_int32), ("downlink", c_int32 * 8), ("uplink", c_int32 * 8)]
+
+
+class _Failure(ctypes.Structure):
+    _fields_ = [("primary", c_int32), ("failed", c_int32 * 8), ("beam", c_int32 * 8)]
+
+
+class _Element(ctypes.Structure):
+    _fields_ = [("number", c_int32), ("start", c_int32), ("size", c_int32)]
+
+
+_INT = POINTER(c_int32)
+_ARGUMENTS = {
+    "bm_crc": (c_int32, c_char_p, c_int32, POINTER(c_uint32)),
+    "bm_report_encode": (POINTER(_Report), c_int32, c_int32, c_char_p, c_int32, _INT),
+    "bm_report_decode": (c_char_p, c_int32, c_int32, POINTER(_Report), c_int32),
+    "bm_dci_size": (POINTER(_Settings), c_int32, _INT),
+    "bm_dci_encode": (POINTER(_Settings), c_int32, c_int32, _INT, c_char_p, c_int32, _INT),
+    "bm_dci_decode": (POINTER(_Settings), c_int32, c_int32, c_char_p, c_int32, _INT),
+    "bm_allocation_value": (c_int32, c_int32, c_int32, _INT),
+    "bm_allocation": (c_int32, c_int32, _INT, _INT),
+    "bm_activation_encode": (POINTER(_Activation), c_char_p, c_int32, _INT),
+    "bm_activation_decode": (c_char_p, c_int32, POINTER(_Activation)),
+    "bm_failure_encode": (POINTER(_Failure), c_char_p, c_int32, _INT),
+    "bm_failure_decode": (c_char_p, c_int32, POINTER(_Failure)),
+    "bm_block_encode": (c_int32, POINTER(_Element), c_int32, c_char_p, c_int32, c_char_p,
+                        c_int32),
+    "bm_block_decode": (c_int32, c_char_p, c_int32, POINTER(_Element), c_int32, _INT)}
+
+
+def _number(value, name):
+    """A value that fits in 32 bits. ctypes would cut off a larger one without an error."""
+    if isinstance(value, bool) or not isinstance(value, int) or not -(1 << 31) <= value < 1 << 31:
+        raise MessageError(f"{name} = {value} is not valid")
+    return value
+
+
+def _state(value):
+    """-1 stands for a missing state or beam, so it must not come from the caller."""
+    if value is None:
+        return -1
+    if _number(value, "state") < 0:
+        raise MessageError("a state is negative")
+    return value
+
+
+def _bytes_of(message: Message):
+    """Data of a message that is as long as its number of bits says."""
+    if not 0 <= message.bits <= 8 * len(message.data) < message.bits + 8:
+        raise MessageError("the number of bytes does not match the number of bits")
+    return message.data
+
+
+class BeamMessages:
+    """The functions of the library."""
+
+    def __init__(self, path: Path):
+        library = ctypes.CDLL(str(Path(path).resolve(strict=True)))
+        if library.bm_interface_version() != INTERFACE_VERSION:
+            raise MessageError("the library has another version of the interface")
+        for name, arguments in _ARGUMENTS.items():
+            getattr(library, name).argtypes = arguments
+        self._library = library
+
+    def _call(self, name, *arguments):
+        status = getattr(self._library, name)(*arguments)
+        if status < 0:
+            raise MessageError(f"{ERRORS.get(status, 'unknown error')} ({status})")
+
+    def _written(self, name, capacity, *arguments):
+        """Output buffer of a function, and the length it reports."""
+        data, length = ctypes.create_string_buffer(capacity), c_int32()
+        self._call(name, *arguments, data, capacity, byref(length))
+        return data.raw, length.value
+
+    def _message(self, name, *arguments):
+        data, bits = self._written(name, 256, *arguments)
+        return Message(data[:(bits + 7) // 8], bits)
+
+    def crc(self, name: str, message: Message):
+        parity = c_uint32()
+        self._call("bm_crc", CRCS.index(name), _bytes_of(message), message.bits, byref(parity))
+        return parity.value
+
+    def encode_reports(self, reports, resources: int):
+        """Reports with their parity bits."""
+        items = (_Report * len(reports))()
+        for item, r in zip(items, reports, strict=True):
+            if len(r.resources) > 4 or len(r.differences) != len(r.resources) - 1:
+                raise MessageError("wrong number of beams or differences")
+            item.beams, item.strongest = len(r.resources), _number(r.strongest, "strongest")
+            item.resources[:len(r.resources)] = [_number(v, "resource") for v in r.resources]
+            item.differences[:len(r.differences)] = [_number(v, "difference")
+                                                     for v in r.differences]
+        return self._message("bm_report_encode", items, len(reports), resources)
+
+    def decode_reports(self, received: Message, resources: int, numbers):
+        items = (_Report * len(numbers))(*(_Report(beams=n) for n in numbers))
+        self._call("bm_report_decode", _bytes_of(received), received.bits, resources, items,
+                   len(numbers))
+        return [beam_report.Report(tuple(r.resources[:r.beams]), r.strongest,
+                                   tuple(r.differences[:r.beams - 1])) for r in items]
+
+    @staticmethod
+    def _settings(settings, blocks):
+        names = [name for name, _ in _Settings._fields_[1:]]
+        return byref(_Settings(blocks, *(int(getattr(settings, n)) for n in names)))
+
+    def dci_size(self, settings: config.Signalling, blocks: int, name: str):
+        bits = c_int32()
+        self._call("bm_dci_size", self._settings(settings, blocks), FORMATS.index(name),
+                   byref(bits))
+        return bits.value
+
+    def encode_dci(self, settings: config.Signalling, blocks: int, name: str, rnti: int,
+                   fields: dict):
+        fields = {"identifier": int(name == "1_1"), **fields}
+        if fields.keys() != set(dci.FIELDS[name]):
+            raise MessageError("wrong or missing fields")
+        values = (c_int32 * 18)(*(_number(fields[f], f) for f in dci.FIELDS[name]))
+        return self._message("bm_dci_encode", self._settings(settings, blocks),
+                             FORMATS.index(name), _number(rnti, "RNTI"), values)
+
+    def decode_dci(self, settings: config.Signalling, blocks: int, name: str, rnti: int,
+                   received: Message):
+        values = (c_int32 * 18)()
+        self._call("bm_dci_decode", self._settings(settings, blocks), FORMATS.index(name), rnti,
+                   _bytes_of(received), received.bits, values)
+        return dict(zip(dci.FIELDS[name], values, strict=False))
+
+    def allocation_value(self, blocks: int, start: int, length: int):
+        value = c_int32()
+        self._call("bm_allocation_value", blocks, start, length, byref(value))
+        return value.value
+
+    def allocation(self, blocks: int, value: int):
+        start, length = c_int32(), c_int32()
+        self._call("bm_allocation", blocks, value, byref(start), byref(length))
+        return start.value, length.value
+
+    def encode_activation(self, activation: mac.Activation):
+        cell, downlink, uplink, states = activation
+        if len(states) > mac.MAX_CODEPOINTS:
+            raise MessageError("1 to 8 codepoints can be active")
+        item = _Activation(_number(cell, "cell"), downlink, uplink, len(states))
+        for i, (joint, up) in enumerate(states):
+            item.downlink[i], item.uplink[i] = _state(joint), _state(up)
+        data, size = self._written("bm_activation_encode", 32, byref(item))
+        return data[:size]
+
+    def decode_activation(self, content: bytes):
+        item = _Activation()
+        self._call("bm_activation_decode", content, len(content), byref(item))
+        pairs = zip(item.downlink, item.uplink, strict=True)
+        states = tuple((None if d < 0 else d, None if u < 0 else u) for d, u in pairs)
+        return mac.Activation(item.cell, item.downlink_part, item.uplink_part,
+                              states[:item.codepoints])
+
+    def encode_failure(self, failure: mac.BeamFailure):
+        item = _Failure(primary=failure.primary)
+        for cell, beam in failure.cells.items():
+            if not 1 <= cell <= 7:
+                raise MessageError("only the cells 1 to 7 are supported")
+            item.failed[cell], item.beam[cell] = 1, _state(beam)
+        data, size = self._written("bm_failure_encode", 8, byref(item))
+        return data[:size]
+
+    def decode_failure(self, content: bytes):
+        item = _Failure()
+        self._call("bm_failure_decode", content, len(content), byref(item))
+        cells = {c: None if item.beam[c] < 0 else item.beam[c]
+                 for c in range(1, 8) if item.failed[c]}
+        return mac.BeamFailure(bool(item.primary), cells)
+
+    def encode_pdu(self, direction: str, elements, size: int):
+        items, contents = (_Element * len(elements))(), b""
+        for item, (n, content) in zip(items, elements, strict=True):
+            item.number, item.start, item.size = n, len(contents), len(content)
+            contents += content
+        block = ctypes.create_string_buffer(max(size, 1))
+        self._call("bm_block_encode", DIRECTIONS.index(direction), items, len(elements),
+                   contents, len(contents), block, size)
+        return block.raw
+
+    def decode_pdu(self, direction: str, block: bytes):
+        items, count = (_Element * MAX_ELEMENTS)(), c_int32()
+        self._call("bm_block_decode", DIRECTIONS.index(direction), block, len(block), items,
+                   MAX_ELEMENTS, byref(count))
+        return [mac.Element(e.number, block[e.start:e.start + e.size])
+                for e in items[:count.value]]

@@ -90,6 +90,8 @@ The core is a library with a plain C interface. Python calls it through `ctypes`
 | `bc_secrecy_table` | Eavesdropper SINR for 64 beams × 256 positions, 256 normal values, limits | 64 × 59 table | New eavesdropper position |
 | `bc_decide` | Forecasts, last report, active beams, table, switches, limits, deadline | Beam ID, active beams, reason code, probabilities, outage | Every 20 ms |
 
+The [messages between the layers](../src/secure_isac/signalling/README.md) are a second library, `beam_messages`, with an interface of its own (`cpp/include/beam_messages.h`). The beam core does not use it. The rules below apply to both, and a received message is checked in full before its values are used.
+
 **Rules for the core**
 
 1. Every function that is called during operation allocates no memory, takes no lock, reads no file or clock, and has a fixed upper number of steps. The current slot and the time are inputs.
@@ -104,6 +106,7 @@ The core is a library with a plain C interface. Python calls it through `ctypes`
 | --- | --- |
 | Beam ID, active beams, reason code, allowed beams | None |
 | Slots, late or not, slot timer | None |
+| Bits and values of messages, and whether a message is refused | None |
 | Mean and deviation of the GRU forecast | 0.01 dB |
 | Entries of the secrecy table | 0.01 dB, and the same entries are "never" |
 | Probabilities and outage | $`10^{-6}`$ |

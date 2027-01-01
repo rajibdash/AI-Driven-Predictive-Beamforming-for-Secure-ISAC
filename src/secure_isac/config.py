@@ -224,6 +224,34 @@ class Radio:
 # Scenario ------------------------------------------------------------------------------
 
 @dataclass(frozen=True)
+class Signalling:
+    """Options of the DCI formats. Each one sets the width of a field (TS 38.212, 7.3.1)."""
+
+    bandwidth_part_bits: int
+    downlink_time_entries: int
+    uplink_time_entries: int
+    harq_timing_entries: int
+    dynamic_harq_codebook: bool
+    tci_in_dci: bool
+    downlink_antenna_port_bits: int
+    uplink_antenna_port_bits: int
+    srs_resource_bits: int
+    precoding_bits: int
+    csi_request_bits: int
+    beta_offset_bits: Literal[0, 2]
+
+    def __post_init__(self):
+        for name, low, high in (
+                ("bandwidth_part_bits", 0, 2), ("downlink_time_entries", 1, 16),
+                ("uplink_time_entries", 1, 16), ("harq_timing_entries", 1, 8),
+                ("downlink_antenna_port_bits", 4, 6), ("uplink_antenna_port_bits", 2, 5),
+                ("srs_resource_bits", 0, 4), ("precoding_bits", 0, 6),
+                ("csi_request_bits", 0, 6)):
+            _require(low <= getattr(self, name) <= high,
+                     f"{name} must be from {low} to {high}")
+
+
+@dataclass(frozen=True)
 class PathLoss:
     """Path loss and shadowing for one state, LOS or NLOS (TR 38.901)."""
 
@@ -705,6 +733,11 @@ def _load(cls, path):
 def load_radio(path):
     """Load a file of configs/radio."""
     return _load(Radio, path)
+
+
+def load_signalling(path):
+    """Load a file of configs/signalling."""
+    return _load(Signalling, path)
 
 
 def load_scenario(path):

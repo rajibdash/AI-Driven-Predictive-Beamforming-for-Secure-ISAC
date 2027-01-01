@@ -1,0 +1,277 @@
+// Author: Rajib Dash
+//
+// Tests without an external library. Expected bits are written out from the 3GPP texts.
+#include <array>
+#include <atomic>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <new>
+#include <random>
+#include <vector>
+
+#include "beam_messages.h"
+
+static std::atomic<long> allocations{0};
+
+// Counts every allocation of the program, to show that the messages need none
+void* operator new(std::size_t size) {
+    ++allocations;
+    if (void* p = std::malloc(size)) return p;
+    throw std::bad_alloc();
+}
+void operator delete(void* p) noexcept { std::free(p); }
+void operator delete(void* p, std::size_t) noexcept { std::free(p); }
+
+namespace {
+
+int failures = 0;
+
+void check(bool passed, const char* text, int line) {
+    if (passed) return;
+    ++failures;
+    std::printf("line %d failed: %s\n", line, text);
+}
+#define CHECK(condition) check((condition), #condition, __LINE__)
+
+// True if the first bits of data are those of a text of 0 and 1, where spaces do not count
+bool same_bits(const uint8_t* data, const char* text) {
+    int i = 0;
+    for (; *text; ++text) {
+        if (*text == ' ') continue;
+        if ((data[i / 8] >> (7 - i % 8) & 1) != *text - '0') return false;
+        ++i;
+    }
+    return true;
+}
+
+bm_dci_settings main_setting() { return {264, 0, 16, 16, 8, 1, 1, 4, 3, 0, 0, 4, 0}; }
+
+constexpr std::array<int32_t, BM_DCI_MAX_FIELDS> kDownlink{1, 0, 300, 5, 17, 1, 2, 9, 1,
+                                                          1, 6, 4,   3, 5,  0, 1};
+constexpr std::array<int32_t, BM_DCI_MAX_FIELDS> kUplink{0, 0, 3, 1, 9, 0, 0, 2, 3,
+                                                        1, 0, 0, 2, 0, 6, 0, 0, 0};
+
+void test_crc() {
+    const auto* text = reinterpret_cast<const uint8_t*>("123456789");
+    uint32_t parity = 0;
+    CHECK(bm_crc(BM_CRC24A, text, 72, &parity) == BM_OK && parity == 0xCDE703);
+    CHECK(bm_crc(BM_CRC24B, text, 72, &parity) == BM_OK && parity == 0x23EF52);
+    CHECK(bm_crc(BM_CRC16, text, 72, &parity) == BM_OK && parity == 0x31C3);
+    const uint8_t one = 0x80;  // a single 1 gives the polynomial
+    CHECK(bm_crc(BM_CRC24C, &one, 1, &parity) == BM_OK && parity == 0xB2B117);
+    CHECK(bm_crc(BM_CRC11, &one, 1, &parity) == BM_OK && parity == 0x621);
+    CHECK(bm_crc(BM_CRC6, &one, 1, &parity) == BM_OK && parity == 0x21);
+    CHECK(bm_crc(6, &one, 1, &parity) == BM_ERR_CONFIG);
+    CHECK(bm_crc(-1, &one, 1, &parity) == BM_ERR_CONFIG);
+    CHECK(bm_crc(BM_CRC6, nullptr, 1, &parity) == BM_ERR_NULL);
+    CHECK(bm_crc(BM_CRC6, &one, -1, &parity) == BM_ERR_SIZE);
+}
+
+void test_report() {
+    const bm_report sent{4, {5, 0, 7, 2}, 60, {1, 3, 15}};
+    uint8_t data[8] = {};
+    int32_t bits = 0;
+    CHECK(bm_report_encode(&sent, 1, 8, data, 8, &bits) == BM_OK);
+    CHECK(bits == 31 + 11);
+    CHECK(same_bits(data, "101 000 111 010  0111100  0001 0011 1111"));
+    bm_report received = {};
+    received.beams = 4;
+    CHECK(bm_report_decode(data, bits, 8, &received, 1) == BM_OK);
+    CHECK(std::memcmp(&sent, &received, sizeof sent) == 0);
+    CHECK(bm_report_decode(data, bits - 1, 8, &received, 1) == BM_ERR_MESSAGE);
+    for (int32_t i = 0; i < bits; ++i) {  // every wrong bit is found
+        data[i / 8] = static_cast<uint8_t>(data[i / 8] ^ 0x80 >> i % 8);
+        CHECK(bm_report_decode(data, bits, 8, &received, 1) == BM_ERR_PARITY);
+        data[i / 8] = static_cast<uint8_t>(data[i / 8] ^ 0x80 >> i % 8);
+    }
+    data[5] |= 1;  // behind the last bit
+    CHECK(bm_report_decode(data, bits, 8, &received, 1) == BM_ERR_MESSAGE);
+    CHECK(std::memcmp(&sent, &received, sizeof sent) == 0);  // unchanged by errors
+
+    uint8_t small[6] = {1, 1, 1, 1, 1, 1};
+    CHECK(bm_report_encode(&sent, 1, 8, small, 5, &bits) == BM_ERR_SIZE && small[0] == 1);
+    CHECK(bm_report_encode(&sent, 1, 7, data, 8, &bits) == BM_ERR_VALUE);  // no resource 7
+    CHECK(bm_report_encode(&sent, 1, 65, data, 8, &bits) == BM_ERR_CONFIG);
+    CHECK(bm_report_encode(&sent, 0, 8, data, 8, &bits) == BM_ERR_CONFIG);
+    CHECK(bm_report_encode(&sent, 9, 8, data, 8, &bits) == BM_ERR_CONFIG);
+    CHECK(bm_report_encode(nullptr, 1, 8, data, 8, &bits) == BM_ERR_NULL);
+    bm_report wrong = sent;
+    wrong.resources[3] = 5;  // twice
+    CHECK(bm_report_encode(&wrong, 1, 8, data, 8, &bits) == BM_ERR_VALUE);
+    wrong = sent;
+    wrong.beams = 5;
+    CHECK(bm_report_encode(&wrong, 1, 8, data, 8, &bits) == BM_ERR_VALUE);
+    CHECK(bm_report_decode(data, 42, 8, &wrong, 1) == BM_ERR_CONFIG);
+}
+
+void test_dci() {
+    const bm_dci_settings s = main_setting();
+    int32_t bits = 0;
+    CHECK(bm_dci_size(&s, BM_DCI_1_1, &bits) == BM_OK && bits == 53);
+    CHECK(bm_dci_size(&s, BM_DCI_0_1, &bits) == BM_OK && bits == 48);
+    uint8_t data[16] = {};
+    CHECK(bm_dci_encode(&s, BM_DCI_1_1, 0x4601, kDownlink.data(), data, 16, &bits) == BM_OK);
+    CHECK(bits == 77);
+    CHECK(same_bits(data,
+                    "1 0000000100101100 0101 10001 1 10 1001 01 01 110 100 0011 101 00 1"));
+    std::array<int32_t, BM_DCI_MAX_FIELDS> found{};
+    CHECK(bm_dci_decode(&s, BM_DCI_1_1, 0x4601, data, bits, found.data()) == BM_OK);
+    CHECK(found == kDownlink);
+    CHECK(bm_dci_decode(&s, BM_DCI_1_1, 0x4602, data, bits, found.data()) == BM_ERR_PARITY);
+    CHECK(bm_dci_decode(&s, BM_DCI_0_1, 0x4601, data, bits, found.data()) == BM_ERR_MESSAGE);
+    CHECK(bm_dci_decode(&s, BM_DCI_1_1, 0, data, bits, found.data()) == BM_ERR_CONFIG);
+    CHECK(bm_dci_encode(&s, BM_DCI_1_1, 1, kDownlink.data(), data, 9, &bits) == BM_ERR_SIZE);
+
+    CHECK(bm_dci_encode(&s, BM_DCI_0_1, 1, kUplink.data(), data, 16, &bits) == BM_OK);
+    CHECK(same_bits(data, "0 0000000000000011 0001 01001 0 00 0010 11 01 010 00 0110 0 0"));
+    auto wrong = kUplink;
+    wrong[BM_UL_CSI_REQUEST] = 0;  // neither data nor a report
+    CHECK(bm_dci_encode(&s, BM_DCI_0_1, 1, wrong.data(), data, 16, &bits) == BM_ERR_VALUE);
+    wrong = kDownlink;
+    wrong[BM_FREQUENCY] = 34980;  // the first number without an allocation
+    CHECK(bm_dci_encode(&s, BM_DCI_1_1, 1, wrong.data(), data, 16, &bits) == BM_ERR_VALUE);
+    wrong[BM_FREQUENCY] = 65535;  // change of the beam without data
+    CHECK(bm_dci_encode(&s, BM_DCI_1_1, 1, wrong.data(), data, 16, &bits) == BM_OK);
+    wrong[BM_DL_TCI] = 8;
+    CHECK(bm_dci_encode(&s, BM_DCI_1_1, 1, wrong.data(), data, 16, &bits) == BM_ERR_VALUE);
+
+    bm_dci_settings bad = s;
+    bad.csi_request_bits = 7;
+    CHECK(bm_dci_size(&bad, BM_DCI_0_1, &bits) == BM_ERR_CONFIG);
+    CHECK(bm_dci_size(&s, 2, &bits) == BM_ERR_CONFIG);
+    CHECK(bm_dci_size(nullptr, 0, &bits) == BM_ERR_NULL);
+}
+
+void test_allocation() {
+    for (int32_t blocks : {1, 2, 7, 264}) {
+        std::vector<char> used(static_cast<std::size_t>(blocks * (blocks + 1) / 2));
+        for (int32_t length = 1; length <= blocks; ++length) {
+            for (int32_t start = 0; start + length <= blocks; ++start) {
+                int32_t value = -1, s = -1, l = -1;
+                CHECK(bm_allocation_value(blocks, start, length, &value) == BM_OK);
+                CHECK(!used.at(static_cast<std::size_t>(value))++);
+                CHECK(bm_allocation(blocks, value, &s, &l) == BM_OK && s == start && l == length);
+            }
+        }
+    }
+    int32_t value = 0;
+    CHECK(bm_allocation_value(264, 200, 65, &value) == BM_ERR_VALUE);
+    CHECK(bm_allocation(264, 34980, &value, &value) == BM_ERR_VALUE);
+}
+
+void test_activation() {
+    bm_activation a{0, 0, 2, 3, {5, 7, -1, -1, -1, -1, -1, -1}, {6, -1, 63, -1, -1, -1, -1, -1}};
+    const std::array<uint8_t, 7> expected{0, 2, 0x80, 0x85, 0x06, 0x87, 0x3F};
+    uint8_t data[19] = {};
+    int32_t size = 0;
+    CHECK(bm_activation_encode(&a, data, 19, &size) == BM_OK && size == 7);
+    CHECK(std::memcmp(data, expected.data(), expected.size()) == 0);
+    bm_activation b = {};
+    CHECK(bm_activation_decode(data, size, &b) == BM_OK && std::memcmp(&a, &b, sizeof a) == 0);
+    CHECK(bm_activation_decode(data, 4, &b) == BM_ERR_MESSAGE);
+    CHECK(bm_activation_encode(&a, data, 6, &size) == BM_ERR_SIZE);
+    a.downlink[1] = -1;  // a codepoint without a state
+    CHECK(bm_activation_encode(&a, data, 19, &size) == BM_ERR_VALUE);
+    a.codepoints = 9;
+    CHECK(bm_activation_encode(&a, data, 19, &size) == BM_ERR_VALUE);
+    const uint8_t extra[4] = {0, 0, 0x40, 0x81};  // P2, but one codepoint
+    CHECK(bm_activation_decode(extra, 4, &b) == BM_ERR_MESSAGE);
+}
+
+void test_failure() {
+    bm_failure f = {};
+    f.primary = f.failed[2] = f.failed[5] = 1;
+    f.beam[2] = 9;
+    f.beam[5] = -1;
+    uint8_t data[8] = {};
+    int32_t size = 0;
+    CHECK(bm_failure_encode(&f, data, 8, &size) == BM_OK && size == 3);
+    CHECK(data[0] == 0x25 && data[1] == 0x89 && data[2] == 0);
+    bm_failure g = {};
+    CHECK(bm_failure_decode(data, 3, &g) == BM_OK);
+    CHECK(g.primary == 1 && g.failed[2] && g.beam[2] == 9 && g.failed[5] && g.beam[5] == -1);
+    CHECK(bm_failure_decode(data, 2, &g) == BM_ERR_MESSAGE);
+    CHECK(bm_failure_decode(data, 4, &g) == BM_ERR_MESSAGE);
+    data[2] = 1;  // reserved bits
+    CHECK(bm_failure_decode(data, 3, &g) == BM_ERR_MESSAGE);
+    f = {};
+    CHECK(bm_failure_encode(&f, data, 8, &size) == BM_ERR_VALUE);
+}
+
+void test_block() {
+    const uint8_t contents[6] = {0, 0, 0, 0x81, 'a', 'b'};
+    const bm_element elements[2] = {{BM_TCI_ACTIVATION, 0, 4}, {4, 4, 2}};
+    uint8_t block[14] = {};
+    const std::array<uint8_t, 13> expected{34, 233, 4, 0, 0, 0, 0x81, 4, 2, 'a', 'b', 63, 0};
+    CHECK(bm_block_encode(0, elements, 2, contents, 6, block, 13) == BM_OK);
+    CHECK(std::memcmp(block, expected.data(), expected.size()) == 0);
+    bm_element found[2] = {};
+    int32_t count = 0;
+    CHECK(bm_block_decode(0, block, 13, found, 2, &count) == BM_OK && count == 2);
+    CHECK(found[0].number == 297 && found[0].start == 3 && found[0].size == 4);
+    CHECK(found[1].number == 4 && found[1].start == 9 && found[1].size == 2);
+    CHECK(bm_block_decode(0, block, 13, found, 1, &count) == BM_ERR_SIZE);
+    CHECK(bm_block_decode(1, block, 13, found, 2, &count) == BM_ERR_MESSAGE);
+    CHECK(bm_block_encode(0, elements, 2, contents, 6, block, 10) == BM_ERR_SIZE);
+    CHECK(bm_block_encode(0, elements, 2, contents, 5, block, 13) == BM_ERR_VALUE);
+    const bm_element reversed[2] = {elements[1], elements[0]};
+    CHECK(bm_block_encode(0, reversed, 2, contents, 6, block, 13) == BM_ERR_VALUE);
+    CHECK(bm_block_encode(2, elements, 2, contents, 6, block, 13) == BM_ERR_CONFIG);
+
+    std::vector<uint8_t> data(300, 7), large(303);
+    const bm_element one{1, 0, 300};
+    CHECK(bm_block_encode(1, &one, 1, data.data(), 300, large.data(), 303) == BM_OK);
+    CHECK(large[0] == 0x41 && large[1] == 1 && large[2] == 44 && large[302] == 7);
+    CHECK(bm_block_decode(1, large.data(), 303, found, 2, &count) == BM_OK && count == 1);
+    CHECK(bm_block_decode(1, large.data(), 302, found, 2, &count) == BM_ERR_MESSAGE);
+}
+
+// Any bytes can arrive. The buffers have the exact size, so that the address check finds an
+// access behind the end
+void test_random_bytes() {
+    std::mt19937 random(1);
+    const bm_dci_settings s = main_setting();
+    for (int i = 0; i < 20000; ++i) {
+        const int32_t size = static_cast<int32_t>(random() % 20);
+        std::vector<uint8_t> data(static_cast<std::size_t>(size) + (size == 0));
+        for (uint8_t& b : data) b = static_cast<uint8_t>(random());
+        if (i % 2) data[0] = static_cast<uint8_t>(random() % 2 ? 34 : random() % 64);
+        bm_element elements[20] = {};
+        bm_activation activation = {};
+        bm_failure failure = {};
+        bm_report report = {};
+        report.beams = 4;
+        int32_t values[BM_DCI_MAX_FIELDS] = {};
+        int32_t count = 0;
+        for (int32_t direction : {0, 1}) {
+            if (bm_block_decode(direction, data.data(), size, elements, 20, &count) == BM_OK) {
+                for (int32_t k = 0; k < count; ++k) {
+                    CHECK(elements[k].start + elements[k].size <= size);
+                }
+            }
+        }
+        bm_activation_decode(data.data(), size, &activation);
+        bm_failure_decode(data.data(), size, &failure);
+        bm_report_decode(data.data(), 8 * size, 64, &report, 1);
+        bm_dci_decode(&s, BM_DCI_1_1, 1, data.data(), 8 * size, values);
+    }
+}
+
+}  // namespace
+
+int main() {
+    CHECK(bm_interface_version() == BM_INTERFACE_VERSION);
+    const long before = allocations;
+    test_crc();
+    test_report();
+    test_dci();
+    test_activation();
+    test_failure();
+    CHECK(allocations == before);
+    test_allocation();
+    test_block();
+    test_random_bytes();
+    if (failures == 0) std::printf("all tests passed\n");
+    return failures == 0 ? 0 : 1;
+}

@@ -52,12 +52,12 @@ The first release is a **thin but complete version** of the whole idea: from mea
 
 ## Milestones and objectives
 
-![Release plan on a cumulative story point axis: first release 125 points, later releases 131 points](images/release-roadmap.svg)
+![Release plan on a cumulative story point axis: first release 170 points, later releases 131 points](images/release-roadmap.svg)
 
 | Milestone | Objective | What is delivered | Complete when | Decision that follows |
 | --- | --- | --- | --- | --- |
 | **v0.1 Trusted evaluation** (M0) | Calculate the true best beam at `t + Δ` and score any policy | Codebook, channel, slot timing, metrics, tests | Budget functions match the [system budgets](system-budgets.md#system-budgets) within 0.1 dB, the simulated channel matches them within 0.5 dB, the [P0 reference values](specs/measurement.md#reference-values-for-p0) are reproduced within 0.5 points, and CC14 passes | Is the simulator correct enough to compare policies? |
-| **v0.2 Prediction from history** (M1) | Find out how much RSRP history alone improves the beam choice | P0, P1, baselines, GRU, selection logic | H1 is tested with five seeds and 95% intervals on unseen trajectories | Which predictor and measurement period go into v1.0? |
+| **v0.2 Prediction from history** (M1) | Find out how much RSRP history alone improves the beam choice | P0, P1, baselines, GRU, selection logic, and the [messages of all layers](../src/secure_isac/signalling/README.md) | H1 is tested with five seeds and 95% intervals on unseen trajectories | Which predictor and measurement period go into v1.0? |
 | **v1.0 Secure sensing-aided beam** (M3 and M4, first part) | Show the gain from sensing and the cost of secrecy in one scenario | P2, P3, trust gate, eavesdropper model, report | P0 to P3 are compared on UC1 to UC4, and all v1.0 corner cases pass | At which angle error and sensing period does sensing stop helping? |
 | **v1.1 Open models** (M2) | Find out whether pretraining beats the GRU | Granite TTM and Chronos-2 adapters | H2 is tested at equal latency | Keep the GRU or change the model? |
 | **v2.0 Full sensing and security** (M3 and M4, second part) | Replace the sensing model with echoes and add active attacks | Modes A and D, joint beams, UC5 to UC8 | H3 and H4 are tested over all planned conditions | Which sites justify sensing? |
@@ -96,6 +96,11 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M1.5** | Selection: Top-1, Top-K probing, search, switching margin | 5 | v0.2 | M1.1, M1.4 | CC7, CC11, and CC12 pass | In review |
 | **M1.6** | H1 experiment and graphs | 5 | v0.2 | M1.3, M1.5 | Regret and net throughput by measurement period, and P0 at its best period | Planned |
 | **M1.7** | C++ forecast check, model check, and policies P0 to P2 | 5 | v0.2 | M0.8, M1.5 | [Equal results](software-architecture.md#c-beam-core) for 10,000 inputs | Planned |
+| **M1.8** | L1 and L2 messages for beams: L1-RSRP and L1-SINR report, DCI formats 1_1 and 0_1, TCI activation, and beam failure | 8 | v0.2 | M0.8 | Bits match TS 38.212 and TS 38.321, and Python and C++ agree for 10,000 inputs | In review |
+| **M1.9** | L3 messages: device capability, beam measurement, TCI states, SRS, DRX, security activation, and re-establishment | 13 | v0.2 | M1.8 | RRC messages are written and read as defined in TS 38.331, and a device can be set up from them alone | Planned |
+| **M1.10** | Messages inside the base station: slot commands, beam ID and weights to the radio, echo data, and sensing results | 8 | v0.2 | M1.8 | Each message has a format, and formats of this study are marked | Planned |
+| **M1.11** | Messages between network units: context and QoS, ciphering state, limits, model version, neighbour beams, and counters | 8 | v0.2 | M1.9 | I1, I2, I15, and I16 pass as messages, and a missing ciphering state counts as off | Planned |
+| **M1.12** | Closed loop through messages | 8 | v0.2 | M1.5, M1.9, M1.10 | Results are equal with and without messages, and lost or damaged messages are handled | Planned |
 | **M3.1** | Sensed position of user and blocker, with error, age, and loss | 5 | v1.0 | M0.5 | Error statistics match the configuration | Planned |
 | **M3.2** | Target matching and trust gate | 5 | v1.0 | M3.1 | CC3, CC4, and CC5 pass | Planned |
 | **M3.3** | P2 and the geometric baseline | 5 | v1.0 | M1.5, M3.2 | P2 without sensing equals P1 | Planned |
@@ -128,7 +133,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M5.3** | Scheduler timing and load test with many users | 8 | v3.0 | M4.8, M5.2 | T2 misses are reported against the number of users | Planned |
 | **M5.4** | H5 result and field-trial recommendation | 3 | v3.0 | M5.3 | H5 result | Planned |
 
-**Totals:** v0.1 has 37 SP, v0.2 has 36, and v1.0 has 52, or 125 SP for the first release. v1.1 has 21, v2.0 has 89, and v3.0 has 21, or 131 SP for later releases. Design review items have no story points. "Needs" and "Done when" of the later releases are proposals.
+**Totals:** v0.1 has 37 SP, v0.2 has 81, and v1.0 has 52, or 170 SP for the first release. v1.1 has 21, v2.0 has 89, and v3.0 has 21, or 131 SP for later releases. Design review items have no story points. "Needs" and "Done when" of the later releases are proposals.
 
 ### How the status is kept
 
@@ -154,7 +159,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 
 The status changes in the same pull request as the work, so the Git history of this table shows the progress. Dates and percentages are not added by hand.
 
-**Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 7 sprints for v1.0 and 13 for the full plan. The real rate is measured during v0.1.
+**Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 9 sprints for v1.0 and 16 for the full plan. The real rate is measured during v0.1.
 
 **Critical path to v1.0:** M0.1 → M0.3 → M0.5 → M1.2 → M1.4 → M1.5 → M3.3 → M4.3 → M4.4 → R1.2 → R1.3. M3.1, M3.2, M4.1, and M4.2 can run in parallel with it.
 

@@ -19,12 +19,13 @@ scenarios -> observations -> trust -> predictors -> policies -> evaluation
 | [trust](secure_isac/trust/README.md) | Tracking and acceptance of sensing | M3.2 |
 | [predictors](secure_isac/predictors/README.md) | Forecast of RSRP for 64 beam IDs | M1.3, M1.4, M3.3 |
 | [policies](secure_isac/policies/README.md) | P0 to P3 | M1.1, M1.5, M4.2, M4.3 |
+| [signalling](secure_isac/signalling/README.md) | Messages between the layers, as bits | M1.8 to M1.12 |
 | [evaluation](secure_isac/evaluation/README.md) | Comparison with the true channel | M0.7 |
 
 ## Rules
 
 1. **No access to the truth.** `trust`, `predictors`, and `policies` must not import `scenarios` or `evaluation`. They see only an `Observation`.
-2. **One direction.** A part uses only the parts before it, and `radio`, `timing`, and `records`.
+2. **One direction.** A part uses only the parts before it, and `radio`, `timing`, `records`, and `signalling`.
 3. **No hidden values.** Numbers come from [configs](../configs/README.md), are read and checked by [config.py](secure_isac/config.py), and follow the [specifications](../docs/specs/README.md).
 4. **Same result in both languages.** The specification decides if Python and C++ differ.
 5. **Fixed seeds.** Every random value comes from a generator that is passed in.
