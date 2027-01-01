@@ -51,6 +51,7 @@ A device can switch quickly only to a beam that it knows and that is active ([3G
 | **Active set of P0** | The current beam and its nearest neighbours in the same row, 8 in total |
 | **Active set of P1 to P3** | The current beam and the known beams with the highest forecast mean. P3 takes beams that pass its secrecy test first |
 | **Beam that is not active** | It is activated by MAC CE, which takes 24.75 ms longer than a switch by DCI: 3 ms after the ACK, up to 20 ms until the next SSB, and 2 ms of processing, in place of 0.25 ms |
+| **Time of the change for P1 to P3** | A beam that is ordered in one decision can be used after 28.75 ms, and is therefore active two decisions, or 40 ms, later |
 | **During activation** | The current beam or another active beam is used. A new measurement does not restart the activation |
 
 **Interpretation:** TS 38.133 accepts a report on a signal that is linked (QCL) to the target beam. This study reads it as including the wide SSB beam. The further condition of at least −3 dB SNR is not modelled, and is the same for all policies.

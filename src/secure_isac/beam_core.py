@@ -5,15 +5,16 @@ Uses ctypes, so no further package is needed. The path of the library is always 
 never searched, so no other file can be loaded by mistake.
 """
 import ctypes
-from ctypes import POINTER, c_char, c_double, c_float, c_int32, c_int64
+from ctypes import POINTER, c_char, c_double, c_float, c_int32, c_int64, c_uint8
 from pathlib import Path
 
 import numpy as np
 
 from . import config
+from .policies.probability import Calibration
 from .predictors.network import BEAMS, INPUTS, Network
 
-INTERFACE_VERSION = 1  # BC_INTERFACE_VERSION in cpp/include/beam_core.h
+INTERFACE_VERSION = 2  # BC_INTERFACE_VERSION in cpp/include/beam_core.h
 MAX_PATTERN = 16
 POLICIES = ("P0", "P0-SSB", "P1", "P2", "P3")  # in the order of their numbers
 KINDS = ("downlink", "special", "uplink")
@@ -34,6 +35,11 @@ class _Timing(ctypes.Structure):
                 ("control_symbols", c_int32), ("advance_slots", c_int32),
                 ("conventional_use_slot", c_int32), ("predicted_use_slot", c_int32),
                 ("inactive_extra_ms", c_double), ("slot_ms", c_double)]
+
+
+class _ProbabilityCalibration(ctypes.Structure):
+    _fields_ = [(name, c_double) for name in ("top1_slope", "top1_offset", "top4_slope",
+                                              "top4_offset")]
 
 
 class _SlotTimer(ctypes.Structure):
@@ -92,6 +98,9 @@ class BeamCore:
             "bc_slot_timer_tick": (c_int32, timer, timing, c_int64, POINTER(SlotEvent)),
             "bc_slot_timer_finish": (c_int32, timer, c_int64, POINTER(c_int32)),
             "bc_unwrap_slot": (c_int32, timing, c_int64, c_int32, c_int32, slot),
+            "bc_beam_probability": (c_int32, _FLOATS, _FLOATS, POINTER(c_uint8),
+                                    POINTER(c_double), c_int32, POINTER(_ProbabilityCalibration),
+                                    POINTER(c_int32), POINTER(c_double), POINTER(c_double)),
             "bc_gru_work_size": (c_int64, POINTER(_Gru)),
             "bc_gru_forecast": (c_int32, POINTER(_Gru), _FLOATS, c_int32, c_float, _FLOATS,
                                 c_int64, _FLOATS, _FLOATS)}
@@ -106,6 +115,24 @@ class BeamCore:
     def timing(self, radio: config.Radio):
         """Timing functions with the settings of a radio."""
         return Timing(self._library, radio)
+
+    def beam_probability(self, mean, std, usable, normals, calibration: Calibration):
+        """Shortlist of four beams, and the calibrated Top-1 and Top-4 probabilities."""
+        mean, std = (np.ascontiguousarray(a, np.float32) for a in (mean, std))
+        usable = np.ascontiguousarray(usable, np.uint8)
+        normals = np.ascontiguousarray(normals, np.float64)
+        if not (mean.shape == std.shape == usable.shape == (BEAMS,) and normals.ndim == 2
+                and normals.shape[1] == BEAMS):
+            raise BeamCoreError(f"each array must have {BEAMS} beams")
+        factors = _ProbabilityCalibration(calibration.top1.slope, calibration.top1.offset,
+                                          calibration.top4.slope, calibration.top4.offset)
+        shortlist, top1, top4 = (c_int32 * 4)(), c_double(), c_double()
+        _check(self._library.bc_beam_probability(
+            mean.ctypes.data_as(_FLOATS), std.ctypes.data_as(_FLOATS),
+            usable.ctypes.data_as(POINTER(c_uint8)), normals.ctypes.data_as(POINTER(c_double)),
+            len(normals), ctypes.byref(factors), shortlist, ctypes.byref(top1),
+            ctypes.byref(top4)))
+        return [b for b in shortlist if b >= 0], top1.value, top4.value
 
     def gru(self, network: Network, calibration: float):
         """Forward pass with the weights of a trained network."""

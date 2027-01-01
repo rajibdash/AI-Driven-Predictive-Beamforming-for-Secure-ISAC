@@ -42,6 +42,12 @@ class AnglePredictor(Predictor):
         target, samples x columns. The newest report sets the level, and the vertical angle.
         With residual_s, a deviation of the report from the codebook is kept for this time.
         """
+        # Without any report in 1.28 s, all values are NaN, and the policy refuses the forecast
+        with np.errstate(invalid="ignore"):
+            return self._from_angle(rsrp_dbm, mask, now, later, later_variance, horizon_s,
+                                    residual_s)
+
+    def _from_angle(self, rsrp_dbm, mask, now, later, later_variance, horizon_s, residual_s):
         array = self.radio.array
         samples = np.arange(len(rsrp_dbm))
         newest = np.where(mask[:, -1], rsrp_dbm[:, -1], -np.inf)

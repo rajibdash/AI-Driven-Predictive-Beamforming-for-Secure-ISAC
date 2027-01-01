@@ -129,3 +129,44 @@ def test_error_of_wide_beams(radio):
     values = np.array([m.ssb(i * 160).rsrp_dbm + 113 for i in range(100)])
     assert values.mean() == pytest.approx(0, abs=0.12)
     assert values.std() == pytest.approx(1, abs=0.1)
+
+
+# Extra measurements (docs/specs/policy.md, extended setting) ------------------------------
+
+def test_probe_sees_the_channel_at_its_own_time(radio):
+    """Slot 185 lies between the steps of slots 160 and 200. The later one is the future."""
+    sinr = np.zeros((400, 64)) + np.arange(400)[:, None] / 10  # 0.1 dB more with each step
+    settings = with_settings(radio, error_db=0.0, strongest_step_db=0.1)
+    measured = BeamMeasurement(settings, trajectory(sinr), np.random.default_rng(1))
+    assert measured.probe(160, 185, [3, 4]).rsrp_dbm[0] == pytest.approx(-113 + 0.4)
+    assert measured.probe(160, 200, [3, 4]).rsrp_dbm[0] == pytest.approx(-113 + 0.5)
+    result = measured.extra_search(160, 185)
+    assert (result.slot, result.symbols, result.narrow.slot) == (185, 16, 185)
+
+
+@pytest.mark.parametrize("decided, slot", [(160, 159), (160, 320), (165, 185)])
+def test_extra_measurement_belongs_to_one_decision(radio, decided, slot):
+    with pytest.raises(ValueError, match="no extra beam"):
+        measurement(radio, np.zeros(64)).probe(decided, slot, [1])
+
+
+def test_errors_of_extra_measurements(radio):
+    """1 dB, independent of the regular ones, and different for each beam and decision."""
+    settings = dict(strongest_step_db=1e-6, other_step_db=1e-6)
+    path = trajectory(np.zeros((4000, 64)))
+    m = BeamMeasurement(with_settings(radio, report_all=True, search="exhaustive", **settings),
+                        path, np.random.default_rng(2))
+
+    def values(report):
+        result = np.empty(64)
+        result[report.beams] = report.rsrp_dbm + 113
+        return result
+    slots = range(0, 160_000, 160)
+    extra = np.array([values(m.probe(s, s + 25, np.arange(64))) for s in slots])
+    regular = np.array([values(m.search(s).narrow) for s in slots])
+    assert extra.std() == pytest.approx(1, abs=0.02)
+    both = np.corrcoef(np.concatenate([extra, regular], axis=1), rowvar=False)
+    assert np.abs(both - np.eye(128)).max() < 0.2
+    # The wide and the narrow beams of an extra search do not share an error either
+    wide = np.array([m._extra_values(s, s + 25)[0][:8] + 113 for s in slots])
+    assert np.abs(np.corrcoef(np.concatenate([wide, extra], 1), rowvar=False)[:8, 8:]).max() < 0.2

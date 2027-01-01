@@ -1,6 +1,6 @@
 # C++ beam core
 
-**Status:** M0.8. The slot rules, the deadline rule, the slot timer, and the forward pass of the GRU exist. The beam decision follows in M1.7, and the secrecy table in v1.0.
+**Status:** M0.8 and M1.5. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The beam decision follows in M1.7, and the secrecy table in v1.0.
 
 The core contains the parts that a base station must run on time. Its rules are in the [software architecture](../docs/software-architecture.md#c-beam-core). Python is still the reference: both languages must give equal results.
 
@@ -10,6 +10,8 @@ The core contains the parts that a base station must run on time. Its rules are 
 | `src/timing.cpp` | Slots of reports, HARQ-ACK, grants, and beam changes, and the deadline rule |
 | `src/slot_timer.cpp` | Start of each slot, missed slots, decision times, work budget, and frame numbers |
 | `src/gru.cpp` | GRU forecast of mean and deviation for 64 beam IDs |
+| `src/probability.cpp` | Top-1 and Top-4 probability, and their calibration |
+| `runtime/forecast_pool.hpp` | Forecasts for many users on several threads |
 | `runtime/latest.hpp` | Passes the newest forecast between two threads without a lock |
 | `runtime/slot_loop.cpp` | Real-time loop that uses all of these parts |
 | `tests/` | Tests in C++ and C, and the time measurement of the GRU |
@@ -26,6 +28,43 @@ ctest --test-dir build/cpp
 ```
 
 Add `-DBC_SANITIZE=ON` for address errors and undefined behaviour, or `-DBC_SANITIZE_THREAD=ON` for data races, each in its own build folder. CI runs all three builds.
+
+## Many users on several threads
+
+One cycle of 20 ms needs a forecast for each user. They do not depend on each other, so several threads share them:
+
+```mermaid
+flowchart TD
+    A["Slot thread: start a cycle<br>one atomic write, no lock"] --> B["First worker: sort users<br>by time left"]
+    B --> C["Each worker: take the next user"]
+    C --> D{"Deadline passed?"}
+    D -- No --> E["GRU forecast, then<br>Top-1 and Top-4 probability"]
+    D -- Yes --> F["Skip: the older forecast<br>is used"]
+    E --> G["Publish the result<br>for the slot thread"]
+    G --> H{"Users left?"}
+    F --> H
+    H -- Yes --> C
+    H -- No --> I["Worker is done"]
+```
+
+| Rule | Reason |
+| --- | --- |
+| The slot thread never waits. If the last cycle is still running, no new one starts | A slot lasts 125 µs, and a cycle many of them |
+| The user with the least time left comes first | Rule of the [scheduler](../docs/scheduler.md#how-missed-deadlines-are-avoided) |
+| All memory is reserved at the start, and each thread has its own work array | No allocation during operation, and no shared data between forecasts |
+| An error stays with its user | One wrong input does not stop the others |
+
+The tests require exactly the same numbers for 1, 2, and 4 threads as for single calls. The thread sanitizer checks for data races in CI.
+
+**Measured** on the laptop below, while three trainings and other programs were running: median of 21 cycles, 160 ms period, 256 samples for the probability.
+
+| Users | 1 thread | 2 threads | 4 threads | 8 threads |
+| ---: | ---: | ---: | ---: | ---: |
+| 64 | 10.6 ms | 5.6 ms | 3.0 ms | 1.7 ms |
+| 256 | 49.9 ms | 22.8 ms | 12.7 ms | 6.4 ms |
+| 576 | 97.8 ms | 49.1 ms | 29.6 ms | 17.1 ms |
+
+The [scheduler page](../docs/scheduler.md#condition-for-several-users) plans 1.1 ms for 64 users, and 17 ms for a whole cycle. One thread is too slow for this (finding F30). Repeat with `build/cpp/measure_pool 8`, where 8 is the number of reports in the history.
 
 ## Slot timer
 

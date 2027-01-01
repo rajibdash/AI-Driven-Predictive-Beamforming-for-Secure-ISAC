@@ -359,10 +359,10 @@ def test_probability_check(e):
     # 70% stated and 84% true, as in finding F7
     assert quality.probability_error(np.full(100, 0.7), np.arange(100) < 84,
                                      e.statistics) == pytest.approx(0.14)
-    # Each bin has the same weight, and 1.0 belongs to the last bin.
+    # Each bin counts with its number of decisions (D46), and 1.0 belongs to the last bin.
     assert quality.probability_error(
         [0.05, 0.05, 0.05, 0.85, 1.0, 0.95], [0, 0, 0, 1, 1, 0],
-        e.statistics) == pytest.approx((0.05 + 0.15 + 0.475) / 3)
+        e.statistics) == pytest.approx((3 * 0.05 + 1 * 0.15 + 2 * 0.475) / 6)
 
 
 # Intervals -----------------------------------------------------------------------------

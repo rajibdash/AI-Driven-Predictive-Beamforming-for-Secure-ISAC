@@ -20,6 +20,11 @@ class BeamReport:
     beams: np.ndarray      # narrow beam IDs, or numbers of wide beams
     rsrp_dbm: np.ndarray   # quantized. Equal values keep the order of the measurement
 
+    @classmethod
+    def lost(cls, slot: int):
+        """A report that did not arrive (CC11)."""
+        return cls(slot, np.array([], int), np.array([]))
+
     def __post_init__(self):
         self.beams.setflags(write=False)
         self.rsrp_dbm.setflags(write=False)
@@ -68,6 +73,10 @@ class BeamMeasurement:
         # Two draws, so that the errors of the wide beams do not depend on the codebook size
         self._wide = wide + noise + settings.error_db * rng.normal(size=wide.shape)
         self._narrow = narrow + noise + settings.error_db * rng.normal(size=narrow.shape)
+        # Measurements between two searches have errors of their own, one set for each decision
+        self._trajectory, self._noise = trajectory, noise
+        self._extra_error = settings.error_db * rng.normal(
+            size=(len(steps), wide.shape[1] + narrow.shape[1]))
 
     def search(self, slot: int):
         """Exhaustive or hierarchical search, as set in the configuration.
@@ -75,26 +84,50 @@ class BeamMeasurement:
         Both rounds of a hierarchical search see the channel at the same time. In a real
         system the first one is about 2 ms earlier (decision D38).
         """
+        return self._search(slot, *self._values(slot))
+
+    def _search(self, slot, wide_values, narrow_values):
         settings, array = self._radio.measurement, self._radio.array
         if settings.search == "exhaustive":
             beams, wide, symbols = np.arange(array.columns * array.rows), None, 0
         else:
-            wide = self._report(slot, self._wide, np.arange(array.wide_beams))
+            wide = self._report(slot, wide_values, np.arange(array.wide_beams))
             beams, symbols = codebook.narrow_beams(array, wide.beams[0]), array.wide_beams
         return Search(slot=slot, symbols=symbols + len(beams), wide=wide,
-                      narrow=self._report(slot, self._narrow, beams))
+                      narrow=self._report(slot, narrow_values, beams))
+
+    def probe(self, decided_slot: int, slot: int, beams):
+        """Extra measurement of a few narrow beams, ordered by the decision in decided_slot."""
+        return self._report(slot, self._extra_values(decided_slot, slot)[1], np.asarray(beams))
+
+    def extra_search(self, decided_slot: int, slot: int):
+        """Extra search, ordered by the decision in decided_slot."""
+        return self._search(slot, *self._extra_values(decided_slot, slot))
 
     def ssb(self, slot: int):
         """All wide beams, from the SSB that is sent in any case. Used by P0-SSB only."""
         beams = np.arange(self._radio.array.wide_beams)
-        return self._report(slot, self._wide, beams, all_beams=True)
+        return self._report(slot, self._values(slot)[0], beams, all_beams=True)
+
+    def _values(self, slot):
+        """Measured values of all wide and of all narrow beams."""
+        if slot not in self._index:
+            raise ValueError(f"no beam is measured in slot {slot}")
+        return self._wide[self._index[slot]], self._narrow[self._index[slot]]
+
+    def _extra_values(self, decided_slot, slot):
+        """The same between two searches. The channel is that of the last step before slot."""
+        if decided_slot not in self._index or not 0 <= slot - decided_slot < self._spacing:
+            raise ValueError(f"no extra beam is measured in slot {slot}")
+        t, number = self._trajectory, self._radio.array.wide_beams
+        step = np.searchsorted(t.slot, slot, side="right") - 1
+        error = self._extra_error[self._index[decided_slot]] + self._noise
+        return t.wide_sinr_db[step] + error[:number], t.sinr_db[step] + error[number:]
 
     def _report(self, slot, measured, beams, all_beams=False):
         """Sort the measured beams, keep the strongest ones, and quantize them."""
-        if slot not in self._index:
-            raise ValueError(f"no beam is measured in slot {slot}")
         settings = self._radio.measurement
-        values = measured[self._index[slot], beams]
+        values = measured[beams]
         number = len(beams) if all_beams or settings.report_all else settings.reported_beams
         order = np.argsort(-values, kind="stable")[:number]
         return BeamReport(slot, beams[order], quantize(settings, values[order]))

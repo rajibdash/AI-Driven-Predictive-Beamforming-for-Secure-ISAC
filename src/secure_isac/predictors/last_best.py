@@ -15,6 +15,7 @@ class LastBest(Predictor):
         below the weakest beam in it. Otherwise an old value would win after the user has moved
         on, and the floor of -125 dBm would win when the whole report is weaker than that.
         """
+        rsrp_dbm, mask, horizon_s = self.from_newest_report(rsrp_dbm, mask, horizon_s)
         steps = mask.shape[1]
         back = np.argmax(mask[:, ::-1], axis=1)  # steps since the last report of each beam
         known = mask.any(axis=1)

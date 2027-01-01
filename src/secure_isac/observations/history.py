@@ -15,7 +15,7 @@ def observe(radio: config.Radio, trajectory_id: int, slot: int, searches: list[S
     """What the network knows in a slot, without sensing.
 
     searches holds the results of the last 1.28 s, oldest first. Wide-beam reports are not
-    part of an observation (docs/review-status.md, F21).
+    part of an observation: the policy keeps their times (decision D48).
     """
     rsrp = np.zeros((len(searches), BEAMS), np.float32)
     mask = np.zeros((len(searches), BEAMS), bool)

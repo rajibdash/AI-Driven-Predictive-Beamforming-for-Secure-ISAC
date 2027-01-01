@@ -45,6 +45,7 @@ class KalmanFilter(AnglePredictor):
 
     def predict(self, rsrp_dbm, mask, horizon_s):
         """See Predictor.predict."""
+        rsrp_dbm, mask, horizon_s = self.from_newest_report(rsrp_dbm, mask, horizon_s)
         state, cov = self.track(*self.angle(rsrp_dbm, mask))
         h = horizon_s
         later = state[:, 0] + h * state[:, 1]

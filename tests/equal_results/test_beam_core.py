@@ -14,6 +14,8 @@ import pytest
 from secure_isac import beam_core
 from secure_isac.beam_core import BeamCore, BeamCoreError
 from secure_isac.config import load_policy, load_predictor, load_radio
+from secure_isac.policies import Calibration, Logistic
+from secure_isac.policies.probability import shares
 from secure_isac.predictors import history_features
 from secure_isac.predictors.network import Network
 from secure_isac.timing import slots
@@ -195,6 +197,40 @@ def test_gru_forecast(core, configs):
             largest = np.maximum(largest, [np.abs(own_mean - mean[i]).max(),
                                            np.abs(own_std - std[i]).max()])
     assert largest[0] < 0.01 and largest[1] < 0.01, largest  # dB
+
+
+def test_beam_probability(core):
+    """Random forecasts and sets of usable beams. Equal means keep the order of the beam IDs."""
+    rng = np.random.default_rng(5)
+    for _ in range(INPUTS):
+        samples = int(rng.integers(1, 64))
+        mean = np.round(rng.uniform(-120, -60) + 5 * rng.normal(size=64), int(rng.integers(0, 3)))
+        mean, std = mean.astype(np.float32), rng.uniform(0.5, 15, 64).astype(np.float32)
+        usable = rng.random(64) < rng.choice([0.05, 0.3, 1])
+        usable[rng.integers(64)] = True
+        normals = rng.normal(size=(samples, 64))
+        c = Calibration(*(Logistic(*rng.uniform([0, -2], [3, 2])) for _ in range(2)))
+        beams = np.flatnonzero(usable)
+        order = np.argsort(-mean[beams], kind="stable")[:4]
+        one, four = shares(mean[beams].astype(float), std[beams].astype(float),
+                           normals[:, beams], order)
+        shortlist, top1, top4 = core.beam_probability(mean, std, usable, normals, c)
+        assert shortlist == list(beams[order])
+        assert top1 == pytest.approx(c.top1(one, samples), abs=1e-6)
+        assert top4 == pytest.approx(c.top4(four, samples), abs=1e-6)
+
+
+def test_errors_of_the_beam_probability(core):
+    mean, std, all_beams, normals = np.zeros(64), np.ones(64), np.ones(64), np.zeros((8, 64))
+    with pytest.raises(BeamCoreError, match="out of range"):
+        core.beam_probability(mean, std, np.zeros(64), normals, Calibration())
+    for broken in (np.nan, -1.0):
+        with pytest.raises(BeamCoreError, match="out of range"):
+            core.beam_probability(mean, np.full(64, broken), all_beams, normals, Calibration())
+    with pytest.raises(BeamCoreError, match="size|small"):
+        core.beam_probability(mean, std, all_beams, normals[:0], Calibration())
+    with pytest.raises(BeamCoreError, match="64 beams"):
+        core.beam_probability(mean[:9], std, all_beams, normals, Calibration())
 
 
 def test_errors_reach_python(core, radio, configs, tmp_path):
