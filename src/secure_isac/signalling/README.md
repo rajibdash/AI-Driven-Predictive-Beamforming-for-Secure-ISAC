@@ -1,6 +1,6 @@
 # Signalling messages
 
-**Status:** the L1 and L2 messages for beams are built (M1.8), and the encoding of the L3 messages (M1.9, in progress), in Python and in [C++](../../../cpp/README.md). The simulation does not use them yet (M1.12).
+**Status:** the L1 and L2 messages for beams (M1.8) and the L3 messages (M1.9) are built, in Python and in [C++](../../../cpp/README.md). The simulation does not use them yet (M1.12).
 
 Writes and reads the messages of the [signalling record](../../../docs/signalling.md#signalling-record) as bits. Until now, the simulation passed the values from one part to the next without a message.
 
@@ -26,7 +26,7 @@ Writes and reads the messages of the [signalling record](../../../docs/signallin
 
 The MAC elements are carried in a transport block with subheaders, in the specified order, and with padding.
 
-## RRC messages (M1.9, in progress)
+## RRC messages (M1.9)
 
 RRC messages have no fixed fields: each optional field that is present moves all bits after it. They are therefore not written by hand, but follow a schema that [asn1.py](asn1.py) generates from the text of TS 38.331.
 
@@ -38,7 +38,24 @@ RRC messages have no fixed fields: each optional field that is present moves all
 | **Messages** | UE capability, RRC reconfiguration with cell group, TCI states, CSI measurement, SRS, and DRX; security mode command; re-establishment; and the answers of the device |
 | **Not supported** | Types that this study does not need, such as sidelink. They are never sent, and a received message that contains one is refused. Groups that a later release added are skipped, as their length is known |
 | **Checked with** | Bits worked out by hand, and 400 random and 400 damaged messages for each of the 4 message types, with equal results in Python and C++ |
-| **Still missing in M1.9** | The settings of this study as messages, and the setup of a device from them |
+
+## Setup of a device
+
+[device_setup.py](device_setup.py) writes the settings of this study into one RRCReconfiguration of 2,008 octets, and reads it again without any other knowledge. [rrc_setup.cpp](../../../cpp/src/rrc_setup.cpp) is the same reader in C++. Values that do not follow from other files are in [configs/device/main.yaml](../../../configs/device/main.yaml), and are assumed.
+
+| Signal | Content | Rule behind it |
+| --- | --- | --- |
+| **S1** | Number of reported beams and TCI states, and the times to switch a beam. [connection.py](connection.py) lists what the device lacks before the setup is sent | TS 38.331, `UE-NR-Capability` |
+| **S2** | Round 1: report of the 8 SSBs. Round 2: 8 narrow beams under the best one. Both on request by DCI, as periodic reports reach at most 40 ms. One more report of the SSBs every 20 ms, for P0-SSB | TS 38.214, 5.2.1 |
+| **S17** | 64 TCI states for the narrow beams, and 8 for the wide ones. A narrow beam takes its direction from its own CSI-RS, and time and frequency from the tracking signal of its wide beam | TS 38.214, 5.1.5. With at most 64 resource sets in a cell, 64 tracking signals and 8 beam sets do not fit |
+| **S15** | 16 SRS in two TDD periods, for one sweep over 16 beams of the base station | TS 38.214, 6.2.1 |
+| **S21** | Discontinuous reception is released | Off in this study |
+| **S23** | Security mode command and answer. The data counts as ciphered only after a positive answer to this command, and never with NEA0 | TS 38.331, 5.3.4 |
+| **S24** | Re-establishment request. Its proof (ShortMAC-I) must be checked before the beam history is dropped | TS 38.331, 5.3.7 |
+
+**A message with a gap is refused as a whole:** a number without a definition, a number used twice, a TCI state without an SSB at its end, or a report with more beams than its set. Python and C++ accept the same messages, which 1,200 changed setups check.
+
+**Limits:** the message holds what the beam procedures need. Control channels, data bearers, and the values of the system information are not included, and the calculation of the ShortMAC-I is not either. Changing single parts of an existing setup is not supported.
 
 ## Signals and work items
 

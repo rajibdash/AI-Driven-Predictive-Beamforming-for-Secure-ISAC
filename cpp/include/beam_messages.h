@@ -24,7 +24,7 @@ extern "C" {
 #define BM_NOEXCEPT
 #endif
 
-#define BM_INTERFACE_VERSION 2  // raised with every change of a structure or function
+#define BM_INTERFACE_VERSION 3  // raised with every change of a structure or function
 #define BM_MAX_BEAMS 4          // in one report
 #define BM_MAX_REPORTS 8        // in one message
 #define BM_MAX_RESOURCES 64     // in one resource set
@@ -190,6 +190,54 @@ BM_API int32_t bm_rrc_encode(int32_t root, const int64_t* values, int32_t count,
                              int32_t capacity, int32_t* octets) BM_NOEXCEPT;
 BM_API int32_t bm_rrc_decode(int32_t root, const uint8_t* data, int32_t octets, int64_t* values,
                              int32_t capacity, int32_t* count) BM_NOEXCEPT;
+
+// Setup of a device by RRCReconfiguration. The content is the same as in device_setup.py.
+
+#define BM_MAX_STATES 128
+#define BM_MAX_ROUNDS 63     // values of a CSI request with 6 bits, without 0
+#define BM_MAX_TRACKING 4    // CSI-RS of one tracking signal
+#define BM_MAX_SRS 16        // in one resource set
+
+typedef struct {
+    int32_t ssb;             // wide beam at the end of the chain. -1: this state does not exist
+    int32_t tracking_count;
+    int32_t tracking[BM_MAX_TRACKING];
+    int32_t resource;        // CSI-RS on the same beam, or -1 if there is only the SSB
+    int32_t path_loss;       // SSB for the uplink power
+} bm_state;
+
+typedef struct {
+    int32_t is_ssb;          // 1: the wide beams are measured on their SSB
+    int32_t count;
+    int32_t resources[BM_MAX_RESOURCES];  // in the order of the index in the report
+    int32_t states[BM_MAX_RESOURCES];     // TCI state of each CSI-RS, and -1 for an SSB
+    int32_t reported;        // beams in the report
+    int32_t measured_after;  // slots after the DCI, or -1 for the last SSB
+    int32_t reported_after;  // slots after the DCI
+} bm_round;
+
+typedef struct {
+    int32_t application_symbols;  // from the HARQ-ACK to the new beam
+    bm_state states[BM_MAX_STATES];
+    int32_t round_count;
+    bm_round rounds[BM_MAX_ROUNDS];  // the CSI request n stands for entry n - 1
+    int32_t wide_count;              // periodic report of the wide beams
+    int32_t wide_resources[BM_MAX_RESOURCES];
+    int32_t wide_reported;
+    int32_t wide_period;             // slots
+    int32_t wide_offset;
+    int32_t pucch_resource;
+    int32_t srs_count;
+    int32_t srs_period;              // slots
+    int32_t srs_slots[BM_MAX_SRS];
+    int32_t srs_symbols[BM_MAX_SRS];
+    int32_t sleeps;                  // discontinuous reception
+} bm_setup;
+
+// values is working memory of the caller, as for bm_rrc_decode. 16 numbers for each octet are
+// enough for a message of this kind. After an error, the content of setup is not defined.
+BM_API int32_t bm_setup_read(const uint8_t* data, int32_t octets, int64_t* values,
+                             int32_t capacity, bm_setup* setup) BM_NOEXCEPT;
 
 #ifdef __cplusplus
 }

@@ -252,6 +252,25 @@ class Signalling:
 
 
 @dataclass(frozen=True)
+class DeviceOptions:
+    """Values of the RRC messages that set up a device and do not follow from other files."""
+
+    cell_id: int
+    beam_switch_symbols: Literal[14, 28, 48, 224, 336]
+    tracking_period_slots: Literal[80, 160, 320, 640]
+    srs_period_slots: Literal[80, 160, 320, 640]
+    srs_bandwidth_index: int
+    pucch_resource: int
+    ciphering: Literal["nea0", "nea1", "nea2", "nea3"]
+    integrity: Literal["nia1", "nia2", "nia3"]
+
+    def __post_init__(self):
+        for name, high in (("cell_id", 1007), ("srs_bandwidth_index", 63),
+                           ("pucch_resource", 127)):
+            _require(0 <= getattr(self, name) <= high, f"{name} must be from 0 to {high}")
+
+
+@dataclass(frozen=True)
 class PathLoss:
     """Path loss and shadowing for one state, LOS or NLOS (TR 38.901)."""
 
@@ -734,6 +753,11 @@ def _load(cls, path):
 def load_radio(path):
     """Load a file of configs/radio."""
     return _load(Radio, path)
+
+
+def load_device_options(path):
+    """Load a file of configs/device."""
+    return _load(DeviceOptions, path)
 
 
 def load_signalling(path):

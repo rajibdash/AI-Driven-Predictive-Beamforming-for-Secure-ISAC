@@ -160,3 +160,4 @@ Other ::= SEQUENCE { a BOOLEAN }
 def test_table_of_cpp_belongs_to_the_schema():
     types = json.loads(asn1.SCHEMA.read_text("utf-8"))
     assert asn1.TABLE.read_text("utf-8") == asn1.write_table(types)
+    assert asn1.PLACES_FILE.read_text("utf-8") == asn1.write_places(types)

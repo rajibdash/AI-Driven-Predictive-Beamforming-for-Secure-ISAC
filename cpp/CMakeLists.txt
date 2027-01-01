@@ -28,7 +28,7 @@ add_library(beam_core SHARED src/timing.cpp src/slot_timer.cpp src/gru.cpp
             src/probability.cpp)
 # L1, L2, and L3 messages. A library of its own, as the beam core does not need them
 add_library(beam_messages SHARED src/beam_report.cpp src/dci.cpp src/mac.cpp
-            src/rrc.cpp)
+            src/rrc.cpp src/rrc_setup.cpp)
 foreach(library beam_core beam_messages)
   target_include_directories(${library} PUBLIC include)
   # Only the functions of the C interface are visible, and no exception can leave them

@@ -8,7 +8,7 @@ Only the types in KEPT are written in full. Any other type is marked as not supp
 presence bit is still sent as 0, and a received message that contains it is refused.
 
     python -m secure_isac.signalling.asn1 FILE     (the text between ASN1START and ASN1STOP)
-    python -m secure_isac.signalling.asn1 --table  (only the C++ table, from the JSON file)
+    python -m secure_isac.signalling.asn1 --table  (only the C++ files, from the JSON file)
 """
 import json
 import re
@@ -17,6 +17,7 @@ from pathlib import Path
 
 SCHEMA = Path(__file__).with_name("rrc_schema.json")
 TABLE = Path("cpp/src/rrc_schema.inc")
+PLACES_FILE = Path("cpp/src/rrc_places.inc")
 SOURCE = "TS 38.331 V17.18.0"
 
 ROOTS = ("DL-DCCH-Message", "UL-DCCH-Message", "UL-CCCH-Message", "UE-NR-Capability")
@@ -44,7 +45,7 @@ CSI-MeasConfig CSI-ReportConfig CSI-ResourceConfig CSI-AperiodicTriggerStateList
 CSI-AperiodicTriggerState CSI-AssociatedReportConfigInfo NZP-CSI-RS-ResourceSet
 NZP-CSI-RS-Resource CSI-RS-ResourceMapping CSI-FrequencyOccupation
 CSI-ResourcePeriodicityAndOffset CSI-SSB-ResourceSet CSI-ReportPeriodicityAndOffset
-PUCCH-CSI-Resource
+PUCCH-CSI-Resource PathlossReferenceRS-r17
 """.split())
 LARGEST_BITS = 62   # of a bit string, which is one number in C++
 LARGEST_FLAGS = 64  # optional fields of a sequence, which are one number in C++
@@ -257,6 +258,66 @@ def check(types):
         visit(name, kind)
 
 
+# Places in the definitions that cpp/src/rrc_setup.cpp uses by name
+PLACES = """
+DL-DCCH-Message/message DL-DCCH-MessageType/c1 DL-DCCH-MessageType/c1/rrcReconfiguration
+RRCReconfiguration/criticalExtensions RRCReconfiguration/criticalExtensions/rrcReconfiguration
+RRCReconfiguration-IEs/nonCriticalExtension RRCReconfiguration-v1530-IEs/masterCellGroup
+CellGroupConfig/mac-CellGroupConfig CellGroupConfig/spCellConfig MAC-CellGroupConfig/drx-Config
+SpCellConfig/spCellConfigDedicated ServingCellConfig/initialDownlinkBWP
+ServingCellConfig/uplinkConfig ServingCellConfig/csi-MeasConfig ServingCellConfig/mimoParam-r17
+MIMOParam-r17/unifiedTCI-StateType-r17 MIMOParam-r17/unifiedTCI-StateType-r17/joint
+BWP-DownlinkDedicated/pdsch-Config PDSCH-Config/dl-OrJointTCI-StateList-r17
+PDSCH-Config/dl-OrJointTCI-StateList-r17/explicitlist
+PDSCH-Config/dl-OrJointTCI-StateList-r17/explicitlist/dl-OrJointTCI-StateToAddModList-r17
+PDSCH-Config/beamAppTime-r17 TCI-State/tci-StateId TCI-State/qcl-Type1 TCI-State/qcl-Type2
+TCI-State/pathlossReferenceRS-Id-r17 QCL-Info/referenceSignal QCL-Info/referenceSignal/csi-rs
+QCL-Info/referenceSignal/ssb QCL-Info/qcl-Type QCL-Info/qcl-Type/typeA QCL-Info/qcl-Type/typeC
+QCL-Info/qcl-Type/typeD UplinkConfig/initialUplinkBWP BWP-UplinkDedicated/srs-Config
+BWP-UplinkDedicated/pathlossReferenceRSToAddModList-r17
+PathlossReferenceRS-r17/pathlossReferenceRS-Id-r17 PathlossReferenceRS-r17/referenceSignal-r17
+PathlossReferenceRS-r17/referenceSignal-r17/ssb-Index
+SRS-Config/srs-ResourceSetToAddModList SRS-Config/srs-ResourceToAddModList
+SRS-ResourceSet/srs-ResourceIdList SRS-ResourceSet/usage SRS-ResourceSet/usage/beamManagement
+SRS-Resource/srs-ResourceId SRS-Resource/resourceMapping
+SRS-Resource/resourceMapping/startPosition SRS-Resource/resourceType
+SRS-Resource/resourceType/periodic SRS-Resource/resourceType/periodic/periodicityAndOffset-p
+CSI-MeasConfig/nzp-CSI-RS-ResourceToAddModList CSI-MeasConfig/nzp-CSI-RS-ResourceSetToAddModList
+CSI-MeasConfig/csi-SSB-ResourceSetToAddModList CSI-MeasConfig/csi-ResourceConfigToAddModList
+CSI-MeasConfig/csi-ReportConfigToAddModList CSI-MeasConfig/reportTriggerSize
+CSI-MeasConfig/aperiodicTriggerStateList NZP-CSI-RS-Resource/nzp-CSI-RS-ResourceId
+NZP-CSI-RS-Resource/qcl-InfoPeriodicCSI-RS NZP-CSI-RS-ResourceSet/nzp-CSI-ResourceSetId
+NZP-CSI-RS-ResourceSet/nzp-CSI-RS-Resources NZP-CSI-RS-ResourceSet/repetition
+NZP-CSI-RS-ResourceSet/trs-Info NZP-CSI-RS-ResourceSet/aperiodicTriggeringOffset
+NZP-CSI-RS-ResourceSet/aperiodicTriggeringOffset-r16
+NZP-CSI-RS-ResourceSet/aperiodicTriggeringOffset-r17 CSI-SSB-ResourceSet/csi-SSB-ResourceSetId
+CSI-SSB-ResourceSet/csi-SSB-ResourceList CSI-ResourceConfig/csi-ResourceConfigId
+CSI-ResourceConfig/csi-RS-ResourceSetList CSI-ResourceConfig/csi-RS-ResourceSetList/nzp-CSI-RS-SSB
+CSI-ResourceConfig/csi-RS-ResourceSetList/nzp-CSI-RS-SSB/nzp-CSI-RS-ResourceSetList
+CSI-ResourceConfig/csi-RS-ResourceSetList/nzp-CSI-RS-SSB/csi-SSB-ResourceSetList
+CSI-ReportConfig/reportConfigId CSI-ReportConfig/resourcesForChannelMeasurement
+CSI-ReportConfig/reportConfigType CSI-ReportConfig/reportConfigType/periodic
+CSI-ReportConfig/reportConfigType/periodic/reportSlotConfig
+CSI-ReportConfig/reportConfigType/periodic/pucch-CSI-ResourceList
+CSI-ReportConfig/reportConfigType/aperiodic
+CSI-ReportConfig/reportConfigType/aperiodic/reportSlotOffsetList
+CSI-ReportConfig/reportQuantity CSI-ReportConfig/reportQuantity/cri-RSRP
+CSI-ReportConfig/reportQuantity/ssb-Index-RSRP CSI-ReportConfig/groupBasedBeamReporting
+CSI-ReportConfig/groupBasedBeamReporting/disabled
+CSI-ReportConfig/groupBasedBeamReporting/disabled/nrofReportedRS
+PUCCH-CSI-Resource/pucch-Resource CSI-AperiodicTriggerState/associatedReportConfigInfoList
+CSI-AssociatedReportConfigInfo/reportConfigId CSI-AssociatedReportConfigInfo/resourcesForChannel
+CSI-AssociatedReportConfigInfo/resourcesForChannel/nzp-CSI-RS
+CSI-AssociatedReportConfigInfo/resourcesForChannel/nzp-CSI-RS/resourceSet
+CSI-AssociatedReportConfigInfo/resourcesForChannel/nzp-CSI-RS/qcl-info
+CSI-AssociatedReportConfigInfo/resourcesForChannel/csi-SSB-ResourceSet
+SetupRelease/setup
+""".split()
+# Lists of names such as n28 that stand for a number. A spare name becomes 0
+NUMBERS = """
+PDSCH-Config/beamAppTime-r17 SRS-PeriodicityAndOffset CSI-ReportPeriodicityAndOffset
+""".split()
+
 KINDS = ("none", "null", "bool", "int", "enum", "bits", "octets", "containing", "seq", "choice",
          "list")
 
@@ -308,6 +369,57 @@ def table(types):
     return nodes, links, roots
 
 
+def _inside(types, kind):
+    """Definition behind names and behind a contained message."""
+    while isinstance(kind, str) or kind[0] == "containing":
+        kind = types[kind] if isinstance(kind, str) else kind[1]
+    return kind
+
+
+def _place(types, path):
+    """Group (-1 for the root) and number of a field, an alternative, or a name in a list."""
+    first, *names = path.split("/")
+    if first == "SetupRelease":  # the same alternatives wherever it is used
+        return -1, 1
+    kind, place = types[first], (-1, -1)
+    for name in names:
+        kind = _inside(types, kind)
+        if kind[0] == "enum":
+            place = -1, kind[1].index(name)
+            continue
+        groups = [kind[1]] if kind[0] == "choice" else [kind[1], *kind[3]]
+        group, index = next((g, i) for g, fields in enumerate(groups)
+                            for i, field in enumerate(fields) if field[0] == name)
+        place, kind = (group - 1, index), groups[group][index][1]
+    return place
+
+
+def _numbers(types, path):
+    """Numbers in the names of a list or choice."""
+    first, *names = path.split("/")
+    kind = _inside(types, types[first])
+    for name in names:
+        kind = next(f[1] for fields in [kind[1], *kind[3]] for f in fields if f[0] == name)
+    names = kind[1] if kind[0] == "enum" else [n for n, _ in kind[1]]
+    return [0 if n.startswith("spare") else int(re.sub(r"^[a-z]+", "", n)) for n in names]
+
+
+def write_places(types):
+    """Text of the C++ constants."""
+    def name(path):
+        return "_".join(re.split(r"\W", path))
+    lines = ["// Author: Rajib Dash", "//",
+             f"// Places in the RRC definitions of {SOURCE}. Written by",
+             "// src/secure_isac/signalling/asn1.py. Do not change this file by hand."]
+    for path in PLACES:
+        group, index = _place(types, path)
+        lines.append(f"constexpr Place {name(path)}{{{group}, {index}}};")
+    for path in NUMBERS:
+        values = ", ".join(map(str, _numbers(types, path)))
+        lines += [f"constexpr int32_t numbers_{name(path)}[] = {{", f"    {values}}};"]
+    return "\n".join([*lines, ""])
+
+
 def write_table(types):
     """Text of the C++ table."""
     nodes, links, roots = table(types)
@@ -330,7 +442,9 @@ def main(arguments):
         lines = ",\n".join(f"{json.dumps(k)}: {json.dumps(v, separators=(',', ':'))}"
                            for k, v in sorted(types.items()))
         SCHEMA.write_text("{\n" + lines + "\n}\n", "utf-8")
-    TABLE.write_text(write_table(json.loads(SCHEMA.read_text("utf-8"))), "utf-8")
+    types = json.loads(SCHEMA.read_text("utf-8"))
+    TABLE.write_text(write_table(types), "utf-8")
+    PLACES_FILE.write_text(write_places(types), "utf-8")
 
 
 if __name__ == "__main__":

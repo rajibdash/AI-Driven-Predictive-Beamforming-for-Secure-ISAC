@@ -1,12 +1,14 @@
 # Author: Rajib Dash
 """Python and C++ write and read the same RRC messages."""
+import copy
 import os
 import re
 
 import numpy as np
 import pytest
 
-from secure_isac.signalling import asn1, native, uper
+from secure_isac.config import load_device_options, load_experiment, load_signalling
+from secure_isac.signalling import asn1, device_setup, native, uper
 from secure_isac.signalling.bits import MessageError
 
 MESSAGES = 400  # of each type
@@ -112,3 +114,83 @@ def test_random_messages(library, name):
 def test_values_that_cannot_be_sent(library, name, value):
     assert outcome(uper.encode_message, name, value) == "error"
     assert outcome(library.encode_rrc, name, value) == "error"
+
+
+# Setup of a device --------------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def setup_message(configs):
+    radio = load_experiment(configs / "experiment" / "h1_prediction.yaml").radio
+    return device_setup.reconfiguration(
+        radio, load_device_options(configs / "device" / "main.yaml"),
+        load_signalling(configs / "signalling" / "main.yaml"))
+
+
+def read_in_python(data):
+    return device_setup.read(uper.decode_message("DL-DCCH-Message", data))
+
+
+def test_setup_of_a_device(library, setup_message):
+    data = uper.encode_message("DL-DCCH-Message", setup_message)
+    assert library.encode_rrc("DL-DCCH-Message", setup_message) == data
+    assert library.read_setup(data) == read_in_python(data)
+
+
+def test_message_in_the_cpp_test(root, setup_message):
+    """cpp/tests/setup_message.inc holds the octets of this message."""
+    data = uper.encode_message("DL-DCCH-Message", setup_message)
+    text = (root / "cpp" / "tests" / "setup_message.inc").read_text("utf-8")
+    assert bytes(int(v, 16) for v in re.findall(r"0x(\w\w)", text)) == data
+
+
+def changed(rng, kind, value, depth):
+    """The value with one random change, some levels further down."""
+    kind = uper.resolve(kind)
+    while kind[0] == "containing":
+        kind = uper.resolve(kind[1])
+    parts = []
+    if kind[0] == "seq":
+        fields = {name: (content, optional) for name, content, optional in
+                  [*kind[1], *(f for group in kind[3] for f in group)]}
+        parts = [(name, fields[name][0]) for name in value]
+    elif kind[0] == "list":
+        parts = [(i, kind[1]) for i in range(len(value))]
+    elif kind[0] == "choice" and value[1] not in (None, {}):
+        content = dict((name, c) for name, c in kind[1])[value[0]]
+        if depth > 0:
+            return value[0], changed(rng, content, value[1], depth - 1)
+    if depth == 0 or not parts:
+        if kind[0] == "list" and len(value) > kind[2] and rng.random() < 0.5:
+            value.pop(rng.integers(len(value)))
+            return value
+        return random_value(rng, kind, 5)
+    name, content = parts[rng.integers(len(parts))]
+    if kind[0] == "seq" and fields[name][1] and rng.random() < 0.03:
+        del value[name]
+    else:
+        value[name] = changed(rng, content, value[name], depth - 1)
+    return value
+
+
+@pytest.mark.parametrize("seed", range(4))
+def test_changed_setup(library, setup_message, seed):
+    """Both readers accept the same messages, and read the same setup from them."""
+    rng = np.random.default_rng(seed)
+    path = ("message", "c1", "rrcReconfiguration", "criticalExtensions", "rrcReconfiguration",
+            "nonCriticalExtension", "masterCellGroup", "spCellConfig", "spCellConfigDedicated")
+    results = []
+    for _ in range(300):
+        message = copy.deepcopy(setup_message)
+        cell = device_setup.follow(message, *path)
+        for _ in range(rng.integers(1, 3)):
+            changed(rng, "ServingCellConfig", cell, int(rng.integers(3, 14)))
+        data = uper.encode("DL-DCCH-Message", message)
+        if len(data) > uper.MAX_OCTETS:
+            continue
+        result = outcome(read_in_python, data)
+        assert outcome(library.read_setup, data) == result
+        results.append(result)
+    refused = results.count("error")
+    original = device_setup.read(setup_message)
+    others = sum(r not in ("error", original) for r in results)
+    assert refused > 20 and others > 20 and len(results) > 250

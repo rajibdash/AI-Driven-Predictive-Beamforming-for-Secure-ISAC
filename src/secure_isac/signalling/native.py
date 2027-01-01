@@ -9,10 +9,10 @@ from ctypes import POINTER, byref, c_char_p, c_int32, c_int64, c_uint32
 from pathlib import Path
 
 from .. import config
-from . import asn1, beam_report, dci, mac, rrc_values
+from . import asn1, beam_report, dci, device_setup, mac, rrc_values
 from .bits import Message, MessageError
 
-INTERFACE_VERSION = 2  # BM_INTERFACE_VERSION
+INTERFACE_VERSION = 3  # BM_INTERFACE_VERSION
 CRCS = ("24A", "24B", "24C", "16", "11", "6")  # in the order of their numbers
 FORMATS = ("1_1", "0_1")
 DIRECTIONS = ("downlink", "uplink")
@@ -49,6 +49,26 @@ class _Element(ctypes.Structure):
     _fields_ = [("number", c_int32), ("start", c_int32), ("size", c_int32)]
 
 
+class _State(ctypes.Structure):
+    _fields_ = [("ssb", c_int32), ("tracking_count", c_int32), ("tracking", c_int32 * 4),
+                ("resource", c_int32), ("path_loss", c_int32)]
+
+
+class _Round(ctypes.Structure):
+    _fields_ = [("is_ssb", c_int32), ("count", c_int32), ("resources", c_int32 * 64),
+                ("states", c_int32 * 64), ("reported", c_int32), ("measured_after", c_int32),
+                ("reported_after", c_int32)]
+
+
+class _Setup(ctypes.Structure):
+    _fields_ = [("application_symbols", c_int32), ("states", _State * 128),
+                ("round_count", c_int32), ("rounds", _Round * 63), ("wide_count", c_int32),
+                ("wide_resources", c_int32 * 64), ("wide_reported", c_int32),
+                ("wide_period", c_int32), ("wide_offset", c_int32), ("pucch_resource", c_int32),
+                ("srs_count", c_int32), ("srs_period", c_int32), ("srs_slots", c_int32 * 16),
+                ("srs_symbols", c_int32 * 16), ("sleeps", c_int32)]
+
+
 _INT = POINTER(c_int32)
 _ARGUMENTS = {
     "bm_crc": (c_int32, c_char_p, c_int32, POINTER(c_uint32)),
@@ -65,6 +85,7 @@ _ARGUMENTS = {
     "bm_failure_decode": (c_char_p, c_int32, POINTER(_Failure)),
     "bm_rrc_encode": (c_int32, POINTER(c_int64), c_int32, c_char_p, c_int32, _INT),
     "bm_rrc_decode": (c_int32, c_char_p, c_int32, POINTER(c_int64), c_int32, _INT),
+    "bm_setup_read": (c_char_p, c_int32, POINTER(c_int64), c_int32, POINTER(_Setup)),
     "bm_block_encode": (c_int32, POINTER(_Element), c_int32, c_char_p, c_int32, c_char_p,
                         c_int32),
     "bm_block_decode": (c_int32, c_char_p, c_int32, POINTER(_Element), c_int32, _INT)}
@@ -245,3 +266,23 @@ class BeamMessages:
         self._call("bm_rrc_decode", asn1.ROOTS.index(name), data, len(data), numbers, room,
                    byref(count))
         return rrc_values.from_numbers(name, numbers[:count.value])
+
+    def read_setup(self, data: bytes):
+        """Setup of the device from the octets of an RRCReconfiguration."""
+        room, found = 16 * len(data) + 64, _Setup()
+        self._call("bm_setup_read", data, len(data), (c_int64 * room)(), room, byref(found))
+        states = {n: device_setup.State(s.ssb, tuple(s.tracking[:s.tracking_count]),
+                                        None if s.resource < 0 else s.resource, s.path_loss)
+                  for n, s in enumerate(found.states) if s.ssb >= 0}
+        rounds = {n: device_setup.Round(
+            "ssb" if r.is_ssb else "csi-rs", tuple(r.resources[:r.count]),
+            () if r.is_ssb else tuple(r.states[:r.count]), r.reported,
+            None if r.measured_after < 0 else r.measured_after, r.reported_after)
+            for n, r in enumerate(found.rounds[:found.round_count], 1)}
+        places = zip(found.srs_slots[:found.srs_count], found.srs_symbols, strict=False)
+        return device_setup.DeviceSetup(
+            found.application_symbols, states, rounds,
+            device_setup.WideReport(tuple(found.wide_resources[:found.wide_count]),
+                                    found.wide_reported, found.wide_period, found.wide_offset,
+                                    found.pucch_resource),
+            device_setup.Sounding(found.srs_period, tuple(places)), bool(found.sleeps))

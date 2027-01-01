@@ -259,8 +259,6 @@ void test_random_bytes() {
     }
 }
 
-}  // namespace
-
 // RRC (TS 38.331). The octets are worked out by hand in tests/unit/test_uper.py.
 void test_rrc() {
     uint8_t data[16] = {};
@@ -325,6 +323,59 @@ void test_rrc_with_random_octets() {
     CHECK(accepted > 0);
 }
 
+// RRCReconfiguration of the main setting. A Python test keeps the octets up to date.
+const uint8_t kSetup[] = {
+#include "setup_message.inc"
+};
+constexpr int32_t kSetupSize = static_cast<int32_t>(sizeof(kSetup));
+
+void test_setup() {
+    static int64_t values[16 * kSetupSize];
+    static bm_setup setup;
+    CHECK(bm_setup_read(kSetup, kSetupSize, values, 16 * kSetupSize, &setup) == BM_OK);
+    CHECK(setup.application_symbols == 28 && setup.sleeps == 0);
+    // Beam 17 is in column 1 and row 1, so it is under wide beam 0
+    CHECK(setup.states[17].ssb == 0 && setup.states[17].resource == 17);
+    CHECK(setup.states[17].tracking_count == 4 && setup.states[17].tracking[0] == 64);
+    CHECK(setup.states[71].ssb == 7 && setup.states[71].resource == -1);
+    CHECK(setup.states[72].ssb == -1);
+    CHECK(setup.round_count == 9 && setup.rounds[8].is_ssb == 1);
+    const int32_t under_wide_beam_1[8] = {2, 3, 18, 19, 34, 35, 50, 51};
+    CHECK(std::equal(under_wide_beam_1, under_wide_beam_1 + 8, setup.rounds[1].resources));
+    CHECK(setup.rounds[1].reported == 4 && setup.rounds[1].measured_after == 4 &&
+          setup.rounds[1].reported_after == 13);
+    CHECK(setup.wide_period == 160 && setup.wide_count == 8 && setup.srs_count == 16);
+
+    CHECK(bm_setup_read(kSetup, kSetupSize, values, 16 * kSetupSize, nullptr) == BM_ERR_NULL);
+    CHECK(bm_setup_read(nullptr, kSetupSize, values, 16, &setup) == BM_ERR_NULL);
+    CHECK(bm_setup_read(kSetup, kSetupSize, values, 16, &setup) == BM_ERR_SIZE);
+    // A valid message that is no setup: the security mode command
+    const uint8_t other[] = {0x22, 0x09, 0x10};
+    CHECK(bm_setup_read(other, 3, values, 16, &setup) == BM_ERR_MESSAGE);
+}
+
+// Wrong bits in a real message reach the deep parts of the reader
+void test_damaged_setup() {
+    std::vector<uint8_t> data(kSetup, kSetup + kSetupSize);
+    std::vector<int64_t> values(16 * data.size());
+    std::vector<bm_setup> setup(1);
+    std::mt19937 random(7);
+    int32_t accepted = 0, refused = 0;
+    for (int32_t n = 0; n < 6000; ++n) {
+        const size_t at = random() % data.size();
+        const uint8_t old = data[at];
+        data[at] = static_cast<uint8_t>(old ^ (1U << random() % 8));
+        const int32_t status = bm_setup_read(data.data(), kSetupSize, values.data(),
+                                             static_cast<int32_t>(values.size()), setup.data());
+        CHECK(status == BM_OK || status == BM_ERR_MESSAGE);
+        (status == BM_OK ? accepted : refused) += 1;
+        data[at] = old;
+    }
+    CHECK(accepted > 0 && refused > 0);
+}
+
+}  // namespace
+
 int main() {
     CHECK(bm_interface_version() == BM_INTERFACE_VERSION);
     const long before = allocations;
@@ -334,11 +385,13 @@ int main() {
     test_activation();
     test_failure();
     test_rrc();
+    test_setup();
     CHECK(allocations == before);
     test_allocation();
     test_block();
     test_random_bytes();
     test_rrc_with_random_octets();
+    test_damaged_setup();
     if (failures == 0) std::printf("all tests passed\n");
     return failures == 0 ? 0 : 1;
 }
