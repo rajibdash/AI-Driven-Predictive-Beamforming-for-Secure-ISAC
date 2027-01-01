@@ -63,11 +63,19 @@ The design below is a proposal to build and test against. No component has been 
 
 ### Design principles
 
-1. **Predict for the time the beam is applied.** The target is the best beam at `t + Δ`, where `Δ` covers the whole path from observation to beam switch.
-2. **Keep prediction and decision separate.** The model forecasts beam quality. A separate policy picks the beam and enforces the security and resource limits, so either one can be replaced or audited alone.
-3. **Treat sensing as optional and untrusted.** Sensing input is checked for age and plausibility before use. If it fails, the system drops to the communication-only predictor.
-4. **Always keep a conventional path.** NR beam management stays available as the baseline and as the last fallback.
-5. **Use one interface for every model.** A small recurrent network and a pretrained foundation model receive the same inputs and return the same outputs, which keeps comparisons fair.
+Each principle follows from a property of predictive beamforming for secure ISAC at 28 GHz. The values come from the [system budgets](#system-budgets) and the [mathematical model](#mathematical-model-by-layer).
+
+| Principle | Technical basis | Design rule | Tested in |
+| --- | --- | --- | --- |
+| **1. Predict averaged RSRP per beam ID, not instantaneous CSI** | At 120 km/h the channel phase changes within 0.14 ms, but at 100 m a beam stays valid for 664 ms with 8 elements and 166 ms with 32 | The predictor outputs the mean and deviation of L1-RSRP at `t + Δ`, for `Δ` from 20 to 160 ms | M1 |
+| **2. Forecast all 64 beam IDs, then select** | The strongest beam may fail the secrecy limit, as beam 19 does in the [worked example](#how-the-beam-id-is-chosen) | The predictor never selects a beam. The policy ranks the 64 forecasts, applies the limits, and picks the best allowed ID | M1, M4 |
+| **3. Use sensing only when it improves the beam decision** | Sensing uses 5% of radio time, so it must raise spectral efficiency by more than 5.1%. A 3° angle error costs 0.6 dB with 8 elements and 14.6 dB with 32 | Sensing enters the predictor only if it is fresh, consistent with the track, and matched to the user. A geometric beam ID also needs line of sight and an angle error below a quarter of the beamwidth | M3 |
+| **4. Apply secrecy as a limit on each beam ID** | At 100 m NLOS, 5% secrecy outage at 1 bit/s/Hz requires the eavesdropper's mean SNR to be 8.5 dB below the user's | Beam IDs with $`P_{\text{out},b} > \epsilon`$ are removed before the rate is maximized, so a higher rate cannot compensate for lost secrecy | M4 |
+| **5. Share power and beam direction between functions explicitly** | A joint beam with $`\alpha = 0.8`$ costs the user 1.0 dB and leaves sensing 7.0 dB below a dedicated beam. Illuminating a target that is also the eavesdropper raises its SNR | $`\alpha`$ is chosen subject to the sensing error and secrecy limits together | M4 |
+| **6. Finish the decision before the beam is needed** | Measurement, transport, inference, policy, and switching must all fit within `Δ` | The policy checks the remaining time before TCI indication. If it is too short, the current beam is kept and the P0 search starts | M5 |
+| **7. Compare methods at equal radio time and energy** | Hierarchical search needs only 16 measurements. Single-user inference at 10 mJ exceeds the 2.3 mJ saved by measuring 12 beams in place of 64 | Gains are reported as net throughput and delivered bits per joule, against the hierarchical P0 baseline | M1 to M5 |
+
+All predictors, from the Kalman filter and GRU to Granite TTM and Chronos-2, receive the same `Observation` record, with no data newer than time `t`, and return the same `BeamForecast` record. Differences in regret can then be attributed to the predictor.
 
 ### System view
 
@@ -132,7 +140,7 @@ E_{\text{sense}} \le E_{\max},\quad
 C_{\text{probe}} \le C_{\max}
 ```
 
-Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy rate against non-colluding eavesdroppers $`e`$, $`E_{\text{sense}}`$ is the sensing error, and $`C_{\text{probe}}`$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy uses the P0 beam with PDCP ciphering and counts the interval as a secrecy outage.
+Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy rate against non-colluding eavesdroppers $`e`$, $`E_{\text{sense}}`$ is the sensing error, and $`C_{\text{probe}}`$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy uses the P0 beam with PDCP ciphering and counts the interval as a secrecy outage ([reasons](#why-transmission-continues-when-no-beam-id-is-secure)).
 
 ### Beam prediction and beam ID selection
 
@@ -149,7 +157,9 @@ flowchart TB
     S6 --> D1{"Any allowed ID in Top-K?"}
     D1 -->|no| S6B["Apply the same limits to all 64 IDs"]
     S6B --> D2{"Any allowed ID?"}
-    D2 -->|no| F1["Secrecy infeasible: use P0 beam, rely on PDCP ciphering, log the event"]
+    D2 -->|no| F0{"PDCP ciphering active?"}
+    F0 -->|no| F3["Pause user data, log the event"]
+    F0 -->|yes| F1["Secrecy infeasible: use P0 beam with PDCP ciphering, count as secrecy outage"]
     D1 -->|yes| D3
     D2 -->|yes| D3{"Step 7: Probability that the top allowed ID is best at least 0.9?"}
     D3 -->|yes| S9["Step 9: Select allowed ID with highest expected rate"]
@@ -159,7 +169,7 @@ flowchart TB
     PR --> UP["Update RSRP and reapply the limits of Step 6"]
     SW --> UP
     UP --> D5{"Any allowed ID?"}
-    D5 -->|no| F1
+    D5 -->|no| F0
     D5 -->|yes| S9
     S9 --> D6{"Step 10: Current beam ID still within limits?"}
     D6 -->|no| D8
@@ -171,6 +181,7 @@ flowchart TB
     S12 --> S13["Step 13: Record regret, secrecy margin, and reason code"]
     K1 --> S13
     F1 --> S13
+    F3 --> S13
     F2 --> S13
 ```
 
@@ -240,6 +251,24 @@ The flowchart above uses these definitions. The numeric values are proposed and 
 | **Deadline missed** | Remaining time is shorter than TCI indication plus beam switching | Keep current beam and start P0; counted as a fallback, and as a secrecy outage if the current beam breaks the limit |
 
 A current beam that breaks a limit is replaced even when the RSRP gain is below the margin.
+
+#### Why transmission continues when no beam ID is secure
+
+When secrecy is infeasible, the policy transmits on the P0 beam with PDCP ciphering and does not stop. The reasons are:
+
+1. **The two protections are independent.** Beam selection limits the eavesdropper's SNR. PDCP ciphering protects the data even when the eavesdropper receives the signal perfectly. Losing the first does not remove the second.
+2. **Stopping creates a certain outage to avoid a possible one.** $`P_{\text{out},b}`$ above 5% means the secrecy target may be missed. Stopping reduces throughput to zero. At 758 Mbit/s, a 160 ms pause queues 15.2 MB.
+3. **Stopping can prolong the problem.** Without transmission on the serving beam, the RSRP history ages and the next forecast becomes less certain. Echoes of the data signal are also lost for tracking.
+4. **An attacker could exploit a stop rule.** Spoofed sensing that makes every beam appear insecure would become a denial-of-service attack.
+
+**What ciphering does not protect:** beam IDs, transmission timing, signal strength, and target information carried by the echoes remain observable. The fallback therefore protects data content only, and sensing leakage is still measured during these intervals.
+
+| Condition | Rule |
+| --- | --- |
+| Ciphering | PDCP user-plane ciphering must be active with a non-null algorithm. If it is not, the policy pauses user data. |
+| Accounting | The interval counts as a secrecy outage, so P3 gains no secrecy credit from the fallback. |
+| Return | The limits are checked again at every decision, and P3 resumes as soon as one beam ID is allowed. |
+| Comparison | M4 also tests a rule that pauses user data, and reports throughput, delay, and secrecy outage for both. |
 
 **Worked example** (illustrative numbers, `Δ` = 80 ms, secrecy outage limit 5%). A vehicle is moving from beam 17 towards beam 19:
 
@@ -794,7 +823,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 
 - **Method:** apply secrecy and sensing limits to the predicted beams in Sionna RT. Study a passive eavesdropper first, then sensing inference, spoofed sensing, and jamming.
 - **Beam selection:** choose the highest-rate beam ID that meets the limits. Extend this to a communication and sensing beam pair for a separate target.
-- **Measures:** secrecy rate and outage, adversary's target-position error, throughput, and sensing error.
+- **Measures:** secrecy rate and outage, adversary's target-position error, throughput, and sensing error. The ciphered fallback is compared with pausing user data.
 - **Layer impact (Beamforming, PHY, and MAC scheduler):** codebook, joint, and secure weights are compared over $`\alpha`$, angular separation, and angle error. The proportional-fair scheduler is extended to several users with secrecy limits.
 - **Budget impact:** evaluate the user, target, and eavesdropper link budgets together as transmit power and $`\alpha`$ change.
 - **Research contribution:** the trade-off between communication rate, secrecy, and sensing accuracy under prediction error.
