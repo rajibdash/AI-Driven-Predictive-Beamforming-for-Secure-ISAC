@@ -20,7 +20,7 @@ RSRP is the average over the 400 MHz band, so the powers of the paths are added 
 \mathrm{SINR}_b = \sum_{l} 10^{\left(K - PL_l\right)/10}\, g_b(u_l), \qquad K = 132.0\ \text{dB}
 ```
 
-$`K`$ is set so that an aligned beam gives 8.2 dB at 100 m NLOS, as in the README link budget. Path losses follow TR 38.901 urban micro:
+$`K`$ is set so that an aligned beam gives 8.2 dB at 100 m NLOS, as in the [link budget](../system-budgets.md#communication-link-budget). Path losses follow TR 38.901 urban micro:
 
 | State | Path loss in dB, distance $`r`$ in m | Shadowing deviation | Correlation distance |
 | --- | --- | ---: | ---: |

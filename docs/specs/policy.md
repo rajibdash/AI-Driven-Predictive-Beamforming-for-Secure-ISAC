@@ -29,7 +29,7 @@ A beam passes if the secrecy outage is at most 5%, with a minimum secrecy rate o
 \frac{1}{J}\sum_{j=1}^{J} \exp\left(-\frac{\left[2^{\,\min(\log_2(1+\gamma_j),\,7.4) - 1} - 1\right]^+}{\bar\gamma_{e,j}}\right) \le 0.05
 ```
 
-$`\gamma_j`$ is a user SINR drawn from the forecast. $`\bar\gamma_{e,j}`$ is the eavesdropper's mean SINR on this beam, at a position drawn from its 3 m error. $`J`$ = 256. The lookup table in the README covers the forecast error but not the position error.
+$`\gamma_j`$ is a user SINR drawn from the forecast. $`\bar\gamma_{e,j}`$ is the eavesdropper's mean SINR on this beam, at a position drawn from its 3 m error. $`J`$ = 256. The [lookup table](../cross-layer-model.md#security-which-beam-ids-are-allowed) covers the forecast error but not the position error.
 
 The eavesdropper's SINR follows from the path loss and the codebook gain on the direct path. Its reflections are not known to the policy. They are included in the evaluation.
 

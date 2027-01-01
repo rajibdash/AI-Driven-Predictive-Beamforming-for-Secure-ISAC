@@ -39,7 +39,7 @@ Detection assumes a false alarm probability of $`10^{-6}`$ and a target whose re
 P_d = P_{fa}^{\,1/(1+\mathrm{SINR}_s)}
 ```
 
-The angle limit is the theoretical bound in the README. Real errors are larger. The class borders are a choice for this study, not a 3GPP definition.
+The angle limit is the [theoretical bound](../cross-layer-model.md#phy-from-rsrp-to-mcs). Real errors are larger. The class borders are a choice for this study, not a 3GPP definition.
 
 ## Effect of the environment
 

@@ -1,0 +1,206 @@
+# Implementation roadmap
+
+[Back to the main README](../README.md)
+
+**Contents**
+
+- [Release strategy](#release-strategy)
+- [Milestones and objectives](#milestones-and-objectives)
+- [Work breakdown](#work-breakdown)
+- [Work packages](#work-packages)
+- [Expected outcomes](#expected-outcomes)
+
+The investigation is organized as six work packages. Each one addresses a research question, tests a stated hypothesis, and contributes a result that the next package builds on. All are planned work. The releases group them into deliverable steps, and the [work packages](#work-packages) describe the methods.
+
+| Package | Needs | Result passed on | Used by |
+| --- | --- | --- | --- |
+| **M0. Evaluation method** | None | Reference beam IDs, metrics, and system budgets | All packages |
+| **M1. Beam prediction** | M0 | P0 and P1 results, and the best simple predictor | M2, M3 |
+| **M2. Open models** | M1 | Best predictor at equal latency | M3 |
+| **M3. Sensing-aided prediction** | M1; M2 if complete | P2 results, and the conditions where sensing helps | M4 |
+| **M4. Secure beam selection** | M3 | P3 policy and its throughput cost | M5 |
+| **M5. Edge feasibility** | M4 | Measured latency, memory, and energy | Final assessment |
+
+M3 can start after M1 with the best simple predictor, and take in the M2 model later.
+
+## Release strategy
+
+The first release is a **thin but complete version** of the whole idea: from measured beams to a secure beam decision, for one user in simulation. Later releases add depth to sensing, models, and security. This shows early whether the approach works before effort goes into ray tracing and hardware.
+
+![Scope of the first release: items included, items planned for later releases, and items not planned](images/release-scope.svg)
+
+| Area | In scope for v1.0 | Out of scope for v1.0 | Planned |
+| --- | --- | --- | --- |
+| **Network** | One base station, one user | Several users and cells | v2.0 |
+| **Radio** | 28 GHz, 120 kHz, DDDSU, 16 × 4 array, 64 beam IDs | Other numerologies and bands | Not planned |
+| **Prediction** | Last-best beam, Kalman filter, GRU | Granite TTM, Chronos-2 | v1.1 |
+| **Sensing** | Angle and range of the user and of one blocker, with controlled error, age, and loss | Ray-traced echoes, SRS sensing, measured data | v2.0 |
+| **Security** | One passive eavesdropper, secrecy limit, PDCP fallback | Spoofing, jamming, sensing privacy, joint and null weights | v2.0 |
+| **Timing** | Modelled slot timing and deadlines | Measured latency and energy on hardware | v3.0 |
+| **Deliverable** | Code, tests, configurations, graphs, and report | Live radio, product code, or new 3GPP messages | Not planned |
+
+**How a release is made**
+
+1. Work is merged to `main` in small changes, each with tests.
+2. A release starts when its milestone criteria are met. New features then wait for the next release.
+3. All results are regenerated from a clean checkout with fixed seeds and configurations.
+4. Licences of code, models, and data are checked. Data that cannot be redistributed is replaced by a download script.
+5. The version is tagged with release notes that list results, known limits, and failed hypotheses.
+
+**A rejected hypothesis does not block a release.** The criteria test whether the evidence is sound, not whether the result is favourable.
+
+## Milestones and objectives
+
+![Release plan on a cumulative story point axis: first release 112 points, later releases 123 points](images/release-roadmap.svg)
+
+| Milestone | Objective | What is delivered | Complete when | Decision that follows |
+| --- | --- | --- | --- | --- |
+| **v0.1 Trusted evaluation** (M0) | Calculate the true best beam at `t + Δ` and score any policy | Codebook, channel, slot timing, metrics, tests | Budget functions match the [system budgets](system-budgets.md#system-budgets) within 0.1 dB, the simulated channel matches them within 0.5 dB, the [P0 reference values](specs/measurement.md#reference-values-for-p0) are reproduced within 0.5 points, and CC14 passes | Is the simulator correct enough to compare policies? |
+| **v0.2 Prediction from history** (M1) | Find out how much RSRP history alone improves the beam choice | P0, P1, baselines, GRU, selection logic | H1 is tested with five seeds and 95% intervals on unseen trajectories | Which predictor and measurement period go into v1.0? |
+| **v1.0 Secure sensing-aided beam** (M3 and M4, first part) | Show the gain from sensing and the cost of secrecy in one scenario | P2, P3, trust gate, eavesdropper model, report | P0 to P3 are compared on UC1 to UC4, and all v1.0 corner cases pass | At which angle error and sensing period does sensing stop helping? |
+| **v1.1 Open models** (M2) | Find out whether pretraining beats the GRU | Granite TTM and Chronos-2 adapters | H2 is tested at equal latency | Keep the GRU or change the model? |
+| **v2.0 Full sensing and security** (M3 and M4, second part) | Replace the sensing model with echoes and add active attacks | Modes A and D, joint beams, UC5 to UC8 | H3 and H4 are tested over all planned conditions | Which sites justify sensing? |
+| **v3.0 Edge feasibility** (M5) | Show whether decisions arrive in time | Exported model, latency and energy report | H5 is tested at the 99th percentile and under load | Is a field trial justified? |
+
+v1.0 gives first results for H3 and H4 with modelled sensing. Final conclusions on both wait for v2.0.
+
+## Work breakdown
+
+Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An item of 3 SP is one well-understood component with tests. They are first estimates, to be revised after v0.1.
+
+**First release: 112 SP**
+
+| ID | Work item | SP | Needs | Done when |
+| --- | --- | ---: | --- | --- |
+| **M0.1** | Repository setup, configuration, automated tests | 3 | None | Tests run on every change |
+| **M0.2** | `Observation`, `BeamForecast`, and `BeamDecision` records | 3 | M0.1 | Schema tests pass |
+| **M0.3** | Array and 64-beam codebook for 8 × 8 and 16 × 4 | 5 | M0.1 | Gain and beamwidth match theory |
+| **M0.4** | Link, SINR, secrecy, and energy functions | 5 | M0.3 | Values of the [system budgets](system-budgets.md#system-budgets) are reproduced |
+| **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | M0.3 | Path loss follows TR 38.901 |
+| **M0.6** | Slot timing with DDDSU and uplink limits | 5 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) |
+| **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | M0.4, M0.5 | Single-path test matches the analytical result |
+| | **v0.1 subtotal** | **34** | | |
+| **M1.1** | P0 with exhaustive and hierarchical search | 5 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) |
+| **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | M0.5 | No trajectory is shared between splits |
+| **M1.3** | Last-best beam and Kalman filter | 3 | M1.2 | Reference regret is reported |
+| **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | M1.2 | Trains from a fixed seed, calibration is reported |
+| **M1.5** | Selection: Top-1, Top-K probing, search, switching margin | 5 | M1.1, M1.4 | CC7, CC11, and CC12 pass |
+| **M1.6** | H1 experiment and graphs | 5 | M1.3, M1.5 | Regret and net throughput by measurement period, and P0 at its best period |
+| | **v0.2 subtotal** | **31** | | |
+| **M3.1** | Sensed position of user and blocker, with error, age, and loss | 5 | M0.5 | Error statistics match the configuration |
+| **M3.2** | Target matching and trust gate | 5 | M3.1 | CC3, CC4, and CC5 pass |
+| **M3.3** | P2 and the geometric baseline | 5 | M1.5, M3.2 | P2 without sensing equals P1 |
+| **M3.4** | Masked, delayed, and shuffled sensing tests | 3 | M3.3 | First H3 result |
+| **M4.1** | Passive eavesdropper with uncertain position | 3 | M0.4 | SINR gap matches the [eavesdropper table](system-budgets.md#eavesdropper-sinr-and-the-allowed-beam-ids) |
+| **M4.2** | Secrecy outage and allowed beam IDs | 5 | M4.1, M1.4 | Limits match the table with forecast error |
+| **M4.3** | P3 with PDCP fallback | 5 | M4.2, M3.3 | CC1 and CC15 pass |
+| **M4.4** | Secrecy and throughput experiment | 3 | M4.3 | First H4 result |
+| **R1.1** | Corner case and deadline tests | 5 | M4.3 | All v1.0 corner cases pass |
+| **R1.2** | Graphs, report, model and data descriptions | 5 | M3.4, M4.4 | Each claim links to a result file |
+| **R1.3** | Clean rebuild, licence check, tag | 3 | R1.1, R1.2 | A second person reproduces the results |
+| | **v1.0 subtotal** | **47** | | |
+
+**Later releases: 123 SP**
+
+| ID | Work item | SP | Release |
+| --- | --- | ---: | --- |
+| **M2.1** | Granite TTM adapter | 5 | v1.1 |
+| **M2.2** | Chronos-2 adapter | 5 | v1.1 |
+| **M2.3** | Fine-tuning with 1%, 10%, and 100% of the data; CC13 | 8 | v1.1 |
+| **M2.4** | H2 experiment at equal latency | 3 | v1.1 |
+| **M3.5** | Mode A echoes in Sionna RT | 13 | v2.0 |
+| **M3.6** | Mode D sensing with SRS | 8 | v2.0 |
+| **M3.7** | Check against measured data | 8 | v2.0 |
+| **M3.8** | H3 over speed, horizon, and angle error | 5 | v2.0 |
+| **M4.5** | Joint and secure-null weights | 8 | v2.0 |
+| **M4.6** | Separate target and beam pair (UC5) | 8 | v2.0 |
+| **M4.7** | Spoofing, jamming, and false SRS (CC6) | 8 | v2.0 |
+| **M4.8** | Multi-user scheduler with [RRM algorithms](scheduler.md#rrm-algorithms-in-the-scheduler) and secrecy limits (UC6) | 13 | v2.0 |
+| **M4.9** | Neighbouring-cell beams and device rotation (UC7, CC16) | 5 | v2.0 |
+| **M4.10** | Sensing privacy (UC8) and full H4 experiment | 5 | v2.0 |
+| **M5.1** | Model export and beam ID comparison | 5 | v3.0 |
+| **M5.2** | Latency and energy measurement | 5 | v3.0 |
+| **M5.3** | Scheduler timing and load test with many users | 8 | v3.0 |
+| **M5.4** | H5 result and field-trial recommendation | 3 | v3.0 |
+
+**Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 6 sprints for v1.0 and 12 for the full plan. The real rate is measured during v0.1.
+
+**Critical path to v1.0:** M0.1 → M0.3 → M0.5 → M1.2 → M1.4 → M1.5 → M3.3 → M4.3 → M4.4 → R1.2 → R1.3. M3.1, M3.2, M4.1, and M4.2 can run in parallel with it.
+
+| Risk | Effect | Response |
+| --- | --- | --- |
+| The net gain is small even with good prediction | H1b is not supported | Report the region where P0 is sufficient, and the uplink and device savings separately |
+| Sensing gives no gain over history | H3 is not supported | Report the limit of angle error and age; v1.0 remains valid as a benchmark |
+| The simulator favours one policy | Wrong conclusions | M0 is checked against analytical cases before any model is trained |
+| Dataset licence does not allow use | M1.2 or M3.7 is delayed | v1.0 can run on trajectories generated by M0.5 |
+| GRU is overconfident on new trajectories | Unsafe direct selection | Calibrate on validation data, then use Top-K probing |
+| Effort is underestimated | v1.0 is late | Reduce the number of conditions first, and keep tests and corner cases |
+
+## Work packages
+
+### M0. Evaluation method
+
+- **Method:** fix the [signalling decisions](signalling.md#decisions-to-fix-before-implementation), codebook, beam IDs, and time reference. Compute the best beam ID at `t + Δ` for every sample, and verify regret and secrecy rate against an analytical single-path channel.
+- **Beam selection:** establishes the reference beam ID used to assess all policies.
+- **Layer impact (RF, beamforming, and PHY):** array size, weights $`\mathbf{w}_b`$ for each beam ID, SSB and CSI-RS periods, numerology, and beam application delay are fixed and recorded.
+- **Budget impact:** reproduce the link, pointing, resource, and energy values of the [system budgets](system-budgets.md#system-budgets) in the simulator.
+- **Research contribution:** a reproducible evaluation method that accounts for the delay between measurement and beam application.
+- **Operator benefit:** common KPIs for comparing beam-management methods.
+
+### M1. Beam prediction from communication history
+
+- **Method:** predict the RSRP of all 64 beams at `t + Δ` from a measured subset and its history. Compare P0, last-best beam, a Kalman filter, and a GRU on DeepMIMO trajectories.
+- **Beam selection:** rank the predicted values and select from the Top-K beam IDs.
+- **Measures:** regret, Top-K accuracy, beam-failure rate, and probing overhead.
+- **Layer impact (PHY, MAC beam control, and RRC):** the measured CSI-RS set, report period, and number of reported beams are varied. Exhaustive, hierarchical, and predicted searches are compared at equal measurement cost.
+- **Budget impact:** compare net throughput at every measurement period, since regret alone hides the overhead.
+- **Research contribution:** the longest measurement period that prediction supports, by speed, distance, and beamwidth.
+- **Operator benefit:** the uplink symbols and device measurements that can be saved at the same service.
+
+### M2. Open pretrained models
+
+- **Method:** compare Granite TTM and Chronos-2 with the GRU, zero-shot and after fine-tuning on 1%, 10%, and 100% of the training data. A randomly initialized copy isolates the effect of pretraining.
+- **Beam selection:** use forecast uncertainty to choose between direct selection, Top-K probing, and a full sweep.
+- **Measures:** regret, uncertainty calibration, inference time, and memory.
+- **Layer impact (PHY and MAC beam control):** forecast uncertainty sets the probing size K, the MCS margin, and the switching margin.
+- **Budget impact:** report inference energy per decision, with and without batching, next to the regret gain.
+- **Research contribution:** evidence on whether general time-series pretraining transfers to radio beam dynamics.
+- **Operator benefit:** an estimate of the data needed to adapt a model to a new site.
+
+### M3. Sensing-aided prediction
+
+- **Method:** track the target, associate it with the served user, and predict its angle at `t + Δ`. Combine this with communication history. Compare [sensing modes](sensing-and-antennas.md#isac-sensing-modes) A and D in Sionna RT. Use DeepSense 6G and measured SRS captures to check realism.
+- **Beam selection:** sensing updates the ranking of beam IDs. The geometric choice $`b_{\text{geo}}`$ is a separate baseline.
+- **Measures:** regret, association error, outage duration, and sensing resource use. Masked, delayed, and time-shuffled sensing isolate its contribution.
+- **Layer impact (PHY, MAC scheduler, and RF):** the share of slots and power given to sensing is varied, and its cost is charged to the data rate.
+- **Budget impact:** charge sensing its downlink symbols, 0.84% to 6.7%, and 2.5 mJ per update, and compare them with the shorter interruptions.
+- **Research contribution:** the operating region, in speed, horizon, and sensing error, where sensing adds information beyond communication history.
+- **Operator benefit:** guidance on which sites and mobility conditions justify sensing resources.
+
+### M4. Secure beam selection
+
+- **Method:** apply secrecy and sensing limits to the predicted beams in Sionna RT. Study a passive eavesdropper first, then sensing inference, spoofed sensing, and jamming.
+- **Beam selection:** choose the highest-rate beam ID that meets the limits. Extend this to a communication and sensing beam pair for a separate target.
+- **Measures:** secrecy rate and outage, adversary's target-position error, throughput, and sensing error. The ciphered fallback is compared with pausing user data.
+- **Layer impact (Beamforming, PHY, and MAC scheduler):** codebook, joint, and secure weights are compared over $`\alpha`$, angular separation, and angle error. The proportional-fair scheduler is extended to several users with secrecy limits.
+- **Budget impact:** evaluate the user, target, and eavesdropper link budgets together as transmit power and $`\alpha`$ change.
+- **Research contribution:** the trade-off between communication rate, secrecy, and sensing accuracy under prediction error.
+- **Operator benefit:** the throughput cost of each protection level, to support service planning.
+
+### M5. Edge feasibility
+
+- **Method:** export the selected model and measure each term of the [timing budget](architecture.md#timing-budget) on named hardware.
+- **Beam selection:** compare the beam IDs chosen before and after export, and when decisions arrive late.
+- **Measures:** median and 99th percentile latency, memory, energy per decision, and change in regret.
+- **Layer impact (MAC scheduler, PHY, and RF):** inference is aligned with the scheduler deadline, and TCI indication and beam switching delay are included.
+- **Budget impact:** measure every term of $`E_{\text{dec}}`$ and report delivered bits per joule.
+- **Research contribution:** the relation between model size, latency, and usable prediction horizon.
+- **Operator benefit:** computing requirements for a field trial.
+
+## Expected outcomes
+
+- **M0 to M2:** a reproducible benchmark of conventional, learned, and pretrained beam prediction.
+- **M3:** a quantified account of when sensing improves beam ID selection.
+- **M4 and M5:** a characterization of the security trade-off and the practical operating limits.
+
+Each hypothesis may be supported or rejected. Both outcomes are reported, since both inform the working question.

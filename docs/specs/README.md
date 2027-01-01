@@ -1,6 +1,6 @@
 # Implementation specifications, v1.0
 
-These files give the exact values needed to build the first release. The [main README](../../README.md) explains why the study is designed this way.
+These files give the exact values needed to build the first release. The [main README](../../README.md) gives the overview, and the [architecture](../architecture.md) explains the design.
 
 **Status:** first version. The main design decisions are confirmed, and the detailed values are open for review. Reference values come from a calculation, not from measurements.
 
@@ -38,7 +38,7 @@ The values were checked together before they were written down. This led to four
 | Topic | Value | Reason |
 | --- | --- | --- |
 | **Switching margin** | 1 dB, earlier 3 dB | At 160 ms, a 3 dB margin raises P0 regret from 8.9% to 11.5%. P1 would then miss its own target through the margin alone |
-| **P0 regret, primary condition** | 9.6% | The simple model in the README gives 10.2%. This scenario uses a real road, search errors, and the 1 dB margin |
+| **P0 regret, primary condition** | 9.6% | The [simple model](../evaluation.md#operating-region) gives 10.2%. This scenario uses a real road, search errors, and the 1 dB margin |
 | **Sensing signal** | 56 symbols spread over 8.75 ms, earlier 0.5 ms | A short burst cannot separate a passing car from static clutter for 59% of its path |
 | **Secrecy target (H4)** | 5% outage where a secure beam exists; the remaining share reported separately | In 17% of positions no beam is secure, so a 5% limit over all decisions cannot be met by any policy |
 
