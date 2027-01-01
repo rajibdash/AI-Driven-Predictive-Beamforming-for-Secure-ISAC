@@ -4,7 +4,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 **Status:** Architecture and study design. No implementation or results yet.
 
-**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Open-source models](#getting-started-with-open-source-models) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes)
+**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Beam ID selection](#beam-prediction-and-beam-id-selection) · [Cross-layer design](#cross-layer-design) · [Open-source models](#getting-started-with-open-source-models) · [Operator benefits](#operator-benefits) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes)
 
 ## Objective
 
@@ -101,8 +101,8 @@ The three records passed between components are:
 | Record | Minimum fields |
 | --- | --- |
 | `Observation` | Timestamp, beam-measurement history, optional CSI, optional sensing state, age of each input, validity mask |
-| `BeamForecast` | Target time, predicted quality per beam, uncertainty, model version, inference time |
-| `BeamDecision` | Selected beam, probing set, fallback level used, reason code, predicted secrecy margin |
+| `BeamForecast` | Target time, predicted quality for every beam ID, uncertainty, model version, inference time |
+| `BeamDecision` | Selected communication beam ID, optional sensing beam ID, Top-K shortlist, probing set, fallback level used, reason code, predicted secrecy margin |
 
 ### Timing budget
 
@@ -128,6 +128,145 @@ C_{\text{probe}} \le C_{\max}
 
 Here $R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+$ is the secrecy rate against non-colluding eavesdroppers $e$, $E_{\text{sense}}$ is the sensing error, and $C_{\text{probe}}$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy reports that the problem is infeasible and uses the documented fallback.
 
+### Beam prediction and beam ID selection
+
+This section shows how a beam ID gets from measurement to transmission. The codebook has $N$ beams, and each **beam ID** is the index of one fixed beam direction. The examples use $N = 64$.
+
+```mermaid
+flowchart LR
+    A["Measure a subset of beams"] --> B["Predict quality of all beams at t + Δ"]
+    T["Predict target angle at t + Δ"] --> B
+    B --> C["Shortlist Top-K beam IDs"]
+    C --> D["Apply security and cost limits"]
+    D --> E["Probe shortlist if confidence is low"]
+    E --> F["Select beam ID and apply"]
+    F --> G["Compare with the true best beam"]
+```
+
+#### How beams are predicted
+
+Two kinds of prediction are combined. They follow the beam-management cases studied in [3GPP TR 38.843](https://www.3gpp.org/dynareport/38843.htm), where a measured set of beams (Set B) is used to predict a larger or different set (Set A).
+
+| Prediction | Question answered | Input | Output |
+| --- | --- | --- | --- |
+| **Spatial** (BM-Case1) | How good are the beams that were not measured? | RSRP of a subset, such as 16 of 64 beams | Quality of all 64 beams now |
+| **Temporal** (BM-Case2) | How good will each beam be when it is applied? | Recent history of those measurements | Quality of all 64 beams at `t + Δ` |
+| **Sensing-aided** (this study) | Where will the target be, and is a path about to be blocked? | Target range, angle, velocity, and their age | Adjusted quality of all 64 beams at `t + Δ` |
+
+The model predicts a **quality value for every beam ID**, not a single ID. This keeps good alternatives available when the strongest beam fails a security limit. Training labels are the true RSRP of every beam at `t + Δ`, and the loss rewards both accurate values and correct ranking of the best beams.
+
+#### From sensed target to beam ID
+
+1. **Track:** estimate the target's angle and motion from several sensing updates. One Doppler measurement gives only radial speed, so the angular rate must come from tracking over time.
+2. **Associate:** match the sensed target to the served user, using position and communication measurements. Without a confident match, sensing is not used for that user.
+3. **Project:** predict the angle at application time, $\hat\theta(t+\Delta)$, with its uncertainty.
+4. **Map:** find the beam ID that points best in that direction:
+
+```math
+b_{\text{geo}} = \arg\max_{b \in \{1,\dots,N\}} \left| \mathbf{a}^{H}\!\left(\hat\theta(t+\Delta)\right) \mathbf{w}_b \right|^2
+```
+
+Here $\mathbf{a}$ is the array response and $\mathbf{w}_b$ is the beam with ID $b$. This works for a clear line of sight. With blockage or strong reflections the best beam may point elsewhere, so the angle and $b_{\text{geo}}$ are inputs to the predictor and never the final choice.
+
+| Target case | Beam IDs selected | Used in |
+| --- | --- | --- |
+| The served user is also the sensed target, such as a connected vehicle | One ID serves both functions | M3, first scope |
+| The sensed target is a separate object | A pair: communication ID and sensing ID, which share power and time | M4 extension |
+
+#### How the beam ID is chosen
+
+1. **Shortlist** the Top-K beam IDs by predicted quality.
+2. **Filter** out IDs that break the limits in the [decision rule](#decision-rule).
+3. **Check confidence.** If it is high, go directly to step 4. If it is low, measure only the shortlisted beams. If it is very low, run a conventional sweep.
+4. **Select** the allowed ID with the highest expected rate. Switch only if it beats the current beam by a set margin, which prevents rapid switching between similar beams.
+5. **Apply** the ID through the normal NR beam-indication procedure, and record the reason.
+
+**Worked example** (illustrative numbers, `Δ` = 80 ms, secrecy outage limit 5%). A vehicle is moving from beam 17 towards beam 19:
+
+| Beam ID | RSRP now | Predicted RSRP at `t + Δ` | Expected rate | Secrecy outage | Outcome |
+| ---: | ---: | ---: | ---: | ---: | --- |
+| 17 | −78 dBm | −88 dBm | 410 Mbps | 2% | Best now, but fading |
+| 18 | −82 dBm | −81 dBm | 620 Mbps | 3% | **Selected by P3** |
+| 19 | −86 dBm | −79 dBm | 680 Mbps | 9% | Highest rate, but breaks the secrecy limit |
+| 20 | −91 dBm | −84 dBm | 540 Mbps | 4% | Allowed backup |
+
+P0 stays on beam 17, because it is the strongest when measured. P1 or P2 would choose beam 19 if their forecast matched this table. P3 chooses beam 18 and gives up 60 Mbps to meet the secrecy limit. The example shows three separate effects to measure: prediction gain, sensing gain, and security cost.
+
+### Cross-layer design
+
+A predicted beam ID affects more than the antenna. It changes which reference signals are sent, what the device reports, when the beam can be switched, and which users can be scheduled together.
+
+#### Impact by layer
+
+| Layer | Function in NR | Change introduced by prediction | Parameters to study |
+| --- | --- | --- | --- |
+| **RF and antenna** | Analog beam formed by phase shifters | Beams are prepared before the user arrives | Array size, phase-shifter resolution, switching time |
+| **Beamforming** | Codebook of weight vectors, one per beam ID | Codebook is searched by predicted rank | Codebook size, oversampling, wide and narrow beams |
+| **PHY** | SSB and CSI-RS measurement, L1-RSRP reporting, link adaptation | Fewer beams measured; MCS selected for the channel at `t + Δ` | CSI-RS resources and period, reported beams, RSRP quantization |
+| **MAC beam control** | TCI state activation and indication, beam failure recovery | TCI state is indicated ahead of the channel change | Indication delay, failure thresholds, switching margin |
+| **MAC scheduler** | Allocates users, slots, and resource blocks | Uses predicted rate per user and beam; reserves sensing and probing slots | Fairness, users per beam, sensing share |
+| **RRC** | Configures measurement resources, reports, and TCI states | Provides the measured set and the candidate set | Resource sets, report period, TCI state list |
+| **PDCP** | Ciphering and integrity protection | Unchanged; physical-layer secrecy is an added measure | None |
+
+#### Beamforming weights and configuration
+
+For a half-wavelength uniform linear array with $M$ elements, beam ID $b$ maps to one steering angle $\theta_b$ and one weight vector:
+
+```math
+[\mathbf{w}_b]_m = \frac{1}{\sqrt{M}}\, e^{\,j\pi m \sin\theta_b}, \qquad m = 0,\dots,M-1
+```
+
+A planar array uses the Kronecker product of a horizontal and a vertical vector. Three weight designs are studied in increasing order of hardware demand:
+
+| Design | Weights | Hardware | Used in |
+| --- | --- | --- | --- |
+| **Codebook selection** | $\mathbf{w}_b$ chosen by beam ID | Analog beamforming | M1 to M3 |
+| **Joint beam** | $\mathbf{w} \propto \sqrt{\alpha}\,\mathbf{w}_{\text{comm}} + \sqrt{1-\alpha}\,\mathbf{w}_{\text{sense}}$, where $\alpha$ sets the split between functions | Amplitude and phase control, or hybrid beamforming | M4 |
+| **Secure beam** | $\mathbf{w}_b$ projected away from the estimated eavesdropper direction $\mathbf{a}_e$ | Hybrid or digital beamforming | M4 |
+
+The secure weights, before power normalization, are:
+
+```math
+\tilde{\mathbf{w}}_b = \left(\mathbf{I} - \frac{\mathbf{a}_e \mathbf{a}_e^{H}}{\lVert \mathbf{a}_e \rVert^2}\right)\mathbf{w}_b
+```
+
+This null is only as accurate as the estimate of the eavesdropper's direction. It also reduces user gain when the two directions are close, so M4 varies the angular separation and the angle error.
+
+#### Beam search
+
+| Search method | Beam measurements for 64 beams | Main limitation |
+| --- | ---: | --- |
+| Exhaustive sweep | 64 | Measurements age during and after the sweep |
+| Hierarchical: 8 wide, then 8 narrow | 16 | A wrong wide beam misdirects the second stage; wide beams have lower gain |
+| Prediction: 16 measured, then Top-4 | 20 | Depends on prediction accuracy |
+| Prediction: 8 measured, then Top-4 | 12 | Less input information for the model |
+| Prediction: 8 measured, direct selection | 8 | No check before use |
+
+Hierarchical search already needs only 16 measurements. Prediction must therefore use fewer measurements, or give lower regret at application time, to be worthwhile. P0 includes both the exhaustive and the hierarchical search.
+
+#### Scheduler interaction
+
+With analog beamforming, one antenna panel serves one beam direction at a time, so only users covered by that beam can share the same symbols. The scheduler therefore chooses the beam and the users together. A proportional-fair form using predicted rates is:
+
+```math
+b^\star(t+\Delta) = \arg\max_{b} \sum_{u \in \mathcal{U}_b} \frac{\hat R_{u,b}(t+\Delta)}{\bar R_u(t)}
+```
+
+$\mathcal{U}_b$ is the set of users that can be co-scheduled on beam $b$, $\hat R_{u,b}$ is the predicted rate for the scheduled resources, and $\bar R_u$ is the user's average past rate. The security and sensing limits of the [decision rule](#decision-rule) still apply.
+
+- **Resource split:** data, CSI-RS, and sensing compete for the same slots.
+- **Link adaptation:** an overestimated rate raises the block error rate and HARQ retransmissions, so the MCS is selected with a margin based on forecast uncertainty.
+- **Scope:** M1 to M3 use one user, where this reduces to highest predicted rate. A multi-user extension follows in M4.
+
+#### NR constraints on the predictor
+
+- **Measurement timing:** SSBs are commonly sent every 20 ms, so a 20 ms horizon may span one SSB period. CSI-RS can supply more frequent samples at extra overhead.
+- **Limited reports:** conventional L1-RSRP reporting returns only a few beams per report, up to four in the basic configuration. A network-side model therefore may not see all 16 measured beams. The study compares a full-input case with a four-beam report.
+- **Quantized input:** reported RSRP has steps of 1 dB for the strongest beam and 2 dB for the others. The same quantization is applied in training and testing.
+- **Beam application delay:** the new TCI state takes effect only after the indication and device processing time, which is part of $T_{\text{switch}}$.
+
+Check these values against [TS 38.214](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=3216) and related specifications for the release being simulated.
+
 ### Security architecture
 
 | Threat | Where it enters | Proposed control | What to measure |
@@ -149,6 +288,8 @@ The architecture supports four policies. Splitting sensing from security shows w
 | **P2** | Sensing-aided prediction | Yes | Yes | No |
 | **P3** | Sensing-aided prediction with security policy | Yes | Yes | Yes |
 
+These policy names are specific to this study and are unrelated to the P-1, P-2, and P-3 beam procedures used in 3GPP discussions.
+
 P1 with security limits is a useful extra ablation, because it shows whether security gains depend on sensing. Report secrecy and leakage for all policies, including those that do not optimize for them.
 
 ### Initial design decisions
@@ -157,7 +298,7 @@ These are starting assumptions, open to change as evidence arrives.
 
 | Decision | Proposed starting point | Reason |
 | --- | --- | --- |
-| Deployment | Vehicular, one base station, one served user | Strong mobility effect, and the closest match to prior work and public data |
+| Deployment | Vehicular, one base station, one served user who is also the sensed target | Strong mobility effect, and the closest match to prior work and public data |
 | Prediction target | Per-beam RSRP or rate, then rank the beams | Supports regret and Top-K metrics, and suits forecasting models better than raw beam indices |
 | Sensing input | Target range, angle, and velocity, before raw echoes | Easier to audit, and noise can be controlled |
 | First eavesdropper | One passive eavesdropper with a statistical location | Simplest case that still tests the policy |
@@ -210,104 +351,138 @@ General-purpose language models are an optional later comparison. [Published wor
 4. Repeat with sensing masked, shuffled in time, and delayed. If shuffled sensing performs as well as real sensing, the gain does not come from sensing.
 5. Export the chosen model, for example to ONNX, and measure latency on the target hardware.
 
+## Operator benefits
+
+Predictive beam selection is relevant to operators because beam measurement uses radio resources and measured beams become outdated as users move. The study evaluates these potential benefits:
+
+| Potential benefit | Mechanism | KPI | Studied in |
+| --- | --- | --- | --- |
+| **Higher usable capacity** | Fewer beams are measured, leaving more resources for data | Overhead share, net throughput | M1, M2 |
+| **Improved mobility performance** | The beam is selected for the user's future position | Beam-failure rate, 5th percentile throughput | M1, M3 |
+| **Shorter blockage interruptions** | Sensing indicates a blocked path earlier | Outage duration, recovery time | M3 |
+| **Lower device measurement load** | The device measures and reports fewer beams | Measurements and reports per second | M1, M2 |
+| **Support for sensing services** | The network also estimates target position and motion | Sensing error at a given throughput | M3, M4 |
+| **Improved confidentiality** | Beam selection accounts for signal leakage | Secrecy outage, sensing leakage | M4 |
+
+**Overhead example:** measuring 16 beams and probing a Top-4 shortlist needs 20 beam measurements, compared with 64 for a full sweep. This is a 69% reduction in beam measurements. A hierarchical search already reduces this to 16, so it is the stronger reference (see [beam search](#beam-search)). The resulting throughput gain depends on the share of radio resources used for measurement, so the study reports the net gain:
+
+```math
+G_{\text{net}} = \frac{(1 - O_{\text{AI}})\, S_{\text{AI}}}{(1 - O_{\text{P0}})\, S_{\text{P0}}} - 1
+```
+
+$O$ is the share of resources used for beam measurement, feedback, and sensing, and $S$ is the achieved spectral efficiency.
+
 ## Implementation roadmap
 
-The roadmap answers the [working question](#working-question) through six milestones. Each has one objective, a weight, measurable targets, and a method for explaining its result. All milestones are **not started**.
+The investigation is organized as six work packages. Each one addresses a research question, tests a stated hypothesis, and contributes a result that the next package builds on. All are planned work.
 
 ```mermaid
 flowchart LR
-    M0["M0 Foundations: 15%"] --> M1["M1 Baselines: 20%"]
-    M1 --> M2["M2 Open models: 10%"]
-    M1 --> M3["M3 Sensing: 25%"]
+    M0["M0 Evaluation method"] --> M1["M1 Beam prediction"]
+    M1 --> M2["M2 Open models"]
+    M1 --> M3["M3 Sensing-aided prediction"]
     M2 --> M3
-    M3 --> M4["M4 Security: 20%"]
-    M4 --> M5["M5 Edge feasibility: 10%"]
+    M3 --> M4["M4 Secure beam selection"]
+    M4 --> M5["M5 Edge feasibility"]
 ```
 
-### Objectives and weights
+### Research questions and hypotheses
 
-The weight is the share of the working question that a milestone answers. It does not represent effort or time.
+The weight shows how much each package contributes to the [working question](#working-question).
 
-| Milestone | Objective | Weight | Why it has this weight |
-| --- | --- | ---: | --- |
-| **M0. Foundations** | Prove that the data, timing, and metrics are correct | 15% | Answers no research question alone, but an error here invalidates every later result |
-| **M1. Baselines** | Measure how much communication history improves on conventional NR beam management | 20% | Sets the reference for every claimed gain |
-| **M2. Open models** | Determine whether a pretrained open model beats a small trained model at equal latency | 10% | Affects model choice; the study can continue without a pretrained model |
-| **M3. Sensing** | Determine whether sensing improves future-beam selection, and under which conditions | 25% | Tests the central hypothesis |
-| **M4. Security** | Measure what confidentiality and sensing privacy cost in throughput and sensing quality | 20% | Separates this study from ordinary beam prediction |
-| **M5. Edge feasibility** | Show whether the chosen design meets its deadline on real hardware | 10% | Confirms practicality after the research questions are answered |
-| **Total** | | **100%** | |
+| Package | Research question | Hypothesis | Weight |
+| --- | --- | --- | ---: |
+| **M0** | Can beam decisions be evaluated consistently at their application time? | Method validation, no hypothesis | 15% |
+| **M1** | How well can future beam quality be predicted from communication history? | H1: P1 has at least 10% lower mean regret than P0 at equal probing overhead | 20% |
+| **M2** | Does pretraining improve prediction at equal latency? | H2: a pretrained open model has at least 5% lower mean regret than a GRU | 10% |
+| **M3** | When does sensing improve beam ID selection? | H3: P2 has at least 10% lower mean regret than P1, with a larger gain at higher speed and longer horizon | 25% |
+| **M4** | What is the trade-off between secrecy, throughput, and sensing quality? | H4: P3 keeps secrecy outage at or below 5% with at most 10% throughput loss against P2 | 20% |
+| **M5** | Can the selected method run within the beam-application deadline? | H5: the 99th percentile end-to-end time is shorter than the prediction horizon | 10% |
 
-**Scoring:** a milestone earns its full weight when all its evidence is reported, half when the main comparison is complete but an ablation or confidence interval is missing, and zero otherwise. A well-supported negative result earns full weight, because the score measures how much has been answered and not whether AI or sensing won.
+The thresholds are proposed effect sizes, chosen for this study and fixed after M0.
 
-### Milestone details
+### Common experimental method
 
-The numeric targets are **proposed starting values**, not results or standard requirements. Review them in M0, then freeze them before comparing models. Gains in regret are relative reductions in mean beam regret, and a gain counts only if its 95% confidence interval excludes zero.
+The primary measure is normalized beam regret, the share of rate lost by choosing beam $\hat b$ over the best beam at application time:
 
-#### M0. Foundations (15%)
+```math
+\rho(t+\Delta) = \frac{\max_{b} R_b(t+\Delta) - R_{\hat b}(t+\Delta)}{\max_{b} R_b(t+\Delta)}
+```
 
-- **Objective:** prove that the data, timing, and metrics are correct.
-- **Work:** build the scenario configuration, the `Observation`, `BeamForecast`, and `BeamDecision` records, the metric code, and a small channel with hand-calculated answers.
-- **Targets:** regret and secrecy rate match the hand calculation; repeated runs with one seed match; no input is newer than its observation time.
-- **Explains:** whether a later difference comes from the method or from a measurement error.
-- **Deliverable:** tested evaluation pipeline and frozen targets.
-- **If missed:** stop and fix. No later milestone can be trusted.
+| Factor | Proposed values |
+| --- | --- |
+| User speed | 30, 60, and 120 km/h |
+| Prediction horizon `Δ` | 20, 40, 80, and 160 ms in simulation; set by the sampling rate for measured data |
+| Codebook and measured beams | 64 beams, with 8, 16, or 32 measured |
+| P0 search method | Exhaustive sweep and hierarchical search |
+| Predictor input | Full measured set, and a quantized four-beam report |
+| Shortlist size K | 1, 2, 4, and 8 |
+| Sensing quality | Angle error and measurement age, varied independently |
+| Data split | Separate trajectories for training, validation, and test |
+| Statistics | At least five training seeds; 95% confidence intervals from a paired bootstrap over test trajectories |
 
-#### M1. Baselines (20%)
+### Work packages
 
-- **Objective:** measure how much communication history alone improves beam selection.
-- **Work:** compare P0 with last-best beam, a Kalman filter, and a tuned GRU or LSTM (P1) on DeepMIMO trajectories.
-- **Conditions:** 30, 60, and 120 km/h; horizons of 20, 40, 80, and 160 ms; at least five seeds; unseen trajectories.
-- **Targets:** P1 reduces regret by at least 10% against P0 at equal probing overhead, in at least one speed and horizon setting.
-- **Explains:** where prediction matters, using a speed-by-horizon map of the gain.
-- **Deliverable:** reproducible P0 versus P1 benchmark.
-- **If missed:** report where conventional beam management is sufficient, and carry the strongest baseline forward.
+#### M0. Evaluation method
 
-#### M2. Open models (10%)
+- **Method:** define the codebook, beam IDs, and time reference. Compute the best beam ID at `t + Δ` for every sample, and verify regret and secrecy rate against an analytical single-path channel.
+- **Beam selection:** establishes the reference beam ID used to assess all policies.
+- **Layer impact (RF, beamforming, and PHY):** array size, weights $\mathbf{w}_b$ for each beam ID, SSB and CSI-RS periods, numerology, and beam application delay are fixed and recorded.
+- **Research contribution:** a reproducible evaluation method that accounts for the delay between measurement and beam application.
+- **Operator benefit:** common KPIs for comparing beam-management methods.
 
-- **Objective:** determine whether pretraining is worth its cost.
-- **Work:** run Granite TTM and Chronos-2 zero-shot and fine-tuned, with the same inputs and horizons as the GRU.
-- **Targets:** at least 5% lower regret than the GRU, with 99th percentile inference time within the same budget (proposed: 10 ms).
-- **Explains:** whether a gain comes from pretraining, by comparing 1%, 10%, and 100% of the training data and a randomly initialized copy of the model.
-- **Deliverable:** model comparison covering regret, latency, memory, and training data needed.
-- **If missed:** keep the GRU for M3.
+#### M1. Beam prediction from communication history
 
-#### M3. Sensing (25%)
+- **Method:** predict the RSRP of all 64 beams at `t + Δ` from a measured subset and its history. Compare P0, last-best beam, a Kalman filter, and a GRU on DeepMIMO trajectories.
+- **Beam selection:** rank the predicted values and select from the Top-K beam IDs.
+- **Measures:** regret, Top-K accuracy, beam-failure rate, and probing overhead.
+- **Layer impact (PHY, MAC beam control, and RRC):** the measured CSI-RS set, report period, and number of reported beams are varied. Exhaustive, hierarchical, and predicted searches are compared at equal measurement cost.
+- **Research contribution:** prediction gain as a function of speed, horizon, and number of measured beams.
+- **Operator benefit:** an estimate of how much beam-measurement overhead can be saved at the same reliability.
 
-- **Objective:** determine whether sensing improves future-beam selection, and when.
-- **Work:** add range, angle, and velocity, the trust gate, and the fallback (P2). Test in Sionna RT for control and on DeepSense 6G for realism, using horizons that its sampling rate supports.
-- **Targets:** P2 reduces regret by at least 10% against P1 at equal total resource cost. With sensing lost, regret stays within 2% of P1.
-- **Explains:** which input causes the gain, by removing one sensing feature at a time and by masking, delaying, and shuffling sensing. The gain should disappear when sensing is shuffled.
-- **Deliverable:** map of when sensing helps by speed, horizon, sensing error, and sensing age.
-- **If missed:** report that sensing did not help under these conditions, and run M4 with P1 plus security limits.
+#### M2. Open pretrained models
 
-#### M4. Security (20%)
+- **Method:** compare Granite TTM and Chronos-2 with the GRU, zero-shot and after fine-tuning on 1%, 10%, and 100% of the training data. A randomly initialized copy isolates the effect of pretraining.
+- **Beam selection:** use forecast uncertainty to choose between direct selection, Top-K probing, and a full sweep.
+- **Measures:** regret, uncertainty calibration, inference time, and memory.
+- **Layer impact (PHY and MAC beam control):** forecast uncertainty sets the probing size K, the MCS margin, and the switching margin.
+- **Research contribution:** evidence on whether general time-series pretraining transfers to radio beam dynamics.
+- **Operator benefit:** an estimate of the data needed to adapt a model to a new site.
 
-- **Objective:** measure what protection costs in throughput and sensing quality.
-- **Work:** add the security-aware policy (P3) and test it in Sionna RT against a passive eavesdropper, an adversary inferring target position, spoofed sensing, and jamming.
-- **Targets:** secrecy outage of at most 5%, with at most 10% throughput loss and 10% higher sensing error than P2. The trust gate detects at least 90% of spoofed inputs while rejecting at most 5% of valid ones.
-- **Explains:** which limit drives each decision, using the recorded reason codes and by switching off one security control at a time.
-- **Deliverable:** trade-off curves for secrecy, sensing leakage, throughput, and sensing error across P0 to P3.
-- **If missed:** report the achievable trade-off and the conditions in which no beam meets the limits.
+#### M3. Sensing-aided prediction
 
-#### M5. Edge feasibility (10%)
+- **Method:** track the target, associate it with the served user, and predict its angle at `t + Δ`. Combine this with communication history. Use Sionna RT for controlled sensing error and DeepSense 6G for measured data.
+- **Beam selection:** sensing updates the ranking of beam IDs. The geometric choice $b_{\text{geo}}$ is a separate baseline.
+- **Measures:** regret, association error, outage duration, and sensing resource use. Masked, delayed, and time-shuffled sensing isolate its contribution.
+- **Layer impact (PHY, MAC scheduler, and RF):** the share of slots and power given to sensing is varied, and its cost is charged to the data rate.
+- **Research contribution:** the operating region, in speed, horizon, and sensing error, where sensing adds information beyond communication history.
+- **Operator benefit:** guidance on which sites and mobility conditions justify sensing resources.
 
-- **Objective:** show whether the chosen design meets its deadline.
-- **Work:** export the selected model and measure the full path from observation to beam switch on named hardware. Mark any radio step that is emulated.
-- **Targets:** 99th percentile end-to-end time is shorter than the prediction horizon; regret changes by at most 1% after export; energy per decision is reported.
-- **Explains:** which stage uses the time, by breaking latency down by each term in the [timing budget](#timing-budget).
-- **Deliverable:** deployment report with latency, memory, and energy.
-- **If missed:** use a smaller model or a longer horizon, then repeat the affected comparison.
+#### M4. Secure beam selection
 
-### What the project can claim at each stage
+- **Method:** apply secrecy and sensing limits to the predicted beams in Sionna RT. Study a passive eavesdropper first, then sensing inference, spoofed sensing, and jamming.
+- **Beam selection:** choose the highest-rate beam ID that meets the limits. Extend this to a communication and sensing beam pair for a separate target.
+- **Measures:** secrecy rate and outage, adversary's target-position error, throughput, and sensing error.
+- **Layer impact (Beamforming, PHY, and MAC scheduler):** codebook, joint, and secure weights are compared over $\alpha$, angular separation, and angle error. The proportional-fair scheduler is extended to several users with secrecy limits.
+- **Research contribution:** the trade-off between communication rate, secrecy, and sensing accuracy under prediction error.
+- **Operator benefit:** the throughput cost of each protection level, to support service planning.
 
-| After | Cumulative weight | Supported claim |
-| --- | ---: | --- |
-| **M1** | 35% | How conventional and learned beam selection compare |
-| **M2** | 45% | Which open model, if any, justifies its cost |
-| **M3** | 70% | Whether sensing improves beam prediction, and when |
-| **M4** | 90% | What confidentiality and sensing privacy cost |
-| **M5** | 100% | Whether the complete design is practical at the RAN edge |
+#### M5. Edge feasibility
+
+- **Method:** export the selected model and measure each term of the [timing budget](#timing-budget) on named hardware.
+- **Beam selection:** compare the beam IDs chosen before and after export, and when decisions arrive late.
+- **Measures:** median and 99th percentile latency, memory, energy per decision, and change in regret.
+- **Layer impact (MAC scheduler, PHY, and RF):** inference is aligned with the scheduler deadline, and TCI indication and beam switching delay are included.
+- **Research contribution:** the relation between model size, latency, and usable prediction horizon.
+- **Operator benefit:** computing requirements for a field trial.
+
+### Expected outcomes
+
+- **M0 to M2:** a reproducible benchmark of conventional, learned, and pretrained beam prediction.
+- **M3:** a quantified account of when sensing improves beam ID selection.
+- **M4 and M5:** a characterization of the security trade-off and the practical operating limits.
+
+Each hypothesis may be supported or rejected. Both outcomes are reported, since both inform the working question.
 
 ### Planned repository structure
 
