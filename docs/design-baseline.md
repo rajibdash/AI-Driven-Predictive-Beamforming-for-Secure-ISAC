@@ -35,7 +35,7 @@ The approval covers the frozen pages and the eight [pages for v0.1](review-statu
 
 The file [baseline.sha256](baseline.sha256) holds a checksum for each of them. CI fails if a frozen page differs from its checksum, so no page can change unnoticed. The roadmap is not frozen, as it holds the status of the work.
 
-**Changes after the approval:** [D33](decisions/README.md) (time at which PyTorch is locked), [D34](decisions/README.md) (speed limits of the user), [D35](decisions/README.md) (names and inputs of functions), and [D37 and D38](decisions/README.md) (start of the measurements, and time of the two search rounds), [D43](decisions/README.md) (functions of the C++ interface), [D44 to D48](decisions/README.md) (activation time, extra measurements, weights of ML13, beam probability in C++, and the observation record), and [D39 to D42](decisions/README.md) (simple predictors, ML11, missing values of the GRU, and training in NumPy).
+**Changes after the approval:** [D33](decisions/README.md) (time at which PyTorch is locked), [D34](decisions/README.md) (speed limits of the user), [D35](decisions/README.md) (names and inputs of functions), and [D37 and D38](decisions/README.md) (start of the measurements, and time of the two search rounds), [D43](decisions/README.md) (functions of the C++ interface), [D44 to D48](decisions/README.md) (activation time, extra measurements, weights of ML13, beam probability in C++, and the observation record), [D39 to D42](decisions/README.md) (simple predictors, ML11, missing values of the GRU, and training in NumPy), and [D49 to D52](decisions/README.md) (signalling messages, size of two reports, report intervals, and the margin of P0-SSB).
 
 ## Choices made for the freeze
 
@@ -57,13 +57,13 @@ These points were open. Each was closed with the proposal already recorded, or w
 
 ## Effect on H1
 
-P0-SSB was calculated for the freeze, and it is a stronger opponent than P0:
+P0-SSB was calculated for the freeze, and it is a stronger opponent than P0. The values were calculated again with [D51 and D52](decisions/README.md):
 
 | | Against P0 | Against P0-SSB |
 | --- | ---: | ---: |
-| Regret of the reference at 160 ms | 9.6% | 6.1% |
-| P1 regret needed for 50% less regret (H1a) | 4.8% | 3.1% |
-| P1 regret needed for more net rate than its best period (H1b) | 2.8% | 2.4% |
+| Regret of the reference at 160 ms | 8.5% | 5.7% |
+| P1 regret needed for 50% less regret (H1a) | 4.2% | 2.8% |
+| P1 regret needed for more net rate than its best period (H1b) | 2.5% | 2.3% |
 
 If P1 wins only against P0, the conclusion is limited: prediction then helps only a network that does not follow its wide beams. This is stated with the H1 result.
 

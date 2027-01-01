@@ -550,6 +550,7 @@ class Policy:
     ai_enabled: bool  # false: a person has switched the AI off
     ciphering: bool  # PDCP ciphering of the user data
     switching_margin_db: float
+    wide_beam_margin_db: float  # for following the wide beams between two measurements
     top1_limit: float  # probability for using the best beam directly
     top4_limit: float  # probability for measuring only four beams
     probability_samples: int  # for the two probabilities
@@ -558,7 +559,7 @@ class Policy:
     model_check: ModelCheck
 
     def __post_init__(self):
-        _not_negative(self, "switching_margin_db", "decision_margin_ms")
+        _not_negative(self, "switching_margin_db", "wide_beam_margin_db", "decision_margin_ms")
         _share(self, "top1_limit", "top4_limit")
         _positive(self, "probability_samples")
 

@@ -103,12 +103,12 @@ These values are calculated from the stated assumptions. They are not simulation
 
 | Measurement period | Mean regret | Net rate |
 | ---: | ---: | ---: |
-| 20 ms | 1.9% | **97.1%** |
-| 40 ms | 2.5% | **97.1%** |
-| 80 ms | 4.3% | 95.5% |
-| 160 ms | 9.6% | 90.3% |
+| 20 ms | 1.8% | 97.3% |
+| 40 ms | 2.2% | **97.4%** |
+| 80 ms | 3.6% | 96.1% |
+| 160 ms | 8.5% | 91.4% |
 
-Regret is the share of rate lost against the best beam at application time. Net rate also subtracts the measurement symbols. P1 therefore needs a regret of at most 4.8% at 160 ms to halve that of P0, and at most 2.8% to beat P0 at its best period.
+Regret is the share of rate lost against the best beam at application time. Net rate also subtracts the measurement symbols. P1 therefore needs a regret of at most 4.2% at 160 ms to halve that of P0, and at most 2.5% to beat P0 at its best period.
 
 | Finding | Consequence for the design | Details |
 | --- | --- | --- |

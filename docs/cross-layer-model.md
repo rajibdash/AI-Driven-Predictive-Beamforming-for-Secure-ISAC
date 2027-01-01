@@ -77,7 +77,7 @@ $`\mathcal{U}_b`$ is the set of users that can be co-scheduled on beam $`b`$, $`
 
 - **Measurement timing:** SSBs are commonly sent every 20 ms, so a 20 ms horizon may span one SSB period. CSI-RS can supply more frequent samples at extra overhead.
 - **Limited reports:** conventional L1-RSRP reporting returns only a few beams per report, up to four in the basic configuration. A network-side model therefore may not see all 16 measured beams. The study compares a full-input case with a four-beam report.
-- **Quantized input:** reported RSRP has steps of 1 dB for the strongest beam and 2 dB for the others. The same quantization is applied in training and testing.
+- **Quantized input:** reported RSRP has intervals of 1 dB for the strongest beam and 2 dB for the others, and the base station reads the middle of each. The same intervals are applied in training and testing.
 - **Beam application delay:** the new TCI state takes effect only after the indication and device processing time, which is part of $`T_{\text{switch}}`$.
 
 Check these values against [TS 38.214](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=3216) and related specifications for the release being simulated.
@@ -210,7 +210,7 @@ A longer period lowers $`O_{\text{BM}}`$ and raises $`\bar\rho`$. For 16 element
 | 80 ms | 0.96% | 3.1% | 96.0% | 99.0% |
 | 160 ms | 0.48% | 10.2% | 89.4% | **99.5%** |
 
-- **Consequence:** P0 is best at 40 ms. Prediction at 160 ms can add at most 2.4%, and only if its regret stays below 2.4%. The road scenario gives a similar limit of 2.8%, which is the target of H1b.
+- **Consequence:** P0 is best at 40 ms. Prediction at 160 ms can add at most 2.4%, and only if its regret stays below 2.4%. The road scenario gives a similar limit of 2.5%, which is the target of H1b.
 
 ### RLC and PDCP: effect of an outage
 

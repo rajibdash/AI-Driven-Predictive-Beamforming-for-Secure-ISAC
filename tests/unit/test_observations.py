@@ -22,12 +22,14 @@ def with_settings(radio, **values):
 
 
 @pytest.mark.parametrize("measured, reported", [
-    ([-80.4, -81.3, -83.5, -110.9], [-80, -80, -84, -110]),    # steps of 1 dB and 2 dB
-    ([-80.4, -81.5, -82.3, -111.0], [-80, -82, -82, -110]),
-    ([-80.0, -115.0, -139.0, -140.0], [-80, -110, -110, -110]),  # at most 30 dB below
-    ([-40.0, -41.9], [-44, -46]),                              # upper end of the range
-    ([-138.0, -145.0, -150.0], [-138, -140, -140]),            # lower end of the range
-    ([-143.0, -143.0], [-140, -140])])
+    ([-80.4, -81.3, -83.5, -110.3], [-80.5, -81.5, -83.5, -109.5]),  # 0, 1, and 14 steps
+    ([-80.0, -81.9, -82.1, -109.9], [-79.5, -80.5, -82.5, -108.5]),
+    ([-80.9, -80.9], [-80.5, -81.5]),                          # equal beams look 1 dB apart
+    ([-80.0, -110.5, -139.0, -140.0], [-79.5, -109.5, -109.5, -109.5]),  # 30 dB or more
+    ([-44.1, -45.0], [-44.5, -45.5]),
+    ([-44.0, -45.9], [-44, -45]), ([-40.0, -43.0], [-44, -47]),  # upper end of the range
+    ([-140.0, -140.0], [-139.5, -140]),                        # lower end of the range
+    ([-138.0, -145.0, -150.0], [-137.5, -140, -140]), ([-143.0, -143.0], [-140, -140])])
 def test_quantized_report(radio, measured, reported):
     assert quantize(radio.measurement, measured) == pytest.approx(reported)
 
@@ -70,7 +72,7 @@ def test_report_is_sinr_minus_noise(radio):
     sinr = np.full(64, -20.0)
     sinr[7] = 13.0
     report = measurement(with_settings(radio, search="exhaustive"), sinr).search(0).narrow
-    assert report.beams[0] == 7 and report.rsrp_dbm[0] == -100  # 13 - 113
+    assert report.beams[0] == 7 and report.rsrp_dbm[0] == -99.5  # from 13 - 113
 
 
 def test_measurement_error(radio):
@@ -108,7 +110,7 @@ def test_ssb_reports_all_wide_beams(radio):
     wide = np.tile(np.arange(8) * 3.0, (400, 1))
     report = measurement(radio, np.zeros(64), wide).ssb(160)
     assert list(report.beams) == [7, 6, 5, 4, 3, 2, 1, 0]
-    assert report.rsrp_dbm[0] == -92
+    assert report.rsrp_dbm[0] == -91.5
 
 
 def test_measurement_only_at_ssb_times(radio):
@@ -135,11 +137,12 @@ def test_error_of_wide_beams(radio):
 
 def test_probe_sees_the_channel_at_its_own_time(radio):
     """Slot 185 lies between the steps of slots 160 and 200. The later one is the future."""
-    sinr = np.zeros((400, 64)) + np.arange(400)[:, None] / 10  # 0.1 dB more with each step
+    # 0.1 dB more with each step, always in the middle of an interval of the report
+    sinr = np.full((400, 64), 0.05) + np.arange(400)[:, None] / 10
     settings = with_settings(radio, error_db=0.0, strongest_step_db=0.1)
     measured = BeamMeasurement(settings, trajectory(sinr), np.random.default_rng(1))
-    assert measured.probe(160, 185, [3, 4]).rsrp_dbm[0] == pytest.approx(-113 + 0.4)
-    assert measured.probe(160, 200, [3, 4]).rsrp_dbm[0] == pytest.approx(-113 + 0.5)
+    assert measured.probe(160, 185, [3, 4]).rsrp_dbm[0] == pytest.approx(-113 + 0.45)
+    assert measured.probe(160, 200, [3, 4]).rsrp_dbm[0] == pytest.approx(-113 + 0.55)
     result = measured.extra_search(160, 185)
     assert (result.slot, result.symbols, result.narrow.slot) == (185, 16, 185)
 

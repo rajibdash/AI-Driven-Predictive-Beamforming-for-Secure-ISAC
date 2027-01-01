@@ -135,8 +135,8 @@ def report_probability(radio, s, u, wide, side, entry):
         d = pair[a] - pair[1 - a]
         missing = 1 / (1 + exp(-(d - s.missing_above_db) / s.missing_width_db))
         for n in range(steps + 1):
-            low = below(((n - 0.5) * m.other_step_db if n else 0) / spread - d / spread)
-            high = 1 if n == steps else below(((n + 0.5) * m.other_step_db - d) / spread)
+            low = below((n * m.other_step_db - d) / spread)
+            high = 1 if n == steps else below(((n + 1) * m.other_step_db - d) / spread)
             table[a, n] = (high - low) * (1 - missing)
         table[a, steps + 1] = (1 - below(-d / spread)) * missing
     p = table[side, entry] / sum(table.values()) * chosen[wide] / sum(chosen)

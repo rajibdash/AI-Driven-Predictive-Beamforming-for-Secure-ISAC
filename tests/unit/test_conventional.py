@@ -100,10 +100,10 @@ WIDE = {w: -100 for w in range(8)}  # beam 24 is in column 8, under wide beam 4
 
 
 @pytest.mark.parametrize("values, chosen", [
-    ({4: -90, 5: -90}, 24), ({4: -90, 5: -89}, 26), ({4: -90, 3: -88}, 23),
+    ({4: -90, 5: -90}, 24), ({4: -90, 5: -89}, 24), ({4: -90, 5: -88}, 26), ({4: -90, 3: -88}, 23),
     ({4: -90, 7: -80}, 30), ({4: -90, 0: -80}, 17)])
 def test_p0_ssb_follows_the_wide_beams(e, values, chosen):
-    """Same row, and the narrow beam of the new wide beam that is closest."""
+    """At least 2 dB stronger. Same row, and the closest narrow beam of the new wide beam."""
     d, _ = run(e, BeamState(beam=24), 160, ssb=report(160, {**WIDE, **values}), policy=1)
     assert d.beam_id == chosen and d.symbols_used == 0 and d.policy == "P0-SSB"
     active = 21 <= chosen <= 28

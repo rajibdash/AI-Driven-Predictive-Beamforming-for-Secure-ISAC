@@ -39,7 +39,7 @@ def decide(radio: config.Radio, policy: config.Policy, trajectory_id: int, slot:
     elif search is not None:
         target = _strongest(search.narrow, state.beam, policy.switching_margin_db)
     elif ssb is not None:
-        target = _follow_wide_beam(radio, ssb, state.beam, policy.switching_margin_db)
+        target = _follow_wide_beam(radio, ssb, state.beam, policy.wide_beam_margin_db)
 
     switched = state.pending == -1 and target != state.beam
     if switched:

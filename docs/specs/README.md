@@ -39,8 +39,8 @@ The values were checked together before they were written down. This led to thes
 
 | Topic | Value | Reason |
 | --- | --- | --- |
-| **Switching margin** | 1 dB, earlier 3 dB | At 160 ms, a 3 dB margin raises P0 regret from 8.9% to 11.5%. P1 would then miss its own target through the margin alone |
-| **P0 regret, primary condition** | 9.6% | The [simple model](../evaluation.md#operating-region) gives 10.2%. This scenario uses a real road, search errors, and the 1 dB margin |
+| **Switching margin** | 1 dB, earlier 3 dB | At 160 ms, a 3 dB margin raised P0 regret from 8.9% to 11.5% (calculated before D51). P1 would then miss its own target through the margin alone |
+| **P0 regret, primary condition** | 8.5% | The [simple model](../evaluation.md#operating-region) gives 10.2%. This scenario uses a real road, search errors, report intervals, and the 1 dB margin |
 | **Sensing signal** | 56 symbols spread over 8.75 ms, earlier 0.5 ms | A short burst cannot separate a passing car from static clutter for 59% of its path |
 | **Secrecy target (H4)** | 5% outage where a secure beam exists; the remaining share reported separately | In about half of the positions no beam passes the test, so a 5% limit over all decisions cannot be met |
 | **Secrecy test** | Eavesdropper with its own shadowing, and a 10 dB reflection allowance | Without the allowance, the real outage was 8% in beams accepted as secure |

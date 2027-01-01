@@ -50,10 +50,19 @@ class Quantity:
         return min(int(difference // self.difference_step), (1 << DIFFERENCE_BITS) - 1)
 
     def value(self, code: int):
-        """Lower edge of the interval of a number. The lowest number means: below the range."""
+        """Middle of the interval of a number, or the known edge if the interval has no end."""
         if not self.first_code - 1 <= code <= self.last_code:
             raise MessageError(f"the value {code} is out of range")
-        return self.lowest + max(code - self.first_code, 0) * self.step
+        if code < self.first_code:
+            return self.lowest
+        if code == self.last_code:
+            return self.highest
+        return self.lowest + (code - self.first_code + 0.5) * self.step
+
+    def distance(self, code: int):
+        """The same for the distance to the strongest beam."""
+        last = (1 << DIFFERENCE_BITS) - 1
+        return (code if code == last else code + 0.5) * self.difference_step
 
 
 RSRP = Quantity(-140, -44, 1, 17, 113, 2)
@@ -70,9 +79,10 @@ def from_values(resources, measured, quantity: Quantity):
 
 
 def values(report: Report, quantity: Quantity):
-    """Values of a report, as the base station reads them."""
+    """Values of a report, as the base station reads them (docs/specs/measurement.md)."""
     top = quantity.value(report.strongest)
-    return (top, *(top - d * quantity.difference_step for d in report.differences))
+    return (top, *(max(top - quantity.distance(d), quantity.lowest)
+                   for d in report.differences))
 
 
 def _index_bits(resources):

@@ -31,8 +31,8 @@ All use the 16 × 4 array, 120 km/h, 100 m, and a measurement period of 160 ms.
 
 | ID | Objective | Metric | Requirement | Condition | Work item |
 | --- | --- | --- | --- | --- | --- |
-| **ML1** (H1a) | Predict better than waiting for the next measurement | Mean regret of P1 against P0 at the same period | At least 50% lower. With the P0 reference of 9.6%, this is at most 4.8% | NLOS, no blockage | M1.6 |
-| **ML2** (H1b) | Be worth using | Net throughput of P1 against P0 at its best period | Higher. This needs a regret of at most 2.8% | NLOS, no blockage | M1.6 |
+| **ML1** (H1a) | Predict better than waiting for the next measurement | Mean regret of P1 against P0 at the same period | At least 50% lower. With the P0 reference of 8.5%, this is at most 4.2% | NLOS, no blockage | M1.6 |
+| **ML2** (H1b) | Be worth using | Net throughput of P1 against P0 at its best period | Higher. This needs a regret of at most 2.5% | NLOS, no blockage | M1.6 |
 | **ML3** (H3) | Gain from sensing | Mean regret during blockage of P2 against P1 | At least 25% lower | LOS, with blockage | M3.4 |
 | **ML4** (H3) | Repay the cost of sensing | Net throughput of P2 against P1, with all 56 sensing symbols charged | Not lower. This needs about 0.8 points less regret over the whole path | LOS, with blockage | M3.4 |
 | **ML5** (H4) | Keep the secrecy limit | Real secrecy outage where P3 claims a secure beam | At most 5% | NLOS, no blockage | M4.4 |

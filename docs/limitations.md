@@ -32,7 +32,7 @@ This page collects what the first release (v1.0) cannot show. Values and reasons
 | **L6** | Blockage and foliage losses are assumed | Size of the blockage loss is uncertain, and with it the possible gain of P2 | [Blockage](specs/scenario.md#blockage) | M3.7 |
 | | **Measurement, timing, and layers** | | | |
 | **L7** | The RSRP error is 1 dB at any SINR | Weak beams are measured better than in practice, for all policies | [Measured value](specs/measurement.md#measured-value) | Open |
-| **L8** | The rule for known beams is an interpretation of TS 38.133 | If only reported narrow beams count, even a perfect predictor loses 4.8% at 160 ms, and H1a could hardly be met | [Beams that can be used](specs/measurement.md#beams-that-can-be-used) | Open |
+| **L8** | The rule for known beams is an interpretation of TS 38.133 | If only reported narrow beams count, even a perfect predictor loses 4.8% at 160 ms, and H1a, with a limit of 4.2%, could not be met | [Beams that can be used](specs/measurement.md#beams-that-can-be-used) | Open |
 | **L9** | The device always has data. DRX, RLC repetition, handover, and link failure are not modelled | No result on packet delay, battery life in idle periods, or dropped calls | [Layers](end-to-end.md#what-each-layer-provides) | Not planned |
 | **L10** | Inference is assumed to take 1 ms | If it takes more than about 1.4 ms, the DCI misses its slot and the older forecast is used | [Timing](specs/measurement.md#timing) | M5.2 |
 | **L11** | Two signals between separate units have no known message: echo samples (I13), and the ciphering state (I15) | A real network needs an agreement between its vendors | [Layers](signalling.md#signalling-between-the-layers) | Standards work, outside this study |
@@ -52,7 +52,7 @@ This page collects what the first release (v1.0) cannot show. Values and reasons
 | **L20** | Training and test data come from the same simulator | New positions are tested, but not a new site | [Datasets](datasets.md#what-each-dataset-can-show) | Level 2 test, M3.7 |
 | **L21** | All values so far are calculated. Operator gains assume perfect prediction | They are upper limits, and not results | [Operator benefits](operator-benefits.md) | M1.6 |
 | **L22** | The limits for uncertainty and for correct sensing have no external source | A pass shows agreement with this study's own limits only | [ML requirements](ml-requirements.md) | M1.5 |
-| **L23** | Regret during blockage is known to ±0.9 points at best | Small differences between P1 and P2 may remain undecided. All policies use the same trajectories, which reduces this | [Trajectories](specs/scenario.md#trajectories) | [Paired statistics](evaluation.md) |
+| **L23** | Regret during blockage is known to ±0.8 points at best with 1,000 trajectories | Small differences between P1 and P2 may remain undecided. All policies use the same trajectories, which reduces this | [Trajectories](specs/scenario.md#trajectories) | [Paired statistics](evaluation.md) |
 | **L24** | The direct prior work has not been compared in full | Novelty cannot be claimed yet | [Research notes](research-notes.md#refer-priority-literature-and-standards-to-verify) | DR5 |
 
 ## How to use the list
