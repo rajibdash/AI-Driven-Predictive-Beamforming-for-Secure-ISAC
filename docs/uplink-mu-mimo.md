@@ -5,6 +5,7 @@
 **Contents**
 
 - [Three configurations](#three-configurations)
+- [Check against sources](#check-against-sources)
 - [What the base station needs](#what-the-base-station-needs)
 - [Uplink resources in DDDSU](#uplink-resources-in-dddsu)
 - [Calculated rates](#calculated-rates)
@@ -23,10 +24,24 @@ Two devices send on the same resource blocks at the same time. The base station 
 | ID | Name | Devices × layers each | Precoding in the device | 3GPP, Release 17 |
 | --- | --- | --- | --- | --- |
 | **U1** | 1 port / 2 layers | 2 × 1 | None | One SRS port, and one DM-RS port for each device |
-| **U2** | 2 ports / 2 layers | 2 × 1 | One layer over two ports. The base station chooses one of 6 matrices (TPMI 0 to 5) | TS 38.211, Table 6.3.1.5-1 |
-| **U3** | 2 ports / 4 layers | 2 × 2 | Two layers over two ports. One of 3 matrices (TPMI 0 to 2) | TS 38.211, Table 6.3.1.5-4 |
+| **U2** | 2 ports / 2 layers | 2 × 1 | One layer over two ports. TPMI 0 and 1 use one port only. TPMI 2 to 5 combine both, and need a device that sends **coherently** on its two ports | TS 38.211, Table 6.3.1.5-1 |
+| **U3** | 2 ports / 4 layers | 2 × 2 | Two layers over two ports. TPMI 0 sends one layer on each port. TPMI 1 and 2 need a coherent device | TS 38.211, Table 6.3.1.5-4 |
 
 One device with 2 ports and 2 layers is single-user MIMO. It is the reference for U3, and not an own configuration. All three fit into one DM-RS symbol, because type 1 offers four ports in it (TS 38.211, Table 6.4.1.1.3-5). U3 uses all four.
+
+## Check against sources
+
+Checked on 2027-01-01. **No source was found that uses the names "1 port / 2 layers", "2 ports / 2 layers", and "2 ports / 4 layers" in this way.** The reading above follows from the rules below, and the owner should confirm it.
+
+| Statement | Result | Source |
+| --- | --- | --- |
+| A device needs two SRS ports for two uplink layers | Confirmed | [Amarisoft, NR SA UL MIMO](https://tech-academy.amarisoft.com/NR_SA_ULMIMO.html) |
+| Two-port precoding exists for one and for two layers | Confirmed | TS 38.211, 6.3.1.5 |
+| The precoders that are allowed depend on the coherence reported by the device | Confirmed. The TPMI numbers of each class are from TS 38.212, which was **not** checked | TS 38.214, 6.1.1.1 |
+| Four layers fit into one DM-RS symbol of type 1 | Confirmed | TS 38.211, Table 6.4.1.1.3-5 |
+| At mmWave, several layers to one user bring little, and several users are needed | Confirmed for the downlink. It supports U1 and U2, and makes **U3 the least certain** | [Full-stack hybrid beamforming](https://ar5iv.labs.arxiv.org/html/2010.06836) |
+
+The order U1, U2, U3 is also the proposed order of work: each step adds one requirement, first several devices, then two ports, and then two polarizations.
 
 ## What the base station needs
 
@@ -73,12 +88,14 @@ $`\Delta u`$ is the difference of the panel coordinate $`u_h`$, and 0.125 is the
 
 At 4.2 dB and one beam distance, U1 gives about 226 Mbit/s for both devices together, and U3 about 294 Mbit/s.
 
-**Assumptions:** one path for each device, perfect channel knowledge, equal power of both devices, and the rate limit of 7.4 bit/s/Hz. U2 assumes the full 3 dB from two ports that add in phase. U3 assumes perfect polarization and half of the power for each layer.
+**Assumptions:** one path for each device, perfect channel knowledge, equal power of both devices, and the rate limit of 7.4 bit/s/Hz. U2 assumes a coherent device and the full 3 dB from two ports that add in phase. **Without coherence, U2 gives about the rate of U1**, apart from the choice of the better port. U3 assumes perfect polarization and half of the power for each layer.
 
 **Design consequences**
 
 1. **Two devices in the same direction lose rate.** At 4.2 dB, U1 is 41% worse than sharing the band. The choice of the pair decides if MU-MIMO helps.
-2. **At the cell edge, U2 is better than U3.** Power is the limit there, so 3 dB more SINR is worth more than a second layer. At 15 dB, U3 is better.
+2. **At the cell edge, U2 is better than U3, if the device is coherent.** Otherwise U3 is better in this calculation. Power is the limit there, so 3 dB more SINR is worth more than a second layer. At 15 dB, U3 is better.
+
+3. **One DM-RS symbol may be too few at 120 km/h.** The largest Doppler shift at 28 GHz is 3.1 kHz. The channel then stays similar for about 0.14 ms (0.42 divided by the Doppler shift), which is close to one slot of 0.125 ms. A second DM-RS symbol would reduce the data symbols from 12 to 11, or the rates by 8%. The simulation must test both.
 
 ## Why beam prediction matters here
 
