@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Store records as Parquet files, and the description of a run as YAML.
 
@@ -13,7 +14,7 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import yaml
 
-from .base import SCHEMA_VERSION, STEPS, RecordError, require
+from .base import SCHEMA_VERSION, STEPS, RecordError, new_file, require
 
 ARROW = {bool: pa.bool_(), int: pa.int64(), float: pa.float64(), str: pa.string(),
          np.bool_: pa.bool_(), np.int64: pa.int64(), np.float32: pa.float32()}
@@ -35,23 +36,14 @@ def _plain(value):
     return value.tolist() if isinstance(value, np.ndarray) else value
 
 
-def _new_file(path):
-    """Refuse an existing file, and return the name used while writing."""
-    path = Path(path)
-    if path.exists():
-        raise FileExistsError(f"{path} exists and is not replaced")
-    return path, path.with_name(path.name + ".part")
-
-
 def save_records(path, records):
     """Write records of one kind to a new Parquet file."""
     records = list(records)
     require(len({type(r) for r in records}) == 1, "a file must hold records of one kind")
     schema = _schema(type(records[0]))
     columns = [pa.array([_plain(getattr(r, f.name)) for r in records], f.type) for f in schema]
-    path, part = _new_file(path)
-    pq.write_table(pa.Table.from_arrays(columns, schema=schema), part)
-    part.rename(path)  # a stopped run leaves no incomplete file under the final name
+    with new_file(path) as part:
+        pq.write_table(pa.Table.from_arrays(columns, schema=schema), part)
 
 
 def load_records(path, kind):
@@ -88,9 +80,8 @@ def save_run(path, configuration, git_commit):
             "the Git commit must be given with all 40 (SHA-1) or 64 (SHA-256) characters")
     data = {"schema_version": SCHEMA_VERSION, "git_commit": git_commit,
             "configuration": _lists(asdict(configuration))}
-    path, part = _new_file(path)
-    part.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
-    part.rename(path)
+    with new_file(path) as part:
+        part.write_text(yaml.safe_dump(data, sort_keys=False), "utf-8")
 
 
 def _lists(value):

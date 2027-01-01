@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Random generators for the parts of the study (docs/software-architecture.md).
 

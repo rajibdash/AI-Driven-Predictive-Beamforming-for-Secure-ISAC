@@ -1,11 +1,11 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """No future data, and missing values are marked (docs/specs/records.md, ML7)."""
 import numpy as np
 import pytest
 
 from secure_isac.records import RecordError
-
-from ..examples import observation
+from tests.helpers.examples import observation
 
 SLOTS = 10_240 - 1280 * np.arange(8)[::-1]
 

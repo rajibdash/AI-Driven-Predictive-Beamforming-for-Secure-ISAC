@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Observation from the reports of the last 1.28 s (docs/specs/records.md)."""
 import numpy as np

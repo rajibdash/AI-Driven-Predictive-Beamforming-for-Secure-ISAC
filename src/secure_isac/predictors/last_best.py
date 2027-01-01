@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Last-best beam: the RSRP stays at the last reported value (docs/specs/predictor.md)."""
 import numpy as np

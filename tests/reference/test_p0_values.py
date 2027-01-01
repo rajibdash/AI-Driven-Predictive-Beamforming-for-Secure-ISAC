@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """P0 and P0-SSB against the reference values of docs/specs/measurement.md.
 
@@ -12,7 +13,7 @@ import numpy as np
 import pytest
 
 from secure_isac.config import load_experiment
-from secure_isac.simulation import compare_policies
+from secure_isac.simulation.closed_loop import compare_policies
 
 PERIODS = (20, 40, 80, 160)
 

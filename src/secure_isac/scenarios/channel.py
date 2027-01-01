@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Paths from the base station to a receiver, and shadowing (docs/specs/scenario.md).
 

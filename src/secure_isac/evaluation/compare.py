@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Compares one decision with the true channel (docs/specs/records.md, docs/kpis.md).
 

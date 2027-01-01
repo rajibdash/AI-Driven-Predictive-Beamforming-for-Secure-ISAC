@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Movement of the user and the truck, and the blockage it causes (docs/specs/scenario.md).
 

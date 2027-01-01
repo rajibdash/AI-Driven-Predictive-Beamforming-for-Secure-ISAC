@@ -142,9 +142,9 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 
 **To follow or join the work:** the configuration, the data records, the codebook, the radio functions, the simulated road and channel, the slot timing, the metrics, the conventional policies P0 and P0-SSB, the data sets for training, and three [forecasts without machine learning](src/secure_isac/predictors/README.md#results-on-validation-data) exist, with their tests. The GRU is built, but not fully trained yet ([run the tests](tests/README.md#run-the-tests)). The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). The [C++ beam core](cpp/README.md) has the slot rules, the slot timer, and the GRU forecast. [P1](src/secure_isac/policies/README.md#first-results-of-the-closed-loop) runs in the closed loop with a forecast. The [messages of L1, L2, and L3](src/secure_isac/signalling/README.md) are written and read as bits in Python and C++: beam reports, DCI, MAC control elements, and RRC. A device can be set up for the beam procedures from the received RRC message alone. The messages inside the base station and between network units follow, and the simulation does not use the messages yet.
 
-**Work items in progress or in review:** M1.4, M1.5, M1.8, M1.9, M1.10, and M1.11.
+**Work items in progress or in review:** M1.4, M1.5, M1.8, M1.9, M1.10, M1.11, and M1.12.
 
-**Known gaps:** the [findings](docs/review-status.md#findings-of-the-cross-check) F17 and F30 are open.
+**Known gaps:** the [findings](docs/review-status.md#findings-of-the-cross-check) F17, F30, F38, and F39 are open.
 
 The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
 

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Beams that the device can use (docs/specs/measurement.md, Beams that can be used)."""
 from dataclasses import dataclass, field, replace

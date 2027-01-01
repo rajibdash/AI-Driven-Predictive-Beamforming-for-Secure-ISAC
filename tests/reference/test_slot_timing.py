@@ -1,21 +1,17 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Slots stated in docs/signalling.md (uplink timing) and docs/specs/measurement.md (timing)."""
 from dataclasses import replace
 
 import pytest
 
-from secure_isac.config import load_experiment, load_radio
+from secure_isac.config import load_radio
 from secure_isac.timing import slots
 
 
 @pytest.fixture(scope="module", params=["main", "array_8x8", "array_32x2"])
 def radio(configs, request):
     return load_radio(configs / "radio" / f"{request.param}.yaml")
-
-
-@pytest.fixture(scope="module")
-def e(configs):
-    return load_experiment(configs / "experiment" / "h1_prediction.yaml")
 
 
 def with_time(radio, **symbols):
@@ -63,12 +59,12 @@ def test_new_beam_starts_in_the_third_slot_after_the_ack(radio):  # scheduler.md
     assert slots.use_slot(radio, 29) == 32
 
 
-def test_slot_table_follows_from_the_processing_times(radio, e):  # measurement.md, Timing
+def test_slot_table_follows_from_the_processing_times(radio, h1):  # measurement.md, Timing
     """Two separate ways to the same slots: the table in the settings, and the 3GPP limits."""
     table = radio.switching
     assert slots.report_slot(radio, 0) == table.report_slot == 9
     assert slots.switch_slots(radio, 0) == table.conventional
-    forecast = slots.forecast_ms(radio, e.predictor)
+    forecast = slots.forecast_ms(radio, h1.predictor.inference_us)
     assert forecast == pytest.approx(1.35)
     assert slots.switch_slots(radio, forecast) == table.predicted
 
@@ -81,8 +77,8 @@ def test_first_slot_with_the_new_beam(radio, policy, active, ms):  # measurement
         assert slots.apply_slot(radio, measured, policy, active) - measured == ms / 0.125
 
 
-def test_deadlines(radio, e):  # scheduler.md, T2 and T3; policy.md, LATE
-    policy = e.policies[-1]
+def test_deadlines(radio, h1):  # scheduler.md, T2 and T3; policy.md, LATE
+    policy = h1.policies[-1]
     use = slots.apply_slot(radio, 0, "P1", True)
     last = use - 6                                                   # T3: 0.75 ms
     assert slots.use_slot(radio, slots.ack_slot(radio, last)) == use

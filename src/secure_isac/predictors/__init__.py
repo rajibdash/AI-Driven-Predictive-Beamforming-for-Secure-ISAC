@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Forecast of the RSRP of 64 beams. This part has no access to the truth."""
 from .. import config

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Directions and gains of the 64 narrow beams and the 8 wide beams (docs/specs/codebook.md).
 

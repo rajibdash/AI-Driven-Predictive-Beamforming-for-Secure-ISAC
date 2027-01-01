@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """The four records passed between the parts of the study (docs/specs/records.md).
 
@@ -14,16 +15,19 @@ HISTORY_SLOTS = 10_240         # 1.28 s, docs/specs/predictor.md
 PERIODS = (160, 320, 640, 1280)  # 20, 40, 80, and 160 ms
 INTERVAL_MS = 20               # Decision interval
 
-POLICIES = {"P0", "P0-SSB", "P1", "P2", "P3"}
-SETTINGS = {"main", "extended"}
+# The order of these names gives their numbers in the messages and in C++
+POLICIES = ("P0", "P0-SSB", "P1", "P2", "P3")
+SETTINGS = ("main", "extended")
 
 # Results of the trust gate, docs/specs/sensing.md
-SENSING_ACCEPTED = {"OK", "HIDDEN"}
-SENSING_REJECTED = {"SENSING_OLD", "SENSING_INCONSISTENT", "TARGET_MISMATCH", "TARGET_AMBIGUOUS"}
+GATE_RESULTS = ("OK", "HIDDEN", "SENSING_OLD", "SENSING_INCONSISTENT", "TARGET_MISMATCH",
+                "TARGET_AMBIGUOUS")
+SENSING_ACCEPTED = set(GATE_RESULTS[:2])
+SENSING_REJECTED = set(GATE_RESULTS[2:])
 
 # Reasons of a decision, docs/specs/policy.md
-REASONS = {"LATE", "AI_OFF", "MODEL_CHECK", "INVALID", "NOT_SECURE", "KEEP", "DIRECT",
-           "PROBE", "SEARCH"}
+REASONS = ("KEEP", "DIRECT", "PROBE", "SEARCH", "LATE", "AI_OFF", "MODEL_CHECK", "INVALID",
+           "NOT_SECURE")
 EXTRA_MEASUREMENT = {"PROBE", "SEARCH"}               # only in the extended setting
 NO_SECRECY = {"NOT_SECURE", "MODEL_CHECK", "AI_OFF"}  # P3 cannot claim a secure beam
 MAY_USE_REFUSED_BEAM = NO_SECRECY | {"LATE", "INVALID"}

@@ -20,7 +20,7 @@ Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output
 | **Kalman filter** | [kalman.py](kalman.py) | State: $`u_h`$ and its rate. Each report gives one measured angle, the power-weighted mean over the reported beams in row 1 |
 | **Bayesian tracker** | [bayes.py](bayes.py) | Compares 17,622 pairs of an angle and a speed with all reports of the last 1.28 s. |
 
-| **GRU** | [gru.py](gru.py), [network.py](network.py) | Network of 132,608 parameters, trained by [training.py](../training.py). Forward pass, gradients through time, and the Adam optimizer are written in NumPy |
+| **GRU** | [gru.py](gru.py), [network.py](network.py) | Network of 132,608 parameters, trained by [training.py](../training/train_gru.py). Forward pass, gradients through time, and the Adam optimizer are written in NumPy |
 
 Both trackers share [angle.py](angle.py), which converts an uncertain angle to the mean and deviation of 64 beams.
 
@@ -37,8 +37,8 @@ Here $`r_n`$ is a report, $`a_n`$ its age, $`u_n`$ the angle of the hypothesis a
 ## Training of the GRU
 
 ```bash
-python -m secure_isac.training gru-seed-0 --seed 0 --reason "First full run"
-python -m secure_isac.forecast_study validation_primary --every 11 --weights results/gru-seed-0/gru.npz
+python -m secure_isac.training.train_gru gru-seed-0 --seed 0 --reason "First full run"
+python -m secure_isac.studies.forecast_study validation_primary --every 11 --weights results/gru-seed-0/gru.npz
 ```
 
 Each run gets its own folder in `results/` and one row in `results/training_log.md`, also if it fails or is stopped. The same seed gives the same model on the same computer and version of NumPy.
@@ -85,9 +85,9 @@ The values under `simple` in [configs/predictor](../../../configs/predictor/) we
 Every 11th decision of the two single conditions was evaluated, and every 75th of all conditions. To repeat it, create the data as described in [datasets.md](../../../docs/datasets.md), and run:
 
 ```bash
-python -m secure_isac.forecast_study validation_primary --every 11
-python -m secure_isac.forecast_study validation_blockage --every 11
-python -m secure_isac.forecast_study validation --every 75
+python -m secure_isac.studies.forecast_study validation_primary --every 11
+python -m secure_isac.studies.forecast_study validation_blockage --every 11
+python -m secure_isac.studies.forecast_study validation --every 75
 ```
 
 The command refuses the trajectories of a test set.

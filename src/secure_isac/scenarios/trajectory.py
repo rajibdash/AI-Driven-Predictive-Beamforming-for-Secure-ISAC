@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """One trajectory with the true channel (docs/specs/scenario.md).
 

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Read and check the configuration files.
 
@@ -45,6 +46,48 @@ def _share(obj, *names):
     """Each named value must be from 0 to 1."""
     for name in names:
         _require(0 <= getattr(obj, name) <= 1, f"{name} must be from 0 to 1")
+
+
+# Limits of 3GPP that several values must meet together (CC14) ---------------------------
+
+TIME_UNIT_S = 1 / (480_000 * 4096)  # T_c (TS 38.211, 4.1)
+TURNAROUND = 13_792  # T_c, from receiving to sending, in FR2 (TS 38.211, Table 4.3.2-3)
+TIMING_ADVANCE_OFFSET = 13_792  # T_c, in FR2 (TS 38.133, Table 7.1.2-2)
+# First symbols of the SSB positions at 120 kHz, Case D (TS 38.213, 4.1)
+SSB_SYMBOLS = tuple(28 * n + first for n in (0, 1, 2, 3, 5, 6, 7, 8, 10, 11, 12, 13, 15, 16, 17, 18)
+                    for first in (4, 8, 16, 20))
+SSB_LENGTH = 4
+
+
+def max_cell_radius_m(carrier: "Carrier"):
+    """Largest distance of a device that can still switch to sending in the guard period."""
+    symbol = 2192 * 64 * 15 // carrier.subcarrier_spacing_khz  # T_c, with its cyclic prefix
+    free = carrier.special_guard * symbol - TURNAROUND - TIMING_ADVANCE_OFFSET
+    return 299_792_458 / 2 * free * TIME_UNIT_S
+
+
+def _check_ssb(radio: "Radio"):
+    """The wide beams use the first SSB positions, and none may lie in the uplink."""
+    c, wide = radio.carrier, radio.array.wide_beams
+    _require(c.subcarrier_spacing_khz == 120 and wide <= len(SSB_SYMBOLS),
+             "the SSB positions are known for 120 kHz and at most 64 wide beams (TS 38.213, 4.1)")
+    downlink = {"D": 14, "S": c.special_downlink, "U": 0}
+    for index, first in enumerate(SSB_SYMBOLS[:wide]):
+        slot, symbol = divmod(first, 14)
+        end = downlink[c.tdd_pattern[slot % len(c.tdd_pattern)]]
+        _require(symbol + SSB_LENGTH <= end,
+                 f"SSB {index} does not lie in downlink symbols (TS 38.213, 4.1 and 11.1)")
+
+
+def _check_cell(radio: "Radio", scenario: "Scenario"):
+    """No user may be farther away than the guard period allows, also in the lead-in."""
+    speed = scenario.speed_kmh / 3.6 * scenario.max_speed_share
+    along = (scenario.distance_m * math.tan(math.radians(scenario.max_azimuth_deg))
+             + speed * scenario.lead_in_s)
+    farthest, limit = math.hypot(scenario.distance_m, along), max_cell_radius_m(radio.carrier)
+    _require(farthest <= limit,
+             f"a user at {farthest:.0f} m is outside of the cell: {radio.carrier.special_guard} "
+             f"guard symbols reach {limit:.0f} m (TS 38.211, 4.3.2 and TS 38.133, 7.1.2)")
 
 
 # Radio ---------------------------------------------------------------------------------
@@ -669,6 +712,9 @@ class Experiment:
     trajectories: int
     statistics: Statistics
 
+    def __post_init__(self):
+        _check_cell(self.radio, self.scenario)
+
 
 @dataclass(frozen=True)
 class _ExperimentFile:
@@ -741,18 +787,21 @@ def _build(cls, data, name):
     return cls(**{k: _convert(t, data[k], f"{prefix}{k}") for k, t in types.items()})
 
 
-def _load(cls, path):
+def _load(cls, path, check=None):
     """Read one YAML file. Every error message starts with the name of the file."""
     try:
         data = yaml.load(Path(path).read_text("utf-8"), Loader=_Loader)
-        return _build(cls, data, "")
+        result = _build(cls, data, "")
+        if check is not None:
+            check(result)
+        return result
     except (OSError, UnicodeDecodeError, yaml.YAMLError, ConfigError) as error:
         raise ConfigError(f"{path}: {error}") from error
 
 
 def load_radio(path):
     """Load a file of configs/radio."""
-    return _load(Radio, path)
+    return _load(Radio, path, _check_ssb)
 
 
 def load_device_options(path):
@@ -794,11 +843,16 @@ def load_experiment(path):
     """Load an experiment and the files it names, from the folders next to its own."""
     file = _load(_ExperimentFile, path)
     folder = Path(path).parent.parent
-    return Experiment(
-        radio=load_radio(folder / "radio" / f"{file.radio}.yaml"),
-        scenario=load_scenario(folder / "scenario" / f"{file.scenario}.yaml"),
-        sensing=load_sensing(folder / "sensing" / f"{file.sensing}.yaml"),
-        predictor=load_predictor(folder / "predictor" / f"{file.predictor}.yaml"),
-        policies=tuple(load_policy(folder / "policy" / f"{p}.yaml") for p in file.policies),
-        measurement_periods_ms=file.measurement_periods_ms,
-        first_seed=file.first_seed, trajectories=file.trajectories, statistics=file.statistics)
+    try:
+        return Experiment(
+            radio=load_radio(folder / "radio" / f"{file.radio}.yaml"),
+            scenario=load_scenario(folder / "scenario" / f"{file.scenario}.yaml"),
+            sensing=load_sensing(folder / "sensing" / f"{file.sensing}.yaml"),
+            predictor=load_predictor(folder / "predictor" / f"{file.predictor}.yaml"),
+            policies=tuple(load_policy(folder / "policy" / f"{p}.yaml") for p in file.policies),
+            measurement_periods_ms=file.measurement_periods_ms,
+            first_seed=file.first_seed, trajectories=file.trajectories, statistics=file.statistics)
+    except ConfigError as error:
+        if str(error).startswith(str(folder)):
+            raise  # it names one of the other files
+        raise ConfigError(f"{path}: {error}") from error

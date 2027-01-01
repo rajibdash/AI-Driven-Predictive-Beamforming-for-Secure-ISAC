@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Slot of each event of a beam change (docs/signalling.md, docs/specs/measurement.md).
 
@@ -10,7 +11,7 @@ import math
 from .. import config
 
 SYMBOLS = 14  # in one slot
-KINDS = {"D": "downlink", "S": "special", "U": "uplink"}
+SLOT_KINDS = {"D": "downlink", "S": "special", "U": "uplink"}
 CONVENTIONAL = {"P0", "P0-SSB"}  # policies without a forecast
 PREDICTED = {"P1", "P2", "P3"}
 
@@ -19,7 +20,7 @@ def slot_kind(carrier: config.Carrier, slot: int):
     """Downlink, special, or uplink."""
     if slot < 0:
         raise ValueError("a slot must not be negative")
-    return KINDS[carrier.tdd_pattern[slot % len(carrier.tdd_pattern)]]
+    return SLOT_KINDS[carrier.tdd_pattern[slot % len(carrier.tdd_pattern)]]
 
 
 def slot_symbols(carrier: config.Carrier, slot: int):
@@ -66,13 +67,13 @@ def uplink_data_slot(radio: config.Radio, grant_slot: int):
 def use_slot(radio: config.Radio, ack: int):
     """First slot with the new beam after the HARQ-ACK in slot ack."""
     ready = (ack + 1) * SYMBOLS + radio.processing.application_symbols
-    return _first_slot(radio.carrier, ready, KINDS.values())
+    return _first_slot(radio.carrier, ready, SLOT_KINDS.values())
 
 
-def forecast_ms(radio: config.Radio, predictor: config.Predictor):
+def forecast_ms(radio: config.Radio, inference_us):
     """Time from the beam report to the decision: alignment, inference, and policy."""
     p = radio.processing
-    return p.alignment_ms + predictor.inference_us / 1000 + p.policy_ms
+    return p.alignment_ms + inference_us / 1000 + p.policy_ms
 
 
 def switch_slots(radio: config.Radio, decision_ms):

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Echo of a target at the base station (docs/system-budgets.md, docs/specs/sensing.md).
 

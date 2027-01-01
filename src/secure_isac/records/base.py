@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Common behaviour of all records: types, shapes, read-only values, and equality.
 
@@ -7,7 +8,9 @@ storage use the same definition.
 """
 import math
 import operator
+from contextlib import contextmanager
 from dataclasses import dataclass, field, fields
+from pathlib import Path
 
 import numpy as np
 
@@ -133,3 +136,20 @@ class Record:
                 and ((used >= 0) & (used < BEAMS)).all(),
                 f"{name} must hold different beam IDs, followed by -1 in unused places")
         return used
+
+
+@contextmanager
+def new_file(path):
+    """Path to write to. The file gets its final name only after everything has been written.
+
+    An existing file is never replaced, and an error leaves no incomplete file behind.
+    """
+    path = Path(path)
+    if path.exists():
+        raise FileExistsError(f"{path} exists and is not replaced")
+    part = path.with_name(path.name + ".part")
+    try:
+        yield part
+        part.rename(path)
+    finally:
+        part.unlink(missing_ok=True)

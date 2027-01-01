@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Beam measurement and report of the device (docs/specs/measurement.md).
 
@@ -10,6 +11,8 @@ import numpy as np
 from .. import config
 from ..radio import codebook
 from ..scenarios import Trajectory
+
+WIDE, NARROW = "wide report", "narrow report"  # kinds of a report
 
 
 @dataclass(frozen=True, eq=False)
@@ -65,8 +68,13 @@ class BeamMeasurement:
     differ only because of the method.
     """
 
-    def __init__(self, radio: config.Radio, trajectory: Trajectory, rng):
+    def __init__(self, radio: config.Radio, trajectory: Trajectory, rng, transfer=None):
+        """transfer carries a report as a message: f(slot, kind, beams, values, on_request).
+
+        It gets the measured values, strongest first, and returns what the base station reads.
+        """
         settings = radio.measurement
+        self._transfer = transfer
         self._radio = radio
         self._spacing = round(settings.ssb_period_ms / radio.carrier.slot_ms)
         # Steps of the trajectory at which beams can be measured
@@ -95,7 +103,9 @@ class BeamMeasurement:
         if settings.search == "exhaustive":
             beams, wide, symbols = np.arange(array.columns * array.rows), None, 0
         else:
-            wide = self._report(slot, wide_values, np.arange(array.wide_beams))
+            wide = self._report(slot, wide_values, np.arange(array.wide_beams), kind=WIDE)
+            if len(wide.beams) == 0:  # without this report, the second round has no beams
+                return Search(slot=slot, symbols=0, wide=wide, narrow=BeamReport.lost(slot))
             beams = codebook.narrow_beams(array, wide.beams[0])
             # An SSB is sent in any case. Between two of them, the wide beams cost symbols
             symbols = 0 if slot % self._spacing == 0 else array.wide_beams
@@ -113,7 +123,7 @@ class BeamMeasurement:
     def ssb(self, slot: int):
         """All wide beams, from the SSB that is sent in any case. Used by P0-SSB only."""
         beams = np.arange(self._radio.array.wide_beams)
-        return self._report(slot, self._values(slot)[0], beams, all_beams=True)
+        return self._report(slot, self._values(slot)[0], beams, all_beams=True, kind=WIDE)
 
     def _values(self, slot):
         """Measured values of all wide and of all narrow beams."""
@@ -130,10 +140,12 @@ class BeamMeasurement:
         error = self._extra_error[self._index[decided_slot]] + self._noise
         return t.wide_sinr_db[step] + error[:number], t.sinr_db[step] + error[number:]
 
-    def _report(self, slot, measured, beams, all_beams=False):
+    def _report(self, slot, measured, beams, all_beams=False, kind=NARROW):
         """Sort the measured beams, keep the strongest ones, and quantize them."""
         settings = self._radio.measurement
         values = measured[beams]
         number = len(beams) if all_beams or settings.report_all else settings.reported_beams
         order = np.argsort(-values, kind="stable")[:number]
+        if self._transfer is not None:
+            return self._transfer(slot, kind, beams[order], values[order], not all_beams)
         return BeamReport(slot, beams[order], quantize(settings, values[order]))

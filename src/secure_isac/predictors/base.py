@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Interface of all predictors (docs/software-architecture.md, Python interfaces)."""
 import numpy as np

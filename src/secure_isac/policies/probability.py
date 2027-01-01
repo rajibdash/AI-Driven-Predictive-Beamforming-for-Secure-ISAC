@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Probability that the chosen beam is the best one (docs/specs/policy.md, steps 3 to 5)."""
 from dataclasses import dataclass

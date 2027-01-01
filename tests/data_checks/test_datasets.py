@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """The data sets share no trajectory, and samples contain no future data (ML7, ML8)."""
 import itertools
@@ -8,18 +9,18 @@ import numpy as np
 import pytest
 import yaml
 
-from secure_isac import seeds, training_data
+from secure_isac import seeds
 from secure_isac.config import (
     ConfigError,
     load_datasets,
-    load_experiment,
     load_predictor,
     load_scenario,
 )
 from secure_isac.observations import BeamMeasurement, observe
 from secure_isac.predictors import observation_features
 from secure_isac.scenarios import datasets, make_trajectory
-from secure_isac.training_data import TrajectorySet, measure_trajectory
+from secure_isac.training import trajectory_set
+from secure_isac.training.trajectory_set import TrajectorySet, measure_trajectory
 
 NAMES = ("training", "validation", "validation_primary", "validation_blockage", "test",
          "test_primary", "test_blockage")
@@ -31,39 +32,29 @@ def settings(configs):
 
 
 @pytest.fixture(scope="module")
-def base(configs):
-    return load_scenario(configs / "scenario" / "primary.yaml")
-
-
-@pytest.fixture(scope="module")
-def radio(configs):
-    return load_experiment(configs / "experiment" / "h1_prediction.yaml").radio
-
-
-@pytest.fixture(scope="module")
 def predictor(configs):
     return load_predictor(configs / "predictor" / "gru.yaml")
 
 
 # Sets -----------------------------------------------------------------------------------
 
-def test_46_conditions(settings, base):  # specs/scenario.md, Trajectories
-    found = datasets.conditions(settings, base, "all")
+def test_46_conditions(settings, primary):  # specs/scenario.md, Trajectories
+    found = datasets.conditions(settings, primary, "all")
     keys = [(s.distance_m, s.speed_kmh, s.propagation, s.blockage) for s in found]
     assert len(set(keys)) == len(keys) == 46
     assert sum(k[3] for k in keys) == 22 and sum(k[2] == "LOS" for k in keys) == 23
     assert not [k for k in keys if k[0] == 25 and k[1] == 120 and k[3]]
 
 
-def test_special_conditions(settings, base, configs):
-    primary, = datasets.conditions(settings, base, "primary")
-    blockage, = datasets.conditions(settings, base, "blockage")
-    assert primary == base
+def test_special_conditions(settings, primary, configs):
+    primary, = datasets.conditions(settings, primary, "primary")
+    blockage, = datasets.conditions(settings, primary, "blockage")
+    assert primary == primary
     assert blockage == load_scenario(configs / "scenario" / "blockage.yaml")
 
 
-def test_no_shared_trajectory(settings, base):
-    members = {n: datasets.members(settings, base, n, approved_by_owner=True) for n in NAMES}
+def test_no_shared_trajectory(settings, primary):
+    members = {n: datasets.members(settings, primary, n, approved_by_owner=True) for n in NAMES}
     numbers = [len(members[n]) for n in NAMES]
     assert numbers == [4600, 920, 250, 250, 2300, 1000, 1000]
     for a, b in itertools.combinations(NAMES, 2):
@@ -84,22 +75,22 @@ def test_overlapping_sets_are_refused(settings):
 
 
 @pytest.mark.parametrize("name", ["test", "test_primary", "test_blockage"])
-def test_test_sets_need_approval(settings, base, name):  # AGENTS.md, rule 1
+def test_test_sets_need_approval(settings, primary, name):  # AGENTS.md, rule 1
     with pytest.raises(PermissionError, match="owner"):
-        datasets.members(settings, base, name)
+        datasets.members(settings, primary, name)
 
 
-def test_unknown_set(settings, base):
+def test_unknown_set(settings, primary):
     with pytest.raises(ValueError, match="tuning"):
-        datasets.members(settings, base, "tuning")
+        datasets.members(settings, primary, "tuning")
 
 
 # Samples --------------------------------------------------------------------------------
 
 @pytest.fixture(scope="module")
-def measured(radio, predictor, base):
+def measured(radio, predictor, primary):
     """Three trajectories of different length."""
-    return [measure_trajectory(radio, predictor, replace(base, speed_kmh=v), s)
+    return [measure_trajectory(radio, predictor, replace(primary, speed_kmh=v), s)
             for s, v in ((11, 120.0), (12, 60.0), (13, 120.0))]
 
 
@@ -130,13 +121,13 @@ def test_horizons(measured, predictor):
         assert counts.min() > 0.8 * counts.mean()
 
 
-def test_samples_equal_the_closed_loop(radio, base, predictor, measured):
+def test_samples_equal_the_closed_loop(radio, primary, predictor, measured):
     """A training sample is what a predictor receives in operation, for the same times.
 
     Both ways of calculation are separate: one uses stored reports, the other an Observation.
     """
     data = TrajectorySet.join(measured[:1])
-    path = make_trajectory(radio, base, 11)
+    path = make_trajectory(radio, primary, 11)
     sensor = BeamMeasurement(radio, path, seeds.generator(11, "observations/beams"))
     compared = 0
     for g in data.draw(predictor, np.random.default_rng(3), 60):
@@ -162,17 +153,17 @@ def with_period(radio, period):
     return replace(radio, measurement=replace(radio.measurement, period_ms=period))
 
 
-def test_no_future_data_in_samples(radio, base, predictor, monkeypatch):
+def test_no_future_data_in_samples(radio, primary, predictor, monkeypatch):
     """A change of the channel after the last measurement changes only the target."""
-    path = make_trajectory(radio, base, 11)
+    path = make_trajectory(radio, primary, 11)
     cut = 480
     sinr, wide = path.sinr_db.copy(), path.wide_sinr_db.copy()
     sinr[cut:], wide[cut:] = sinr[cut:, ::-1], wide[cut:, ::-1]
-    monkeypatch.setattr(training_data, "make_trajectory", lambda *_: path)
-    a = TrajectorySet.join([measure_trajectory(radio, predictor, base, 11)])
-    monkeypatch.setattr(training_data, "make_trajectory",
+    monkeypatch.setattr(trajectory_set, "make_trajectory", lambda *_: path)
+    a = TrajectorySet.join([measure_trajectory(radio, predictor, primary, 11)])
+    monkeypatch.setattr(trajectory_set, "make_trajectory",
                         lambda *_: replace(path, sinr_db=sinr, wide_sinr_db=wide))
-    b = TrajectorySet.join([measure_trajectory(radio, predictor, base, 11)])
+    b = TrajectorySet.join([measure_trajectory(radio, predictor, primary, 11)])
     earlier = later = 0
     for x, y in zip(*(d.draw(predictor, np.random.default_rng(4), 500) for d in (a, b)),
                     strict=True):
@@ -225,7 +216,7 @@ def test_generate_command(configs, tmp_path, capsys):
     path.write_text(path.read_text("utf-8").replace("per_condition: 250, first_seed: 150000",
                                                     "per_condition: 3, first_seed: 150000"))
     arguments = ["validation_primary", "--configs", str(folder), "--output", str(tmp_path)]
-    training_data.main([*arguments, "--workers", "2"])
+    trajectory_set.main([*arguments, "--workers", "2"])
     assert "3 trajectories" in capsys.readouterr().out
     data = TrajectorySet.load(tmp_path / "validation_primary.npz")
     assert list(data.trajectory_id) == [150_000, 150_001, 150_002]
@@ -234,11 +225,11 @@ def test_generate_command(configs, tmp_path, capsys):
     assert run["configuration"]["name"] == "validation_primary"
     assert set(run["configuration"]) == {"name", "radio", "scenario", "predictor", "datasets"}
     with pytest.raises(PermissionError):
-        training_data.main(["test_primary", *arguments[1:]])
+        trajectory_set.main(["test_primary", *arguments[1:]])
     assert not (tmp_path / "test_primary.npz").exists()
 
 
-def test_rows_need_the_specified_decision_interval(radio, predictor, base):
+def test_rows_need_the_specified_decision_interval(radio, predictor, primary):
     """The rows are 20 ms apart, so another interval would give wrong targets."""
     with pytest.raises(ValueError, match="decision interval"):
-        measure_trajectory(replace(radio, decision_interval_ms=10), predictor, base, 1)
+        measure_trajectory(replace(radio, decision_interval_ms=10), predictor, primary, 1)

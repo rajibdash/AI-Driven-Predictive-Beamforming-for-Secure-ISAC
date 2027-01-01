@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """P0 and P0-SSB: beam management without a forecast (docs/specs/measurement.md).
 

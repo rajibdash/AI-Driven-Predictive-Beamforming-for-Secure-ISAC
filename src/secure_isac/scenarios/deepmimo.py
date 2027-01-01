@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Trajectories from ray-traced paths in the DeepMIMO v4 format (docs/datasets.md, level 2).
 

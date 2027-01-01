@@ -8,6 +8,7 @@
 - [From requirement to test](#from-requirement-to-test)
 - [From specification to work item](#from-specification-to-work-item)
 - [From use case to corner case](#from-use-case-to-corner-case)
+- [From corner case to test](#from-corner-case-to-test)
 - [Gaps](#gaps)
 
 This page links each hypothesis to the requirement, specification, work item, test, and graph that decide it. It contains IDs only. Limits and definitions stay on the linked pages.
@@ -82,6 +83,32 @@ R1.2 and R1.3 use all of them. Work items of v1.1 and later have no specificatio
 | **UC8** Sensing privacy | H4 | CC6 | v2.0 |
 
 CC9, CC10, CC12, CC14, and CC17 to CC19 apply to every use case. CC13 belongs to H2.
+
+## From corner case to test
+
+A test of the repository checks this table: each corner case has a test through the whole chain that names it, or the work item that is still missing.
+
+| Corner case | Test, or what is missing |
+| --- | --- |
+| **CC1** | Not built. Needs P3: M4.3 |
+| **CC2** | [test_changes_of_the_channel.py](../tests/corner_cases/test_changes_of_the_channel.py) |
+| **CC3** | Not built. Needs sensing: M3.2 |
+| **CC4** | Not built. Needs sensing: M3.2 |
+| **CC5** | Not built. Needs sensing: M3.2 |
+| **CC6** | Not built. Needs false signals: M4.7 |
+| **CC7** | [test_changes_of_the_channel.py](../tests/corner_cases/test_changes_of_the_channel.py) |
+| **CC8** | Not built. Needs a shorter horizon: M3.8 |
+| **CC9** | [test_unusable_forecasts.py](../tests/corner_cases/test_unusable_forecasts.py) |
+| **CC10** | [test_lost_messages.py](../tests/corner_cases/test_lost_messages.py) |
+| **CC11** | [test_unusable_forecasts.py](../tests/corner_cases/test_unusable_forecasts.py) |
+| **CC12** | [test_unusable_forecasts.py](../tests/corner_cases/test_unusable_forecasts.py) |
+| **CC13** | Not built. Needs a new site: M2.3 |
+| **CC14** | [test_limits_of_3gpp.py](../tests/corner_cases/test_limits_of_3gpp.py) |
+| **CC15** | Not built. Needs P3: M4.3 |
+| **CC16** | [test_changes_of_the_channel.py](../tests/corner_cases/test_changes_of_the_channel.py) |
+| **CC17** | [test_unusable_forecasts.py](../tests/corner_cases/test_unusable_forecasts.py) |
+| **CC18** | [test_unusable_forecasts.py](../tests/corner_cases/test_unusable_forecasts.py) |
+| **CC19** | [test_unusable_forecasts.py](../tests/corner_cases/test_unusable_forecasts.py) |
 
 ## Gaps
 

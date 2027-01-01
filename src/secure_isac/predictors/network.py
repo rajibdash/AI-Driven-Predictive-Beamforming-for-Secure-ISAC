@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """GRU network and its gradients (docs/specs/predictor.md, Model and Loss).
 
@@ -13,7 +14,8 @@ The gradients run backwards through all steps (backpropagation through time).
 """
 import numpy as np
 
-BEAMS = 64
+from ..records.base import BEAMS
+
 INPUTS = 2 * BEAMS + 1   # values, mask, and time
 START_STD_DB = 8.0       # stated deviation before training, inside the limits
 

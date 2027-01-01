@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Kalman filter on the beam angle, as defined in docs/specs/predictor.md.
 

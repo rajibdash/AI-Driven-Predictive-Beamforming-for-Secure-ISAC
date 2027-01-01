@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Trajectories of each data set (docs/specs/scenario.md, Trajectories).
 

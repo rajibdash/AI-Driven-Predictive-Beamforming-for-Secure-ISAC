@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Path loss, SINR, and data rate (docs/specs/scenario.md, docs/system-budgets.md).
 

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Open the built website in Chrome, and check links, equations, and diagrams.
 

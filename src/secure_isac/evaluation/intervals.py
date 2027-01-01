@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Intervals from resampled trajectories, and the verdict on a requirement.
 

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Quality of a forecast, without any policy (docs/evaluation.md, docs/ml-requirements.md).
 

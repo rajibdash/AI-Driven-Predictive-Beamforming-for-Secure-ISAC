@@ -1,14 +1,19 @@
 # Tests
 
-**Status:** M0.1 tests the configuration and the import rules, M0.2 the records and their storage, M0.3 the codebook, M0.4 the system budgets, M0.5 the road and the channel, M0.6 the slot timing, M0.7 the metrics and intervals, M1.1 the beam reports, P0, P0-SSB, and the closed loop, and M1.2 the data sets, the samples, and the DeepMIMO adapter. M1.5 tests P1, its guardrails, and CC7, CC9, CC11, CC12, and CC17 to CC19. M1.8 tests the [L1 and L2 messages](../src/secure_isac/signalling/README.md), and M1.9 the RRC messages and the setup of a device against bits written out from the 3GPP texts. M0.8 and M1.8 compare Python with [C++](../cpp/README.md). The other tests follow with their work items.
+**Status:** all modules built so far have tests, up to M1.12. The [roadmap](../docs/roadmap.md#work-breakdown) shows which parts exist.
 
 | Subfolder | What is tested | Source of the expected result |
 | --- | --- | --- |
-| `unit/` | One function at a time | Equations in the [system budgets](../docs/system-budgets.md) and the [layer model](../docs/cross-layer-model.md) |
+| `unit/` | One module at a time. Its subfolders have the names of those in `src/secure_isac/` | Equations in the [system budgets](../docs/system-budgets.md) and the [layer model](../docs/cross-layer-model.md), and bits written out from the 3GPP texts |
 | `reference/` | Codebook test values, road and channel, and P0 regret within 0.5 points | [codebook.md](../docs/specs/codebook.md#tests), [scenario.md](../docs/specs/scenario.md), [measurement.md](../docs/specs/measurement.md#reference-values-for-p0) |
-| `equal_results/` | Python and C++ make the same decisions | [Software architecture](../docs/software-architecture.md#c-beam-core) |
-| `corner_cases/` | CC1 to CC5, CC7, CC9, CC11, CC12, CC14, CC15, and CC17 to CC19 for v1.0 (R1.1) | [Corner cases](../docs/use-cases.md#corner-cases) |
+| `equal_results/` | Python and C++ give the same results, and refuse the same input | [Software architecture](../docs/software-architecture.md#c-beam-core) |
+| `corner_cases/` | One corner case through the whole chain. The [traceability table](../docs/traceability.md#from-corner-case-to-test) shows which ones exist | [Corner cases](../docs/use-cases.md#corner-cases) |
 | `data_checks/` | No future data, and no trajectory in two data sets | [records.md](../docs/specs/records.md#storage-and-checks) |
+| `helpers/` | No tests: valid records, simple roads, and message loops with chosen faults | – |
+
+Settings, roads, and libraries that several tests use are defined once, in `conftest.py`.
+
+**Errors and asserts.** Wrong messages, files, and settings are refused in every build, and each refusal has a test. An `assert` in Python, and `BM_EXPECT` in C++, only marks a mistake in our own code. `BM_EXPECT` exists only in the two sanitizer builds.
 
 ## Run the tests
 

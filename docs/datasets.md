@@ -44,7 +44,7 @@ The data is generated from the [scenario specification](specs/scenario.md). All 
 **Create a set** from the root of the repository, here the validation set. The command refuses the test sets, which need the owner's approval:
 
 ```text
-.venv/bin/python -m secure_isac.training_data validation
+.venv/bin/python -m secure_isac.training.trajectory_set validation
 ```
 
 The validation set has 448,184 rows of 20 ms and takes 124 MB. It was created in about half a minute on a laptop with 8 threads. Each row holds the beam report and the true RSRP of the next target, so that samples of every measurement period and horizon come from the same file.

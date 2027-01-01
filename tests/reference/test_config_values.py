@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """The configuration files hold the values of the specifications.
 
@@ -16,21 +17,6 @@ from secure_isac.config import (
     load_radio,
     load_scenario,
 )
-
-
-@pytest.fixture(scope="module")
-def h1(configs):
-    return load_experiment(configs / "experiment" / "h1_prediction.yaml")
-
-
-@pytest.fixture(scope="module")
-def h3(configs):
-    return load_experiment(configs / "experiment" / "h3_sensing.yaml")
-
-
-@pytest.fixture(scope="module")
-def h4(configs):
-    return load_experiment(configs / "experiment" / "h4_secrecy.yaml")
 
 
 def test_common_constants(h1):  # specs/README.md

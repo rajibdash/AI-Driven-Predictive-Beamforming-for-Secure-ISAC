@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Bayesian tracker of the user's angle and speed (docs/review-status.md, F22).
 

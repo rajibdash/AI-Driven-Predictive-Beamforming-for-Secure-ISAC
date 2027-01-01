@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Check documents and repository rules. Uses only the standard library.
 

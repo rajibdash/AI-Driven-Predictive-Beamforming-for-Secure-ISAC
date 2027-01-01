@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Energy used for measurement, sensing, and inference (docs/system-budgets.md)."""
 from .. import config

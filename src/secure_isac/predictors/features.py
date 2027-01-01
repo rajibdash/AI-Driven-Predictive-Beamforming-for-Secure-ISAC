@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Model input (docs/specs/predictor.md, Input).
 

@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Metrics over many decisions (docs/evaluation.md, docs/kpis.md, docs/cross-layer-model.md)."""
 import math

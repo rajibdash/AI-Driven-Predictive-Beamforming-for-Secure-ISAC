@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Choice of the beam from reports and forecasts. This part has no access to the truth."""
 from .beams import BeamState, known_beams, neighbour_beams

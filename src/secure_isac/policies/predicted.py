@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """P1 and P2: choice of the beam from a forecast (docs/specs/policy.md).
 
@@ -33,6 +34,7 @@ class PredictedState(BeamState):
     active: tuple[int, ...] = ()                       # without the beam in use
     ordered: tuple[tuple[int, tuple[int, ...]], ...] = ()  # slot of first use, and beams
     forecasts: tuple[BeamForecast, ...] = ()           # newest ones: next interval, and reserve
+    forecasts_ready: int = 0                           # slot from which on they can be used
 
     def usable_at(self, slot: int):
         """State with the newest set of beams that can be in use in this slot."""
@@ -78,10 +80,12 @@ def decide_predicted(radio: config.Radio, policy: config.Policy, predictor: conf
     active = active_beams(radio, state)
     target_slot = slot + round(predictor.next_ms / radio.carrier.slot_ms)
 
+    def late(ready):
+        return is_late(radio.carrier, policy, ready, apply)
     forecast, reason = _usable_forecast(radio, policy, predictor, state, forecasts, target_slot,
-                                        is_late(radio.carrier, policy, ready_slot, apply))
+                                        late(ready_slot), late(state.forecasts_ready))
     # Also a late forecast is kept: its second part is the reserve of the next decision
-    state = replace(state, forecasts=forecasts)
+    state = replace(state, forecasts=forecasts, forecasts_ready=ready_slot)
     symbols = search.symbols if search is not None else 0
     beam, top1, top4, shortlist = state.beam, 0.0, 0.0, np.array([], int)
     if forecast is not None:
@@ -138,7 +142,8 @@ def _without_model(radio, policy, trajectory_id, slot, state, search):
     return replace(decision, policy=policy.name, setting=policy.setting, reason=reason), state
 
 
-def _usable_forecast(radio, policy, predictor, state, forecasts, target_slot, late):
+def _usable_forecast(radio, policy, predictor, state, forecasts, target_slot, late,
+                     reserve_late):
     """Forecast for the interval, and the reason if it is not the newest one."""
     def valid(f):
         return is_valid(f, predictor, radio.measurement, target_slot)
@@ -147,7 +152,9 @@ def _usable_forecast(radio, policy, predictor, state, forecasts, target_slot, la
         return forecasts[0], ""
     # A forecast that never arrived is a missed deadline too
     reason = "LATE" if late or not forecasts else "INVALID"
-    return next((f for f in state.forecasts if valid(f)), None), reason
+    # A very slow model has not finished the older forecast either
+    reserve = () if reserve_late else state.forecasts
+    return next((f for f in reserve if valid(f)), None), reason
 
 
 def _order_activation(radio, state, apply, wanted):

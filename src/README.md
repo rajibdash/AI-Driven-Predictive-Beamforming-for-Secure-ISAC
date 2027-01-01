@@ -21,6 +21,10 @@ scenarios -> observations -> trust -> predictors -> policies -> evaluation
 | [policies](secure_isac/policies/README.md) | P0 to P3 | M1.1, M1.5, M4.2, M4.3 |
 | [signalling](secure_isac/signalling/README.md) | Messages between the layers, as bits | M1.8 to M1.12 |
 | [evaluation](secure_isac/evaluation/README.md) | Comparison with the true channel | M0.7 |
+| [simulation](secure_isac/simulation/README.md) | Closed loop of all parts, with and without messages | M1.1, M1.5, M1.12 |
+| [training](secure_isac/training/README.md) | Training data, and training of the GRU | M1.2, M1.4 |
+| [studies](secure_isac/studies/README.md) | Comparison of forecasts and probabilities on a data set | M1.3, M1.5 |
+| [native](secure_isac/native/README.md) | Python access to the C++ libraries | M0.8, M1.8 |
 
 ## Rules
 

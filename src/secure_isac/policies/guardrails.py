@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Checks of a model in operation (docs/specs/policy.md, Model guardrails)."""
 from dataclasses import dataclass

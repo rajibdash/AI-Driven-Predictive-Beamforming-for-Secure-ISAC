@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Values stated in docs/specs/scenario.md, compared with the simulated road and channel."""
 import dataclasses
@@ -7,24 +8,14 @@ import numpy as np
 import pytest
 
 from secure_isac import seeds
-from secure_isac.config import load_radio, load_scenario
+from secure_isac.config import load_scenario
 from secure_isac.radio import link
 from secure_isac.scenarios import channel, make_trajectory, road
-
-
-@pytest.fixture(scope="module")
-def radio(configs):
-    return load_radio(configs / "radio" / "main.yaml")
 
 
 @pytest.fixture(scope="module", params=["primary", "blockage"])
 def scenario(configs, request):
     return load_scenario(configs / "scenario" / f"{request.param}.yaml")
-
-
-@pytest.fixture(scope="module")
-def blockage(configs):
-    return load_scenario(configs / "scenario" / "blockage.yaml")
 
 
 @pytest.fixture(scope="module")

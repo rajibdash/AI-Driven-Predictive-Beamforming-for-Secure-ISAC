@@ -7,20 +7,22 @@ The core contains the parts that a base station must run on time. Its rules are 
 | Path | Content |
 | --- | --- |
 | `include/beam_core.h` | The C interface, with the meaning of each input |
-| `src/timing.cpp` | Slots of reports, HARQ-ACK, grants, and beam changes, and the deadline rule |
-| `src/slot_timer.cpp` | Start of each slot, missed slots, decision times, work budget, and frame numbers |
-| `src/gru.cpp` | GRU forecast of mean and deviation for 64 beam IDs |
-| `src/probability.cpp` | Top-1 and Top-4 probability, and their calibration |
+| `src/beam_core/timing.cpp` | Slots of reports, HARQ-ACK, grants, and beam changes, and the deadline rule |
+| `src/beam_core/slot_timer.cpp` | Start of each slot, missed slots, decision times, work budget, and frame numbers |
+| `src/beam_core/gru.cpp` | GRU forecast of mean and deviation for 64 beam IDs |
+| `src/beam_core/probability.cpp` | Top-1 and Top-4 probability, and their calibration |
 | `include/beam_messages.h` | The C interface of the messages |
-| `src/beam_report.cpp`, `src/dci.cpp`, `src/mac.cpp` | [Beam report, DCI, and MAC control elements](../src/secure_isac/signalling/README.md), with all checks of received bits |
-| `src/rrc.cpp`, `src/rrc_setup.cpp` | RRC messages, and the setup of a device |
-| `src/internal.cpp` | [Messages inside the base station](../src/secure_isac/signalling/README.md#messages-inside-the-base-station-m110), rules of a slot command, beam control, and echo samples |
-| `src/network.cpp` | [Ciphering state and limits](../src/secure_isac/signalling/README.md#messages-between-network-units-m111) in the decision path |
-| `src/bit_fields.hpp` | Bit fields and parity bits |
+| `src/messages/l1/beam_report.cpp`, `src/messages/l1/dci.cpp`, `src/messages/l2/mac.cpp` | [Beam report, DCI, and MAC control elements](../src/secure_isac/signalling/README.md), with all checks of received bits |
+| `src/messages/l3/rrc.cpp`, `src/messages/l3/rrc_setup.cpp` | RRC messages, and the setup of a device |
+| `src/messages/units/internal.cpp` | [Messages inside the base station](../src/secure_isac/signalling/README.md#messages-inside-the-base-station-m110), rules of a slot command, beam control, and echo samples |
+| `src/messages/units/network.cpp` | [Ciphering state and limits](../src/secure_isac/signalling/README.md#messages-between-network-units-m111) in the decision path |
+| `src/messages/bit_fields.hpp` | Bit fields and parity bits |
 | `runtime/forecast_pool.hpp` | Forecasts for many users on several threads |
 | `runtime/latest.hpp` | Passes the newest forecast between two threads without a lock |
 | `runtime/slot_loop.cpp` | Real-time loop that uses all of these parts |
-| `tests/` | Tests in C++ and C, and the time measurement of the GRU |
+| `src/contract.hpp` | `BM_EXPECT`, which finds mistakes in our own code. Only in the sanitizer builds |
+| `tests/` | Tests in C++ and C, in the same folders as the sources |
+| `measurements/` | Time of the GRU, and of the forecasts on several threads |
 
 ## Build and test
 

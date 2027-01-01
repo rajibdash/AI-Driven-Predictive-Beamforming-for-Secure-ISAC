@@ -1,10 +1,9 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """GRU predictor for P1 (docs/specs/predictor.md, Model)."""
-from pathlib import Path
-
 import numpy as np
 
-from ..records import checksum
+from ..records import checksum, new_file
 from .base import Predictor
 from .features import history_features
 from .network import Network
@@ -14,7 +13,7 @@ CHUNK = 1024  # samples at once, which limits the memory
 
 def save_weights(path, network: Network, scale: float, seed: int):
     """Write the parameters, the calibration, and the training seed to a new file."""
-    with Path(path).open("xb") as file:
+    with new_file(path) as part, part.open("wb") as file:
         np.savez(file, calibration=np.float64(scale), seed=np.int64(seed), **network.parameters)
 
 

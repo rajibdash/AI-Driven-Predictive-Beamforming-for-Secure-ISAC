@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Test values of docs/specs/codebook.md, typed here and not taken from the code."""
 import math

@@ -241,7 +241,7 @@ BM_API int32_t bm_setup_read(const uint8_t* data, int32_t octets, int64_t* value
 
 // Messages inside the base station, and between network units -----------------------------------
 //
-// FORMAT OF THIS STUDY, defined in src/secure_isac/signalling/internal.py. It carries the content
+// FORMAT OF THIS STUDY, defined in src/secure_isac/signalling/units/internal.py. It carries the content
 // of the FAPI, O-RAN, F1, E1, and Xn interfaces, but not their bits, and does not work with a product.
 
 enum {

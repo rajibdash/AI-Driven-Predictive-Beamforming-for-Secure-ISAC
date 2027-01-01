@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Probability that an eavesdropper leaves too little secrecy (docs/specs/policy.md).
 

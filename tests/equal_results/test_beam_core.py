@@ -1,42 +1,27 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Python and C++ give equal results (docs/software-architecture.md, C++ beam core).
 
 Without the library, these tests are skipped. In CI, BEAM_CORE_REQUIRED is set, and a missing
 library is an error.
 """
-import os
 import re
 from dataclasses import replace
 
 import numpy as np
 import pytest
 
-from secure_isac import beam_core
-from secure_isac.beam_core import BeamCore, BeamCoreError
-from secure_isac.config import load_policy, load_predictor, load_radio
+from secure_isac.config import load_policy, load_predictor
+from secure_isac.native import beam_core
+from secure_isac.native.beam_core import BeamCore, BeamCoreError
 from secure_isac.policies import Calibration, Logistic
 from secure_isac.policies.probability import shares
 from secure_isac.predictors import history_features
 from secure_isac.predictors.network import Network
 from secure_isac.timing import slots
+from tests.equal_results.conftest import built
 
 INPUTS = 10_000  # random inputs, as required by the architecture
-
-
-@pytest.fixture(scope="module")
-def core(root):
-    found = [p for p in (root / "build" / "cpp").glob("libbeam_core.*")
-             if p.suffix in (".so", ".dylib")]
-    if not found:
-        if os.environ.get("BEAM_CORE_REQUIRED"):
-            pytest.fail("the C++ library has not been built")
-        pytest.skip("the C++ library has not been built, see cpp/README.md")
-    return BeamCore(found[0])
-
-
-@pytest.fixture(scope="module")
-def radio(configs):
-    return load_radio(configs / "radio" / "main.yaml")
 
 
 def outcome(function, *inputs):
@@ -57,7 +42,7 @@ def test_header_and_python_agree(root):
     assert int(numbers["BC_SYMBOLS_PER_SLOT"]) == slots.SYMBOLS
     for i, name in enumerate(beam_core.POLICIES):
         assert int(numbers["BC_" + name.replace("-", "_")]) == i
-    for i, name in enumerate(beam_core.KINDS):
+    for i, name in enumerate(slots.SLOT_KINDS.values()):
         assert int(numbers["BC_" + name.upper()]) == i
     errors = {int(v) for k, v in numbers.items() if k.startswith("BC_ERR")}
     assert errors == set(beam_core.ERRORS)
@@ -142,7 +127,7 @@ def test_slot_timer(core, radio):
         decisions = [s for s in range(following, slot + 1) if s % 160 == 0]
         assert event.decision_slot == (decisions[-1] if decisions else -1)
         assert (event.frame, event.slot_in_frame) == (slot // 80 % 1024, slot % 80)
-        assert beam_core.KINDS[event.kind] == slots.slot_kind(radio.carrier, slot)
+        assert tuple(slots.SLOT_KINDS.values())[event.kind] == slots.slot_kind(radio.carrier, slot)
         assert timing.unwrap_slot(max(slot + int(rng.integers(-40_000, 40_000)), 0),
                                   event.frame, event.slot_in_frame) == slot
         ticks, missed = ticks + 1, missed + event.missed
@@ -251,3 +236,23 @@ def test_errors_reach_python(core, radio, configs, tmp_path):
         gru.forecast(history, 0.1)
     with pytest.raises(FileNotFoundError):
         BeamCore(tmp_path / "missing.so")
+
+
+def test_another_library_is_refused(root, library, tmp_path, monkeypatch):
+    """The messages are not the beam core, a text file is no library, and versions must agree."""
+    with pytest.raises(BeamCoreError, match="not the expected library"):
+        BeamCore(built(root, "beam_messages"))
+    wrong = tmp_path / "text.so"
+    wrong.write_text("no library", "utf-8")
+    with pytest.raises(BeamCoreError, match="not the expected library"):
+        BeamCore(wrong)
+    monkeypatch.setattr(beam_core, "INTERFACE_VERSION", 99)
+    with pytest.raises(BeamCoreError, match="interface version 2, and not 99"):
+        BeamCore(built(root, "beam_core"))
+
+
+def test_pattern_that_is_too_long(core, radio):
+    pattern = "DDDSU" * 4
+    long = replace(radio, carrier=replace(radio.carrier, tdd_pattern=pattern))
+    with pytest.raises(BeamCoreError, match="more than 16 slots"):
+        core.timing(long)

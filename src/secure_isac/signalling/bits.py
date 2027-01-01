@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """Bit fields and parity bits (TS 38.212, 5.1).
 

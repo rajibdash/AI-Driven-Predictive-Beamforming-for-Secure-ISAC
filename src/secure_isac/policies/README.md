@@ -52,7 +52,7 @@ The last-best beam does not know where the user is going, so the next beam is no
 
 ## Calibration of the probability
 
-[probability_study.py](../probability_study.py) fits the factors of a model, and compares two models of the errors: independent for each beam, as specified, and with a few errors that the beams share. Bayesian tracker, 50,236 validation decisions of all conditions and periods. The chosen beam is the best in 90.4% of them:
+[probability_study.py](../studies/probability_study.py) fits the factors of a model, and compares two models of the errors: independent for each beam, as specified, and with a few errors that the beams share. Bayesian tracker, 50,236 validation decisions of all conditions and periods. The chosen beam is the best in 90.4% of them:
 
 | Errors | Stated Top-1 | ML13 | ML13 after calibration | Log loss | Log loss after calibration |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -65,5 +65,5 @@ The last-best beam does not know where the user is going, so the next beam is no
 - **ML13 is met by the tracker after the calibration** (limit 0.05). Each bin counts with its number of decisions since [D46](../../../docs/decisions/README.md). With equal weights, as first specified, the value was 0.123.
 
 ```text
-python -m secure_isac.probability_study bayes --output results/bayes-probability.yaml
+python -m secure_isac.studies.probability_study bayes --output results/bayes-probability.yaml
 ```

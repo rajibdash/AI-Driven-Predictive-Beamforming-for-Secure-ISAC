@@ -1,3 +1,4 @@
+#!/usr/bin/env python3
 # Author: Rajib Dash
 """The tables of docs/system-budgets.md, typed here and not taken from the code.
 
@@ -8,43 +9,37 @@ import math
 import numpy as np
 import pytest
 
-from secure_isac.config import load_experiment
 from secure_isac.radio import codebook, echo, energy, link, secrecy
 
 DB = 0.1  # accepted difference in dB
 
 
-@pytest.fixture(scope="module")
-def e(configs):
-    return load_experiment(configs / "experiment" / "h3_sensing.yaml")
+def loss(h3, state, distance):
+    return link.path_loss_db(h3.scenario.channel, state, distance, h3.radio.carrier.frequency_ghz)
 
 
-def loss(e, state, distance):
-    return link.path_loss_db(e.scenario.channel, state, distance, e.radio.carrier.frequency_ghz)
-
-
-def received(e, state, distance, station_gain_dbi=None, device_gain_dbi=None):
+def received(h3, state, distance, station_gain_dbi=None, device_gain_dbi=None):
     """Received power in dBm. Without given gains, both ends are aligned."""
-    station = codebook.peak_gain_dbi(e.radio.array)
-    device = link.device_gain_dbi(e.radio)
-    return (e.radio.link.transmit_power_dbm + (station_gain_dbi or station)
-            + (device_gain_dbi or device) - e.radio.link.losses_db - loss(e, state, distance))
+    station = codebook.peak_gain_dbi(h3.radio.array)
+    device = link.device_gain_dbi(h3.radio)
+    return (h3.radio.link.transmit_power_dbm + (station_gain_dbi or station)
+            + (device_gain_dbi or device) - h3.radio.link.losses_db - loss(h3, state, distance))
 
 
-def noise(e):
-    return link.noise_power_dbm(e.radio.carrier, e.radio.link.device_noise_figure_db)
+def noise(h3):
+    return link.noise_power_dbm(h3.radio.carrier, h3.radio.link.device_noise_figure_db)
 
 
-def neighbours(e, state, distance):
+def neighbours(h3, state, distance):
     """Two cells, active half of the time, with 5 dBi at each end, 400 m from the site."""
-    return received(e, state, 400 - distance, 5, 5)  # 2 cells x 0.5
+    return received(h3, state, 400 - distance, 5, 5)  # 2 cells x 0.5
 
 
-def test_assumed_values(e):
-    array, power = e.radio.array, e.radio.link.transmit_power_dbm
+def test_assumed_values(h3):
+    array, power = h3.radio.array, h3.radio.link.transmit_power_dbm
     assert power + codebook.peak_gain_dbi(array) == pytest.approx(53.1, abs=DB)
-    assert link.device_gain_dbi(e.radio) == pytest.approx(11.0, abs=DB)
-    assert noise(e) == pytest.approx(-78.0, abs=DB)
+    assert link.device_gain_dbi(h3.radio) == pytest.approx(11.0, abs=DB)
+    assert noise(h3) == pytest.approx(-78.0, abs=DB)
 
 
 LINKS = [("LOS", 100, 103.3, 28.7, 7.40, 7.40, 6.24), ("LOS", 200, 109.7, 22.4, 7.40, 6.46, 4.20),
@@ -52,66 +47,66 @@ LINKS = [("LOS", 100, 103.3, 28.7, 7.40, 7.40, 6.24), ("LOS", 200, 109.7, 22.4, 
 
 
 @pytest.mark.parametrize("state, distance, path_loss, sinr, aligned, minus_3, minus_10", LINKS)
-def test_communication_link(e, state, distance, path_loss, sinr, aligned, minus_3, minus_10):
-    assert loss(e, state, distance) == pytest.approx(path_loss, abs=DB)
-    found = link.sinr_db(received(e, state, distance), noise(e), neighbours(e, "NLOS", distance))
+def test_communication_link(h3, state, distance, path_loss, sinr, aligned, minus_3, minus_10):
+    assert loss(h3, state, distance) == pytest.approx(path_loss, abs=DB)
+    found = link.sinr_db(received(h3, state, distance), noise(h3), neighbours(h3, "NLOS", distance))
     assert found == pytest.approx(sinr, abs=DB)
     for lost, rate in ((0, aligned), (3, minus_3), (10, minus_10)):
-        efficiency = link.spectral_efficiency(found - lost, e.radio.carrier)
+        efficiency = link.spectral_efficiency(found - lost, h3.radio.carrier)
         assert efficiency == pytest.approx(rate, abs=0.015)
 
 
-def test_constant_of_the_scenario(e):
+def test_constant_of_the_scenario(h3):
     """K in docs/specs/scenario.md stands for power, gains, losses, and noise together."""
-    assert link.aligned_constant_db(e.radio) == pytest.approx(
-        e.scenario.channel.aligned_constant_db, abs=DB)
+    assert link.aligned_constant_db(h3.radio) == pytest.approx(
+        h3.scenario.channel.aligned_constant_db, abs=DB)
 
 
-def test_noise_per_resource_element(e):  # docs/specs/measurement.md
-    carrier = e.radio.carrier
+def test_noise_per_resource_element(h3):  # docs/specs/measurement.md
+    carrier = h3.radio.carrier
     elements = carrier.bandwidth_mhz * 1000 / carrier.subcarrier_spacing_khz
-    assert noise(e) - 10 * math.log10(elements) == pytest.approx(
-        e.radio.measurement.noise_dbm_per_re, abs=0.3)
+    assert noise(h3) - 10 * math.log10(elements) == pytest.approx(
+        h3.radio.measurement.noise_dbm_per_re, abs=0.3)
 
 
 @pytest.mark.parametrize("state, distance, average, collision_nlos, collision_los", [
     ("LOS", 100, 28.7, 28.6, 15.8), ("LOS", 200, 22.4, 21.8, 5.9),
     ("NLOS", 100, 8.2, 8.1, -4.7), ("NLOS", 200, -2.4, -3.0, -18.9)])
-def test_neighbouring_cells(e, state, distance, average, collision_nlos, collision_los):
-    signal = received(e, state, distance)
-    assert link.sinr_db(signal, noise(e), neighbours(e, "NLOS", distance)) == pytest.approx(
+def test_neighbouring_cells(h3, state, distance, average, collision_nlos, collision_los):
+    signal = received(h3, state, distance)
+    assert link.sinr_db(signal, noise(h3), neighbours(h3, "NLOS", distance)) == pytest.approx(
         average, abs=DB)
     for other, expected in (("NLOS", collision_nlos), ("LOS", collision_los)):
         # The neighbour points at the user, but the device points at its own base station.
-        interference = received(e, other, 400 - distance, device_gain_dbi=5)
-        assert link.sinr_db(signal, noise(e), interference) == pytest.approx(expected, abs=DB)
+        interference = received(h3, other, 400 - distance, device_gain_dbi=5)
+        assert link.sinr_db(signal, noise(h3), interference) == pytest.approx(expected, abs=DB)
 
 
 @pytest.mark.parametrize("angle, los, nlos", [
     (0, 6.0, 3.6), (10, 14.2, 6.5), (20, 18.5, 7.0), (None, 27.7, 7.2)])
-def test_separate_sensing_stream(e, angle, los, nlos):
+def test_separate_sensing_stream(h3, angle, los, nlos):
     alpha = 0.8  # share of the power for the user
     for state, expected in (("LOS", los), ("NLOS", nlos)):
-        full = received(e, state, 100)
+        full = received(h3, state, 100)
         stream = -math.inf  # known and cancelled
         if angle is not None:
             gain = codebook.pattern(8, math.sin(math.radians(angle)))
             stream = full + 10 * math.log10((1 - alpha) * gain)
-        found = link.sinr_db(full + 10 * math.log10(alpha), noise(e), stream)
+        found = link.sinr_db(full + 10 * math.log10(alpha), noise(h3), stream)
         assert found == pytest.approx(expected, abs=DB)
 
 
 @pytest.mark.parametrize("distance, power, before, after, with_clutter", [
     (50, -64.2, 13.2, 66.2, 30.0), (100, -76.3, 1.2, 54.2, 30.0), (200, -88.3, -10.8, 42.2, 29.7)])
-def test_echo(e, distance, power, before, after, with_clutter):
-    found = echo.echo_power_dbm(e.radio, e.sensing, distance)
+def test_echo(h3, distance, power, before, after, with_clutter):
+    found = echo.echo_power_dbm(h3.radio, h3.sensing, distance)
     assert found == pytest.approx(power, abs=DB)
-    gain = echo.processing_gain_db(e.radio, e.sensing)
+    gain = echo.processing_gain_db(h3.radio, h3.sensing)
     assert gain == pytest.approx(53, abs=DB)
-    unlimited = echo.sinr_without_clutter_db(e.radio, e.sensing, found)
+    unlimited = echo.sinr_without_clutter_db(h3.radio, h3.sensing, found)
     assert unlimited - gain == pytest.approx(before, abs=DB)
     assert unlimited == pytest.approx(after, abs=DB)
-    final = echo.sinr_db(e.radio, e.sensing, found)
+    final = echo.sinr_db(h3.radio, h3.sensing, found)
     assert final == pytest.approx(with_clutter, abs=DB)
     assert echo.angle_bound_deg(final, 8) == pytest.approx(0.18, abs=0.01)
 
@@ -122,8 +117,8 @@ def test_angle_bound():  # cross-layer-model.md, specs/sensing.md
         assert echo.angle_bound_deg(sinr, 16) == pytest.approx(bound, abs=0.005)
 
 
-def test_detection(e):  # specs/sensing.md, Echo SINR classes
-    false_alarm = e.sensing.echo.false_alarm_probability
+def test_detection(h3):  # specs/sensing.md, Echo SINR classes
+    false_alarm = h3.sensing.echo.false_alarm_probability
     assert echo.detection_probability(20, false_alarm) == pytest.approx(0.87, abs=0.005)
     assert echo.detection_probability(13, false_alarm) == pytest.approx(0.52, abs=0.005)
 
@@ -138,25 +133,25 @@ def test_pointing():
 
 @pytest.mark.parametrize("beams, slow, fast", [
     (64, 2.9, 11.4), (16, 0.7, 2.9), (12, 0.5, 2.1), (8, 0.4, 1.4)])
-def test_share_of_time(e, beams, slow, fast):
+def test_share_of_time(h3, beams, slow, fast):
     for period, expected in ((20, slow), (5, fast)):
-        share = beams * e.radio.carrier.symbol_ms / period
+        share = beams * h3.radio.carrier.symbol_ms / period
         assert 100 * share == pytest.approx(expected, abs=0.05)
 
 
 @pytest.mark.parametrize("symbols, period, share", [
     (64, 20, 3.85), (64, 160, 0.48), (16, 20, 0.96), (56, 10, 6.7), (56, 80, 0.84)])
-def test_share_of_downlink_symbols(e, symbols, period, share):
-    assert 100 * link.downlink_share(e.radio.carrier, symbols, period) == pytest.approx(
+def test_share_of_downlink_symbols(h3, symbols, period, share):
+    assert 100 * link.downlink_share(h3.radio.carrier, symbols, period) == pytest.approx(
         share, abs=0.05 if share == 6.7 else 0.005)
 
 
-def test_energy(e):
-    radio = e.radio
+def test_energy(h3):
+    radio = h3.radio
     assert energy.transmission_mj(radio, 1) == pytest.approx(0.045, abs=5e-4)
     assert energy.transmission_mj(radio, 64 - 12) == pytest.approx(2.3, abs=0.05)
     assert energy.transmission_mj(radio, 16 - 12) == pytest.approx(0.18, abs=0.005)
-    assert energy.transmission_mj(radio, e.sensing.symbols) == pytest.approx(2.5, abs=0.05)
+    assert energy.transmission_mj(radio, h3.sensing.symbols) == pytest.approx(2.5, abs=0.05)
     assert energy.inference_mj(radio, 1000) == pytest.approx(10)
     assert energy.inference_mj(radio, 1000, users=64) == pytest.approx(0.16, abs=0.005)
 
@@ -164,18 +159,18 @@ def test_energy(e):
 @pytest.mark.parametrize("sinr, limits", [
     (28.7, (14.4, 14.4, 14.4, 14.4)), (22.4, (14.4, 14.1, 13.4, 12.6)),
     (8.2, (-0.3, -0.6, -1.6, -3.5)), (-2.4, (None, None, None, None))])
-def test_highest_eavesdropper_sinr(e, sinr, limits):
+def test_highest_eavesdropper_sinr(h3, sinr, limits):
     for std, expected in enumerate(limits):
         found = secrecy.highest_eavesdropper_sinr_db(
-            sinr, std, normal_values(), e.policies[0].secrecy, e.radio.carrier)
+            sinr, std, normal_values(), h3.policies[0].secrecy, h3.radio.carrier)
         if expected is None:
             assert found == -math.inf
         else:
             assert found == pytest.approx(expected, abs=DB)
 
 
-def test_outage_if_the_error_is_ignored(e):  # cross-layer-model.md, Security
-    limits, carrier = e.policies[0].secrecy, e.radio.carrier
+def test_outage_if_the_error_is_ignored(h3):  # cross-layer-model.md, Security
+    limits, carrier = h3.policies[0].secrecy, h3.radio.carrier
     eavesdropper = secrecy.highest_eavesdropper_sinr_db(8.2, 0, normal_values(), limits, carrier)
     real = secrecy.mean_outage(8.2, 3, normal_values(), eavesdropper, limits, carrier)
     assert real == pytest.approx(0.133, abs=0.002)
