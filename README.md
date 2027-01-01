@@ -2,6 +2,34 @@
 
 This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices under mobility while protecting communication confidentiality and limiting sensing-information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparison should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam-selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. Vendor work below informs the baseline, metrics, and test conditions; it does not demonstrate this combined system or establish its security.
 
+## Objective
+
+To define a reproducible evaluation framework for **AI-driven predictive beamforming in secure Integrated Sensing and Communication (ISAC) networks**. The study compares conventional NR beam management, prediction from communication-side measurements, and prediction augmented with sensing-derived context—under matched latency, signaling, sensing-resource, and energy budgets.
+
+It evaluates whether sensing context can improve **future-beam selection under mobility** while explicitly accounting for communication confidentiality and the risk of exposing sensitive information about sensed targets or environments. Performance is assessed across service quality, reliability, resource cost, sensing quality, and security—not prediction accuracy alone.
+
+## Purpose
+
+This repository provides a disciplined foundation for investigating a promising but unproven combination of AI, beam management, ISAC, and physical-layer security. It frames the research questions, identifies relevant standards and prior work, and outlines the controls needed for a meaningful comparison.
+
+The purpose is to help researchers and network engineers distinguish genuine system-level gains from improvements that come at the cost of extra overhead, latency, energy, or information leakage. The framework encourages transparent assumptions, defined threat models, scenario-separated evaluation, feature ablations, and metrics such as throughput, beam-selection regret, outage, sensing error, secrecy, and leakage.
+
+## Vision
+
+Enable future wireless networks to make **timely, context-aware beam decisions** that sustain high-quality communication and useful sensing—even as users, objects, and radio conditions change—without treating security or operator constraints as afterthoughts.
+
+The long-term vision is a practical, auditable design path from research hypothesis to deployment evaluation: models that generalize across mobility and environments, can meet inference and resource budgets at the RAN edge, and balance communication, sensing, privacy, and resilience objectives. This repository establishes a basis for testing that vision; it does not claim that the combined system or its security benefits have already been demonstrated.
+
+## Goal
+
+Develop a reproducible case study that:
+
+- Establishes a conventional NR beam-management baseline and compares it with communication-history and sensing-aided AI predictors.
+- Tests predictions at the beam’s **actual application time**, across mobility, prediction horizons, sensing and CSI quality, and changing channel conditions.
+- Measures operator-relevant outcomes: throughput, spectral efficiency, beam regret, outage or beam failure, signaling and probing overhead, inference latency, energy, and sensing performance.
+- Defines and evaluates security objectives separately, including protection from eavesdropping and limits on inference from sensing data; considers relevant integrity and availability risks such as spoofed observations and jamming.
+- Uses fair resource constraints, documented assumptions, scenario-separated train/test splits, and ablations to identify where sensing inputs or security mechanisms contribute—and where their costs outweigh their benefits.
+
 ## Initial research notes
 
 **Status:** Scoping notes for a literature review and case study, not a systematic review. Sources and claims should be checked against the full papers and current 3GPP releases before drawing conclusions.
