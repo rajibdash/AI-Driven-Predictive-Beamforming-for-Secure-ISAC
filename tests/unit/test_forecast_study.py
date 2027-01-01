@@ -1,5 +1,6 @@
 # Author: Rajib Dash
 """Comparison of predictors on a data set (docs/evaluation.md)."""
+import hashlib
 from dataclasses import replace
 
 import numpy as np
@@ -131,6 +132,8 @@ def test_command(data, tmp_path, configs, capsys):
     arguments = ["small", "--configs", str(configs), "--data", str(tmp_path), "--workers", "1",
                  "--periods", "160", "--methods", "last_best", "kalman", "--every"]
     forecast_study.main([*arguments, "5"])
-    assert len(capsys.readouterr().out.splitlines()) == 4
+    lines = capsys.readouterr().out.splitlines()
+    digest = hashlib.sha256((tmp_path / "small.npz").read_bytes()).hexdigest()
+    assert lines[0] == f"small.npz: SHA-256 {digest}" and len(lines) == 6
     with pytest.raises(SystemExit):
         forecast_study.main([*arguments, "4"])

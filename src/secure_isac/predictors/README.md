@@ -41,7 +41,9 @@ python -m secure_isac.forecast_study validation_primary --every 11 --weights res
 
 Each run gets its own folder in `results/` and one row in `results/training_log.md`, also if it fails or is stopped. The same seed gives the same model on the same computer and version of NumPy.
 
-After each epoch, a checkpoint is stored. A stopped run continues with the same command and `--resume`, and gives the same model as without the interruption. It is refused if the code or the settings have changed.
+After each epoch, a checkpoint is stored. A stopped run continues with the same command and `--resume`, and gives the same model as without the interruption. It is refused if the code, the settings, or the data have changed.
+
+To trace a model, `run.yaml` holds the Git commit, the settings, the seed, and the SHA-256 of both data files. `result.yaml` holds the SHA-256 of the weights and the losses of each epoch. The comparison command prints the SHA-256 of its data and weights above the table.
 
 ## Results on validation data
 

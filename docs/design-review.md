@@ -2,7 +2,7 @@
 
 [Back to the main README](../README.md)
 
-**Status:** draft for review, 2027-01-01. The review compared the specifications, the [limitations](limitations.md), the [roadmap](roadmap.md), and the code after M1.4. Each row is a proposal. Nothing here changes the [baseline](design-baseline.md) until the owner decides.
+**Status:** draft for review, 2027-01-01. The review compared the specifications, the [limitations](limitations.md), the [roadmap](roadmap.md), and the code after M1.4. Each row is a proposal. Nothing here changes the [baseline](design-baseline.md) until the owner decides. The owner agreed to the [order](#proposed-order) on 2027-01-01.
 
 **What production quality can mean here:** the software can be tested, repeated, observed, and run within its deadlines like a product. It does not mean that the system is ready for a live network. That needs measured data, real radio units, and the tests of a vendor ([vendors](vendors.md)).
 
@@ -24,7 +24,7 @@ These limit what the study can claim.
 | --- | --- | --- | --- | --- |
 | **P6** | **No C++ code exists** | The deadlines cannot be shown with Python | M0.8, M1.7, M4.12 | Next work item after the training |
 | **P7** | **No inference in C++** | The 1 ms for inference is an assumption ([L10](limitations.md#list-of-limitations)) | M5.2, v3.0 | GRU forward pass in C++ with a time measurement, together with M1.7 |
-| **P8** | **A training run does not record which data it used** | The run stores code, settings, and seed, but no checksum of the data files. A model could not be traced to its data | None | SHA-256 of both data files in `run.yaml`, and of the weights in the run log |
+| **P8** | **A training run does not record which data it used** | The run stores code, settings, and seed, but no checksum of the data files. A model could not be traced to its data | M1.4 | **Built:** SHA-256 of both data files in `run.yaml`, and of the weights in `result.yaml`. A run is not continued with other data |
 | **P9** | **Which of the five trained models is used by P1 is not specified** | The [test procedure](ml-requirements.md) uses all five seeds, but an operating system needs one model | None | Report all five. For operation, use the one with the lowest validation loss |
 | **P10** | **KPIs and events are defined, but not produced** ([KPIs](kpis.md)) | Without them, a fault in operation is not visible | M1.6 in part | Event and counter output of the closed loop, with the names of that page |
 | **P11** | **No type check and no measured test coverage in CI** | Errors between the parts are found late | None | Add both to CI, and report the coverage first before a limit is set |
@@ -38,7 +38,7 @@ These limit what the study can claim.
 
 ## Proposed order
 
-1. **Now:** P8 and P11, as they are small and protect all later results.
+1. **Now:** P8 (built) and P11, as they are small and protect all later results.
 2. **M1.5** with F21 and P3, then **M1.6** with F17, P5, and P10. This gives the first answer to H1.
 3. **M0.8** and **M1.7** with P6 and P7.
 4. **Uplink MU-MIMO** (P1), and then link adaptation, HARQ, and control errors (P2).

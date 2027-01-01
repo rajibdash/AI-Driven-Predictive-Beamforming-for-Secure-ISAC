@@ -1,5 +1,6 @@
 # Author: Rajib Dash
 """GRU, its gradients, and its training (docs/specs/predictor.md, Model to Training)."""
+import hashlib
 from dataclasses import replace
 from math import exp, log
 
@@ -309,7 +310,7 @@ def arguments(tmp_path, configs, sets, small, monkeypatch):
             str(tmp_path), "--results", str(tmp_path / "results")]
 
 
-def test_command(tmp_path, arguments, small, monkeypatch):
+def test_command(tmp_path, arguments, small, sets, experiment, monkeypatch):
     """A stopped run is continued, and the log has one row for each start."""
     def stop(*_):
         raise KeyboardInterrupt
@@ -321,15 +322,34 @@ def test_command(tmp_path, arguments, small, monkeypatch):
     other = replace(small, ranking_weight=0.2)
     with monkeypatch.context() as m:
         m.setattr(training.config, "load_predictor", lambda _: other)
-        with pytest.raises(ValueError, match="other code or settings"):
+        with pytest.raises(ValueError, match="other code, settings, or data"):
             training.main(["run", *arguments, "--resume"])
-    with pytest.raises(ValueError, match="other code or settings"):
+    with pytest.raises(ValueError, match="other code, settings, or data"):
         training.main(["run", *arguments[2:], "--seed", "1", "--resume"])
-    training.main(["run", *arguments, "--resume"])
     folder = tmp_path / "results" / "run"
+    # Changed data is refused, and the stored checksums are those of the files
+    original = (tmp_path / "validation.npz").read_bytes()
+    sets[0].join([training_data.measure_trajectory(
+        experiment.radio, small, experiment.scenario, i) for i in (100_000, 100_002)]
+        ).save(tmp_path / "other.npz")
+    (tmp_path / "other.npz").replace(tmp_path / "validation.npz")
+    with pytest.raises(ValueError, match="other code, settings, or data"):
+        training.main(["run", *arguments, "--resume"])
+    (tmp_path / "validation.npz").write_bytes(original)
+    stored = yaml.safe_load((folder / "run.yaml").read_text("utf-8"))["configuration"]["data"]
+    assert stored == {name: hashlib.sha256((tmp_path / f"{name}.npz").read_bytes()).hexdigest()
+                      for name in ("training", "validation")}
+
+    training.main(["run", *arguments, "--resume"])
+    result = yaml.safe_load((folder / "result.yaml").read_text("utf-8"))
+    assert result["weights_sha256"] == hashlib.sha256((folder / "gru.npz").read_bytes()
+                                                      ).hexdigest()
+    assert len(result["validation_loss"]) == len(result["training_loss"]) == 4
+    assert result["validation_loss"][result["best_epoch"] - 1] == min(result["validation_loss"])
     _, scale = load_weights(folder / "gru.npz", small)
     assert yaml.safe_load((folder / "run.yaml").read_text("utf-8"))["configuration"]["seed"] == 0
     rows = (tmp_path / "results" / "training_log.md").read_text("utf-8").splitlines()
+    assert result["calibration"] == scale
     assert len(rows) == 4 and rows[2].endswith("| stopped |") and "| 1.000 |" in rows[2]
     assert rows[3].endswith(f"| {scale:.3f} | finished |") and "| 0 | 4 (" in rows[3]
     with pytest.raises(FileExistsError, match="finished"):

@@ -18,6 +18,7 @@ from .evaluation import metrics, quality
 from .evaluation.intervals import mean_interval, paired_interval
 from .predictors import METHODS, create
 from .radio import link
+from .records import checksum
 from .simulation import with_period
 from .training_data import INTERVAL_MS, TrajectorySet
 
@@ -123,6 +124,10 @@ def main(arguments=None):
              with_period(experiment.radio, period), experiment.statistics, options.every,
              options.weights)
             for period in options.periods for method in methods]
+    # The checksums show later which files led to the table
+    for file in filter(None, (path, options.weights)):
+        print(f"{file.name}: SHA-256 {checksum(file)}")
+    print()
     with ProcessPoolExecutor(options.workers or max(1, (os.cpu_count() or 2) - 1)) as pool:
         print(table(list(pool.map(_study, jobs)), experiment.statistics))
 
