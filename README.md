@@ -8,11 +8,17 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 - [Research problem and objectives](#research-problem-and-objectives)
 - [Architecture](#architecture)
+  - [ISAC sensing modes](#isac-sensing-modes)
+  - [ISAC beamforming modes](#isac-beamforming-modes)
+  - [Antenna element configuration](#antenna-element-configuration)
+  - [Role of SRS in beamforming](#role-of-srs-in-beamforming)
   - [Beam prediction and beam ID selection](#beam-prediction-and-beam-id-selection)
   - [Cross-layer design](#cross-layer-design)
   - [System budgets: link, pointing, radio resource, and energy](#system-budgets)
   - [SINR evaluation for beam ID selection](#sinr-evaluation-for-beam-id-selection)
   - [Mathematical model by layer](#mathematical-model-by-layer)
+  - [Signalling and interface impact](#signalling-and-interface-impact)
+  - [Scheduler deadlines and multi-user operation](#scheduler-deadlines-and-multi-user-operation)
   - [Security architecture](#security-architecture)
   - [Comparison policies](#comparison-policies)
 - [Getting started with open-source models](#getting-started-with-open-source-models)
@@ -21,6 +27,9 @@ This repository scopes a reproducible case study of whether sensing-derived cont
   - [Research questions and hypotheses](#research-questions-and-hypotheses)
   - [Work packages](#work-packages)
 - [Evaluation plan](#evaluation-plan)
+  - [How performance is measured](#how-performance-is-measured)
+  - [Planned graphs](#planned-graphs)
+  - [Reference curves from the calculated model](#reference-curves-from-the-calculated-model)
 - [Initial research notes](#initial-research-notes)
   - [Open questions for the next research pass](#open-questions-for-the-next-research-pass)
 - [Disclaimer](#disclaimer)
@@ -30,6 +39,10 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 ## Research problem and objectives
 
 **Problem.** In mobile 28 GHz links, the best beam changes between measurement and use. Sensing can show where the user is moving, but it consumes radio time and energy, and illuminating a target can expose the user's data or the target's position. It is not yet established when sensing improves the future beam choice enough to repay these costs while meeting a secrecy limit.
+
+![Scenario: a base station with beams 17, 18, and 19, a moving user, an eavesdropper inside beam 19, a building, and a colliding beam from a neighbouring base station](docs/images/system-scenario.svg)
+
+*The scenario studied. It matches the [worked example](#how-the-beam-id-is-chosen) for beams 17 to 19.*
 
 **Objective.** Define and test a reproducible method that predicts the quality of all 64 beam IDs at application time `t + Δ`, and selects the highest-rate ID that meets limits on secrecy, sensing error, latency, and energy.
 
@@ -90,6 +103,82 @@ flowchart TB
     P0 --> EV
 ```
 
+### ISAC sensing modes
+
+ISAC can sense in several ways, which differ in who sends, who receives, and where the target angle becomes known. This matters here because the beam ID needs the angle **at the serving base station**.
+
+![Seven ISAC sensing modes with a legend: base station monostatic, base station to base station, downlink, uplink, device monostatic, device to device, and multistatic](docs/images/isac-sensing-modes.svg)
+
+For a transmitter at distance $`R_1`$ and a receiver at distance $`R_2`$ from the target, the echo power is:
+
+```math
+P_{\text{echo}} = \frac{P_{\text{tx}}\, G_{\text{tx}}\, G_{\text{rx}}\, \lambda^2\, \sigma}{(4\pi)^3\, R_1^2\, R_2^2\, L}
+```
+
+| Mode | Example distances | Echo power | Echo SINR after processing | Use for beam ID selection | Secrecy and privacy |
+| --- | --- | ---: | ---: | --- | --- |
+| **A. Base station monostatic** | 100 m, 100 m | −76.3 dBm | 54.2 dB | Direct: angle at the serving site | Target data stays in the base station |
+| **B. Base station to base station** | 100 m, 300 m | −85.8 dBm | 48.2 dB | Angle must be converted from the second site | Target data crosses Xn |
+| **C. Downlink, device receives** | 100 m, 50 m | −82.3 dBm | 48.7 dB | Indirect: the device must report | The device learns about the target |
+| **D. Uplink, device sends SRS** | 50 m, 100 m | −89.3 dBm | 44.7 dB | Direct: angle at the serving site | Target data stays in the base station, but others can also receive SRS |
+| **E. Device monostatic** | 50 m, 50 m | −95.3 dBm | 35.7 dB | Needs the device's position and orientation | The device holds the target data |
+| **F. Device to device** | 50 m, 50 m | −95.3 dBm | 35.7 dB | Needs both device positions | Two devices hold the target data |
+| **G. Multistatic** | Combination | Sum of views | Best of the views or higher | Useful when one path is blocked | More nodes to protect |
+
+The devices transmit 23 dBm and the base stations 30 dBm. Values include 53 dB of processing gain and no clutter. Mode A includes self-interference at 110 dB isolation; mode E does not, so its value is an upper limit.
+
+**Consequences for this study**
+
+- Every mode exceeds the 30 dB clutter ceiling of the [SINR evaluation](#sinr-evaluation-for-beam-id-selection). The choice therefore depends on isolation, timing, and privacy more than on power.
+- **Mode A** is the main simulated mode in M3, because it gives the angle where it is needed.
+- **Mode D** is the second mode in M3. It needs no full-duplex radio, and the NVIDIA Aerial ISAC SDK provides measured SRS captures.
+- **Modes B and G** are options for blockage and eavesdropper tracking in M4. A timing error of 10 ns between sites shifts the measured path by 3 m.
+- **Mode C** is examined only for privacy, as a device that receives echoes can act as a sensing eavesdropper. **Modes E and F** are out of scope.
+
+### ISAC beamforming modes
+
+The sensing mode decides who sends and receives. The beamforming mode decides how the base station's antenna serves the user and the target.
+
+![Calculated beam patterns with a legend: shared beam, time-shared beams, joint beam, and secure beam with a null towards the eavesdropper](docs/images/isac-beam-modes.svg)
+
+| Mode | When it applies | Effect on the user | Effect on sensing | Effect on secrecy |
+| --- | --- | --- | --- | --- |
+| **1. Shared beam** | User is the target | None | Full gain | Same as the data beam |
+| **2. Time-shared beams** | Target is elsewhere, analog hardware | 5% less airtime | Full gain for 5% of the time | Sensing beam carries no user data |
+| **3. Joint beam** | Target is elsewhere, amplitude control available | −1.0 dB, plus interference if the sensing stream is not cancelled | −6.8 dB | Part of the signal goes towards the target |
+| **4. Secure beam with null** | Eavesdropper angle is known | −0.2 dB at 6° separation | Depends on target angle | Eavesdropper gain is strongly reduced |
+
+If the target is also the eavesdropper, mode 3 points a data lobe at it. In that case the policy uses mode 2, or a sensing stream without user data.
+
+### Antenna element configuration
+
+The number of elements in a row sets the beamwidth, and so decides how quickly a beam becomes outdated and how near an eavesdropper can be. The study keeps 64 elements and 64 beam IDs and changes only the layout, so that differences come from the beam shape and not from gain or power.
+
+![Three antenna layouts with 64 elements, their horizontal beam patterns, and a legend](docs/images/antenna-elements.svg)
+
+| Layout | Horizontal beamwidth | Vertical beamwidth | Role in the study |
+| --- | ---: | ---: | --- |
+| **8 × 8** | 12.7° | 13° | Control case: beams age slowly |
+| **16 × 4** | 6.3° | 26° | Main case: balance of ageing and coverage |
+| **32 × 2** | 3.2° | 53° | Hardest case: prediction is essential, and secrecy is best |
+
+A wide row improves secrecy and angle accuracy, but it makes prediction more important. The wider vertical beam suits users on a road, and is less suitable for users on different floors or for drones.
+
+### Role of SRS in beamforming
+
+SRS is an uplink reference signal sent by the device. It supports this design in three ways:
+
+| Use | How it works | Value for this study | Limit |
+| --- | --- | --- | --- |
+| **Beam quality for prediction** | The base station measures SRS on its receive beams and applies the result to the downlink | The network sees every measured beam, not only the four in a report | Needs calibrated transmit and receive chains, so that the best receive beam is also the best transmit beam |
+| **Channel-based weights** | In TDD, the uplink channel gives the downlink weights, $`\mathbf{w} \propto \hat{\mathbf{h}}`$ | Can avoid codebook loss, up to 3.9 dB | Needs digital or hybrid hardware. At 120 km/h the channel phase is valid for only about 0.14 ms |
+| **Sensing, mode D** | Echoes of SRS give target range and angle | No full-duplex radio needed | Device power is 7 dB lower |
+
+- **Link budget:** at 100 m NLOS, SRS over the full 400 MHz arrives at 4.2 dB SINR, against 8.2 dB in the downlink. The device sends 7 dB less power, and the base station has a 3 dB lower noise figure. A narrower SRS bandwidth or averaging recovers the difference.
+- **Overhead:** with analog beamforming, each receive beam needs its own SRS symbol, so 16 beams cost 16 symbols, as in the downlink. With digital reception, one symbol measures all 64 beams.
+- **Secrecy:** SRS removes the need to report beam quality over the air. However, an attacker can send a false SRS to draw a beam towards itself, so the trust gate also compares the SRS angle with the sensed track.
+- **Decision for this study:** at high speed, SRS is used to measure **averaged beam quality per beam ID**, not to calculate weights directly. M1 compares two inputs at equal overhead: CSI-RS with four-beam reports, and SRS measured at the base station. SRS-based weights are tested only at low speed in M4.
+
 ### Components and interfaces
 
 | Component | Responsibility | Input | Output |
@@ -117,7 +206,9 @@ A forecast is only useful if it arrives before the beam has to be applied:
 \Delta \ge T_{\text{measure}} + T_{\text{transport}} + T_{\text{align}} + T_{\text{inference}} + T_{\text{policy}} + T_{\text{switch}}
 ```
 
-Measure every term and report the 95th or 99th percentile as well as the mean. Count a forecast that misses its deadline as a fallback, and keep it in the results.
+![Beam decision timing: each delay from measurement to beam use, and the gain loss if the old beam is kept](docs/images/beam-timing.svg)
+
+The delays are listed under [signalling delay](#signalling-delay-and-prediction-horizon). Measure every term and report the 95th or 99th percentile as well as the mean. Count a forecast that misses its deadline as a fallback, and keep it in the results.
 
 ### Decision rule
 
@@ -743,6 +834,281 @@ Setting $`P_{\text{out},b} \le \epsilon`$ gives the test applied to every shortl
 - **Example:** at 100 m NLOS the user SINR is 8.2 dB. For $`r_{\min}`$ = 1 bit/s/Hz and $`\epsilon`$ = 5%, the eavesdropper's mean SINR must be at most −0.3 dB, which is 8.5 dB below the user.
 - **Consequence:** the policy removes each beam ID whose gain towards the eavesdropper breaks this limit, then selects the highest-rate ID that remains. The expression holds while $`(1+\gamma_{u,b})\,2^{-r_{\min}} > 1`$. Above peak MCS, $`1+\gamma_{u,b}`$ is replaced by $`2^{7.4}`$.
 
+### Signalling and interface impact
+
+This section records which messages and interfaces the design touches, before any code is written. Each entry is marked **existing** (used as specified), **configured** (an existing message with settings chosen for this study), or **new** (no standard message identified). Entries are based on general knowledge of the specifications named, and each must be checked against the chosen release in M0.
+
+![Network functions and interface impact: user device, radio unit, distributed unit, central unit, RAN controllers, core, and neighbouring base station](docs/images/network-interfaces.svg)
+
+#### Where each function runs
+
+| Function | Location | Reason |
+| --- | --- | --- |
+| Sensing processing | DU, next to the fronthaul | Echo samples from 64 elements need about 36 Gbit/s, while the resulting target track needs 64 kbit/s |
+| Trust gate, predictor, beam policy | DU | The DCI-based decision path takes about 3.4 ms, below the 10 ms lower limit of a near-RT RIC loop |
+| Secrecy limit, energy limit, K | Near-RT RIC or configuration | These change slowly, over 10 ms to 1 s or longer |
+| Training and model versions | Non-RT RIC and SMO | No real-time limit |
+| Beam weights | RU, stored per beam ID | Sending a 15-bit beam ID needs about 137 times less data than sending 64 weights |
+
+#### Sequence 1: configuration
+
+```mermaid
+%%{init: {"sequence": {"mirrorActors": false, "width": 120, "actorMargin": 25, "messageMargin": 26, "wrap": true}}}%%
+sequenceDiagram
+    participant UE as User device
+    participant DU as DU
+    participant CU as CU-CP
+    participant RIC as RIC and SMO
+    UE->>CU: UE capability: reported beams, TCI timing, L1-SINR
+    RIC->>DU: O1: predictor model and version
+    RIC->>DU: E2: secrecy, sensing, and energy limits
+    CU->>DU: F1-C: UE context setup
+    DU->>CU: F1-C: cell group and CSI measurement configuration
+    CU->>UE: RRC reconfiguration: CSI-RS sets, reports, TCI states
+    UE->>CU: RRC reconfiguration complete
+```
+
+#### Sequence 2: prediction and beam switch
+
+```mermaid
+%%{init: {"sequence": {"mirrorActors": false, "width": 120, "actorMargin": 25, "messageMargin": 26, "wrap": true}}}%%
+sequenceDiagram
+    participant UE as User device
+    participant RU as RU
+    participant DU as DU scheduler
+    participant AI as DU predictor and policy
+    DU->>RU: Fronthaul: CSI-RS symbols with beam IDs
+    RU->>UE: CSI-RS on 8 measured beams
+    RU->>DU: Echo samples
+    UE->>DU: Two reports with 4 beams each: L1-RSRP
+    UE->>DU: Interference: L1-SINR, if supported
+    DU->>AI: Observation: RSRP history, track, ages
+    AI->>AI: Predict 64 beam IDs, apply limits
+    AI->>DU: BeamDecision: beam ID, MCS margin, reason
+    DU->>UE: DCI with TCI state
+    UE->>DU: HARQ-ACK
+    Note over UE,DU: Beam application time
+    DU->>RU: Data with the new beam ID
+    RU->>UE: Data on the new beam at t + Δ
+```
+
+#### Sequence 3: failure handling
+
+```mermaid
+%%{init: {"sequence": {"mirrorActors": false, "width": 120, "actorMargin": 25, "messageMargin": 26, "wrap": true}}}%%
+sequenceDiagram
+    participant UE as User device
+    participant DU as DU scheduler
+    participant AI as DU predictor and policy
+    participant CU as CU
+    alt Deadline missed
+        AI->>DU: No decision in time
+        DU->>UE: Keep current beam, start P0 search
+    else No allowed beam ID
+        AI->>DU: Secrecy infeasible
+        DU->>CU: Is PDCP ciphering active?
+        CU->>DU: Yes: P0 beam. No: pause user data
+    else Beam failure
+        UE->>DU: Beam failure recovery request
+        DU->>UE: Response on the recovered beam
+        DU->>AI: Reset RSRP history
+    end
+```
+
+The ciphering state is read once, when the bearer is set up, and stored in the DU. The query is drawn here to show the dependency and adds no delay to the decision.
+
+#### Signalling record
+
+| ID | Message or procedure | Interface | Use in this study | Status | Specification |
+| --- | --- | --- | --- | --- | --- |
+| **S1** | UE capability | Uu, RRC | Number of reported beams, beam switching time, L1-SINR support | Existing | TS 38.331, TS 38.306 |
+| **S2** | CSI measurement configuration | Uu, RRC | 8 or 16 CSI-RS resources, report period, four beams per report | Configured | TS 38.331, TS 38.214 |
+| **S3** | L1-RSRP report | Uu, PUCCH or PUSCH | Predictor input; two reports carry 8 beams in 86 bits | Configured | TS 38.214 |
+| **S4** | L1-SINR report | Uu, PUCCH or PUSCH | Shows beam collisions that RSRP misses | Configured, Release 16 or later | TS 38.214 |
+| **S5** | TCI state activation | Uu, MAC CE | Activates the TCI states of likely beam IDs in advance | Configured | TS 38.321 |
+| **S6** | TCI state indication | Uu, DCI | Selects the predicted beam ID | Configured, unified TCI in Release 17 or later | TS 38.212, TS 38.214 |
+| **S7** | Beam failure detection and recovery | Uu, PRACH or MAC CE | Fallback, and reset of the RSRP history | Existing | TS 38.213, TS 38.321 |
+| **S8** | UE context setup and modification | F1-C | Carries the measurement configuration between DU and CU | Existing | TS 38.473 |
+| **S9** | Beam ID per section | Open fronthaul, C-plane | Applies the selected or probed beam ID | Existing | O-RAN WG4 CUS |
+| **S10** | Real-time weights | Open fronthaul, C-plane | Joint and secure beams in M4 | Configured | O-RAN WG4 CUS |
+| **S11** | Echo samples | Open fronthaul, U-plane | Input to sensing, which needs the RU to receive while transmitting | New | None identified |
+| **S12** | Limits and statistics | E2, A1 | Secrecy, sensing, and energy limits; regret and fallback counts | New content | O-RAN WG2, WG3 |
+| **S13** | Model delivery and monitoring | O1 | Model version, drift statistics, rollback | New content | O-RAN WG2, WG10 |
+| **S14** | Beam collision information | Xn | Planned beam IDs of the neighbouring cell | New | None identified; TS 38.423 covers load per SSB area |
+| **S15** | SRS configuration and transmission | Uu, RRC and uplink | Beam quality measured at the base station, and sensing mode D | Configured | TS 38.331, TS 38.211, TS 38.214 |
+| **S16** | Observation, forecast, decision | Inside the DU | The three records of this design | New | This repository |
+
+#### Interface load
+
+| Data | Size | Rate for one user | Consequence |
+| --- | ---: | ---: | --- |
+| Echo samples, 64 elements, 0.5 ms in every 10 ms | 363 Mbit | 36.3 Gbit/s | Process close to the RU |
+| Echo samples after receive beamforming, 1 beam | 5.7 Mbit | 0.57 Gbit/s | Practical on the fronthaul, but covers one direction |
+| Target track: 5 states and 15 covariance values | 640 bits | 64 kbit/s | Can be sent over any interface |
+| `BeamForecast`: 64 means and deviations | 2.2 kbit | 110 kbit/s | Suitable for logging and for E2 statistics |
+| Two L1-RSRP reports, every 20 ms | 86 bits | 4.3 kbit/s | Small, but limited to four beams in each report |
+| Beam ID per slot | 15 bits | 0.12 Mbit/s | Default for M1 to M3 |
+| 64 weights per slot | 2048 bits | 16.4 Mbit/s | Needed only for joint and secure beams |
+
+Echo sizes assume 264 resource blocks, 56 symbols, and 32 bits per complex sample. Protocol headers are not included.
+
+#### Signalling delay and prediction horizon
+
+| Step | DCI-based switch | MAC CE-based switch |
+| --- | ---: | ---: |
+| CSI-RS measurement | 0.125 ms | 0.125 ms |
+| Device processing and report | 1.0 ms | 1.0 ms |
+| Alignment with sensing | 0.25 ms | 0.25 ms |
+| Inference | 1.0 ms | 1.0 ms |
+| Beam policy | 0.1 ms | 0.1 ms |
+| Beam indication | 0.125 ms | 0.125 ms |
+| HARQ-ACK | 0.5 ms | 0.5 ms |
+| Beam application | 0.25 ms | 3.0 ms |
+| **Total** | **3.35 ms** | **6.1 ms** |
+
+**Consequence:** both paths fit a 20 ms horizon. The dominant delay is the age of the last measurement, up to 20 ms, and not inference. A DCI can only select a TCI state that is already active, so the predictor's Top-K list is also used to activate states in advance (S5).
+
+#### TDD pattern and slot timing
+
+The study uses the pattern **DDDSU** at 120 kHz subcarrier spacing: three downlink slots, one special slot, and one uplink slot, repeating every 0.625 ms. The special slot has 10 downlink, 2 guard, and 2 uplink symbols. This is a proposed starting pattern.
+
+![DDDSU pattern with a legend, showing control, CSI-RS, sensing, SRS, and report positions, and one beam decision placed on the slots](docs/images/tdd-pattern.svg)
+
+| Property | Value | Effect on the design |
+| --- | --- | --- |
+| Downlink share | 74% of symbols | Downlink rates in this README assume 100% and scale by 0.74 |
+| Uplink share | 23% of symbols | Reports, HARQ-ACK, and SRS wait up to 0.625 ms for an uplink slot |
+| Sensing in mode A | 56 symbols in 10 ms | 5% of all radio time, but **6.7% of downlink symbols** |
+| SRS for 16 analog beams | 16 symbols | Uses all uplink symbols of one period, or 3.1% of the uplink at a 20 ms interval |
+
+Sensing mode A and CSI-RS take downlink symbols only, so the cost of sensing is higher than the 5% used elsewhere. The correction is:
+
+| Result | All radio time as downlink | With DDDSU |
+| --- | ---: | ---: |
+| Spectral efficiency gain needed to repay dedicated sensing | 5.1% | 7.0% |
+| P2 against P0 at 100 m LOS | −4.9% | −6.6% |
+| P2 against P0 at 100 m NLOS, beam 3 dB off 30% of the time | +3.8% | +2.0% |
+| P2 against P0 at 200 m NLOS, beam 3 dB off 30% of the time | +9.6% | +7.6% |
+| Break-even at 100 m NLOS, share of time misaligned | 17% | 23% |
+
+**Consequence:** the DDDSU values are the ones to use for decisions, and M0 applies this pattern in the simulator. Mode D moves the sensing load to the uplink and avoids the downlink cost.
+
+#### Exposure of beam signalling
+
+DCI and MAC CE are not protected by PDCP ciphering. An attacker who can decode them may learn the selected TCI state, and with it the user's approximate direction. This is the signalling path behind the beam ID leakage question, and M4 measures it. Possible controls are fewer switches, a changing mapping between TCI states and beam IDs, and limits on stored logs.
+
+#### Decisions to fix before implementation
+
+| Topic | Proposed starting value | Needed by |
+| --- | --- | --- |
+| Release and TCI framework | Release 17 unified TCI, DCI-based | M0 |
+| Duplex pattern | DDDSU at 120 kHz, special slot with 10 downlink, 2 guard, and 2 uplink symbols | M0 |
+| Measurement period | SSB 20 ms; CSI-RS 5 ms and 20 ms compared | M0 |
+| Predictor location | DU | M0 |
+| Device beam | Fixed wide beam first, then device beam tracking | M1 |
+| Time reference | Common slot counter; every record stores measurement and target time | M0 |
+| Record format | Versioned schema for the three records | M0 |
+| Sensing mode | A with 110 dB isolation assumed, and D with SRS | M3 |
+| SRS use | Averaged quality per beam ID; weights only at low speed | M1, M4 |
+| Antenna layout | 16 × 4 as the main case | M0 |
+| Neighbour information | None in M1 to M3; planned beam IDs in M4 | M4 |
+| Log retention | Beam IDs and tracks deleted after evaluation | M4 |
+
+### Scheduler deadlines and multi-user operation
+
+The scheduler decides every slot, or every 0.125 ms. Inference takes about 1 ms, so the scheduler must **never wait for the predictor**. The predictor writes beam decisions into a table in advance, and the scheduler reads the newest valid entry.
+
+#### The deadlines
+
+| ID | Deadline | Limit | If it is missed |
+| --- | --- | --- | --- |
+| **T1** | Slot decision | Every 0.125 ms, completed 2 slots (0.25 ms) before transmission | Not affected by inference, as it only reads the table |
+| **T2** | Beam table entry for `t + Δ` | At least 1.625 ms before `t + Δ` | The previous forecast for the same time is used |
+| **T3** | Beam indication (DCI) | At least 1.375 ms before `t + Δ` | Current beam is kept |
+| **T4** | Current beam expires | When its predicted SINR falls below the limit, or it breaks the secrecy limit | P0 search, and the interval is counted as a fallback |
+
+T3 includes the DCI slot, 0.25 ms of device processing, up to 0.625 ms waiting for an uplink slot, the HARQ-ACK slot, and 0.25 ms of beam application. T2 adds the 0.25 ms of advance scheduling.
+
+Measurement, reporting, and alignment take up to 2.0 ms. The time left for inference and policy is therefore:
+
+```math
+T_{\text{window}} = \Delta - T_{\text{front}} - T_{\text{back}} = 20 - 2.0 - 1.625 = 16.375\ \text{ms}
+```
+
+#### Condition for several users
+
+With $`U`$ users, batches of $`U_b`$ = 64 users, and $`T_{\text{batch}}`$ = 1.1 ms for inference and policy, two conditions must hold for an update cycle $`T_{\text{cycle}}`$ = 20 ms:
+
+```math
+\left\lceil \frac{U}{U_b} \right\rceil T_{\text{batch}} \le T_{\text{window}},
+\qquad
+\frac{\lceil U/U_b \rceil\, T_{\text{batch}}}{T_{\text{cycle}}} \le 0.5
+```
+
+The second condition keeps half of the processor free for delays and other tasks. It allows 9 batches, or 576 users. The batch time is a planning value to be measured in M5.
+
+| Users | Batches | Compute time | Processor use | Downlink symbols for per-user probing | Same, with one shared sweep |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 1 | 1 | 1.1 ms | 5.5% | 0.6% | 3.8% |
+| 16 | 1 | 1.1 ms | 5.5% | 2.4% | 3.8% |
+| 64 | 1 | 1.1 ms | 5.5% | 8.2% | 3.8% |
+| 256 | 4 | 4.4 ms | 22% | 31% | 3.8% |
+
+Per-user probing assumes 8 shared beams plus, on average, 2 more symbols per user: 30% of users probe 4 beams, and 5% need a 16-beam search.
+
+**Consequence:** with many users, radio resources run out before computing time does. Above 28 users, one shared sweep of all 64 beams costs less than probing for each user. In a busy cell, the benefit of prediction is therefore choosing the beam for the **future**, and not measuring fewer beams.
+
+#### How missed deadlines are avoided
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 330, "padding": 10}}}%%
+flowchart TB
+    A["Step 1: Calculate slack of every user"] --> B["Step 2: Sort by least slack and form batches of 64"]
+    B --> C["Step 3: Predict 20, 40, 80, and 160 ms ahead"]
+    C --> D["Step 4: Apply secrecy, sensing, and switching limits"]
+    D --> E["Step 5: Write beam table with validity time"]
+    E --> F{{"Step 6: Entry for t + Δ ready at T2?"}}
+    F -->|yes| G["Use new entry"]
+    F -->|no| H{{"Older forecast still valid for t + Δ?"}}
+    H -->|yes| I["Use older entry with larger MCS margin"]
+    H -->|no| J["Keep current beam, start P0 search"]
+    G --> K["Step 7: Scheduler groups users by beam ID"]
+    I --> K
+    J --> K
+    K --> L["Step 8: Send DCI, then data"]
+```
+
+The slack of user $`u`$ is the time left before its beam must already have been replaced:
+
+```math
+s_u(t) = t_{\text{exp},u} - t - T_{\text{batch}} - T_{\text{back}}
+```
+
+$`t_{\text{exp},u}`$ is the time at which the current beam expires (T4). Users with the least slack are processed first.
+
+1. **Separate timing.** The scheduler reads a table and never waits for inference.
+2. **Forecasts in reserve.** Each run covers up to 160 ms and runs repeat every 20 ms, so a usable, less accurate entry normally exists even if several runs are late.
+3. **Least slack first.** Fast users near the base station are served before slow or distant users.
+4. **Adaptive update rate.** A user whose beam stays valid for 664 ms needs fewer updates than one at 166 ms.
+5. **Load control.** When processor use passes 50%, the cell first reduces updates for slow users, then uses the GRU in place of a larger model, and then returns the remaining users to P0.
+6. **Priority within a slot.** The order is synchronization and control, beam indications by least slack, retransmissions, probing and sensing, and then new data.
+
+A deadline miss cannot be ruled out completely. The design limits how often it happens and what it costs, since a single late run only leads to an older forecast.
+
+#### Beam grouping across users
+
+An analog panel serves one beam ID at a time. The scheduler collects users with the same predicted beam ID, chooses the beam with the highest proportional-fair sum, and leaves each secrecy limit in force **per user**. A beam ID allowed for one user can be blocked for another, because their SINR and distance to the eavesdropper differ. Other users served on the same beam also receive the signal, so they are treated as possible eavesdroppers in M4.
+
+#### What is measured
+
+| Measure | Proposed criterion | Package |
+| --- | --- | --- |
+| Share of T2 deadlines missed | At most 1% at the 50% processor limit | M5 |
+| Share of decisions served by an older forecast | Reported against number of users | M5 |
+| Additional regret caused by older forecasts | At most 0.5 dB SINR loss | M5 |
+| Users supported per processor | Highest number that meets both conditions | M5 |
+| Fairness and 5th percentile throughput | Compared with P0 for 1, 16, 64, and 256 users | M4, M5 |
+
 ### Security architecture
 
 | Threat | Where it enters | Proposed control | What to measure |
@@ -829,18 +1195,62 @@ General-purpose language models are an optional later comparison. [Published wor
 
 ## Operator benefits
 
-Predictive beam selection is relevant to operators because beam measurement uses radio resources and measured beams become outdated as users move. The study evaluates these potential benefits:
+**In short:** sensing-aided beam prediction is expected to help users who are moving, at the cell edge, or without line of sight. It is not expected to raise average cell throughput by much, and it can lower it if sensing runs all the time. The operator's gain comes from using it selectively.
 
-| Potential benefit | Mechanism | KPI | Studied in |
+### Calculated gain
+
+These values treat all radio time as downlink. The [TDD correction](#tdd-pattern-and-slot-timing) lowers the gains of dedicated sensing by about 2 percentage points.
+
+![Net throughput change of P2 over P0 against the share of time the conventional beam is misaligned, for four link types](docs/images/operator-gain.svg)
+
+The values are calculated from the [system budgets](#system-budgets) with ideal prediction, so they are upper limits for these cases. The first column shows how often the conventional beam must be 3 dB off before dedicated sensing repays its 5% radio time.
+
+| User condition | Break-even | Gain if 3 dB off 30% of the time | Same, if sensing reuses existing signals |
+| --- | ---: | ---: | ---: |
+| 100 m LOS | Never | −4.9% | +0.2% |
+| 200 m LOS | 38% of the time | −1.1% | +4.1% |
+| 100 m NLOS | 17% of the time | +3.8% | +9.3% |
+| 200 m NLOS | 11% of the time | +9.6% | +15.4% |
+
+**Whole-cell example:** 60% of users at 100 m LOS and 40% at 100 m NLOS, equal airtime, and NLOS beams 3 dB off 30% of the time:
+
+| Operating mode | Average cell throughput | Change |
+| --- | ---: | ---: |
+| P0, hierarchical search | 1972 Mbit/s | Reference |
+| Dedicated sensing for all users | 1910 Mbit/s | −3.2% |
+| Dedicated sensing for NLOS users only | 1990 Mbit/s | +0.9% |
+| Sensing with existing signals | 2011 Mbit/s | +2.0% |
+
+### What the operator gains
+
+| Gain | In practical terms | Size or KPI | Evidence |
 | --- | --- | --- | --- |
-| **Higher usable capacity** | Fewer beams are measured, leaving more resources for data | Overhead share, net throughput | M1, M2 |
-| **Improved mobility performance** | The beam is selected for the user's future position | Beam-failure rate, 5th percentile throughput | M1, M3 |
-| **Shorter blockage interruptions** | Sensing indicates a blocked path earlier | Outage duration, recovery time | M3 |
-| **Lower device measurement load** | The device measures and reports fewer beams | Measurements and reports per second | M1, M2 |
-| **Support for sensing services** | The network also estimates target position and motion | Sensing error at a given throughput | M3, M4 |
-| **Improved confidentiality** | Beam selection accounts for signal leakage | Secrecy outage, sensing leakage | M4 |
+| **Better service at the cell edge** | Fewer slow or dropped sessions for moving users | Up to about 15% for the conditions above; 5th percentile throughput | M1, M3 |
+| **Shorter interruptions** | The beam changes before a blocked path fails | 10 blockages per minute cut from 100 ms to 20 ms each would recover 0.8 s per minute | M3 |
+| **Less measurement** | More radio time and lower device effort | 12 beams in place of 16 (25% fewer) or 64 (81% fewer); radio time saved against 16 is below 1% | M1, M2 |
+| **Added confidentiality** | Beams that expose a user are avoided, in addition to encryption | Secrecy outage at or below 5% | M4 |
+| **Sensing as a service** | The same sites can supply target position and motion | Angle error against throughput given up | M3, M4 |
+| **Lower rollout risk** | Conventional beam management takes over when prediction is unsure | Fallback rate, KPI change during fallback | M5 |
 
-**Overhead example:** measuring 16 beams and probing a Top-4 shortlist needs 20 beam measurements, compared with 64 for a full sweep. This is a 69% reduction in beam measurements. A hierarchical search already reduces this to 16, so it is the stronger reference (see [beam search](#beam-search)). The resulting throughput gain depends on the share of radio resources used for measurement, so the study reports the net gain:
+### What it costs the operator
+
+| Cost | Calculated size | How to limit it |
+| --- | --- | --- |
+| Radio time for dedicated sensing | 5% | Reuse SSB, CSI-RS, and data signals, or activate per user |
+| Inference power | 0.5 W per user without batching, 0.008 W with 64 users per batch, at one decision every 20 ms | Batch users, and use the smallest sufficient model |
+| Radio unit that receives while transmitting | 110 dB isolation assumed | Limit sensing to selected sites |
+| Model operation | Training data, monitoring, and rollback | Start with one site type |
+
+### Where to use which policy
+
+| Site or user condition | Suggested policy | Reason |
+| --- | --- | --- |
+| Short range, LOS, 8 elements per row | P0 | Old beams remain good, so there is little to gain |
+| Moving users, 16 or more elements, LOS | P1 | Beams age quickly, and motion can be predicted without dedicated sensing |
+| Moving users, NLOS or frequent blockage | P2, activated per user | Highest gain, and sensing repays its cost |
+| Users needing added confidentiality | P3 | Secrecy limit applied to every beam ID |
+
+These suggestions follow from the calculations and are to be confirmed in M1 to M4. The study reports the net gain with all overhead included:
 
 ```math
 G_{\text{net}} = \frac{(1 - O_{\text{AI}})\, S_{\text{AI}}}{(1 - O_{\text{P0}})\, S_{\text{P0}}} - 1
@@ -891,10 +1301,11 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 | User speed | 30, 60, and 120 km/h |
 | Prediction horizon `Δ` | 20, 40, 80, and 160 ms in simulation; set by the sampling rate for measured data |
 | Distance and propagation | 50, 100, and 200 m; LOS, NLOS, and blockage |
-| Array | 8, 16, and 32 elements per row |
+| Array | 64 elements as 8 × 8, 16 × 4, and 32 × 2 |
+| Sensing mode | A (base station monostatic) and D (uplink SRS) |
 | Codebook and measured beams | 64 beams, with 8, 16, or 32 measured |
 | P0 search method | Exhaustive sweep and hierarchical search |
-| Predictor input | Full measured set, and a quantized four-beam report |
+| Predictor input | SRS measured at the base station, CSI-RS with a full measured set, and CSI-RS with a quantized four-beam report |
 | Shortlist size K | 1, 2, 4, and 8 |
 | Sensing quality | Angle error and measurement age, varied independently |
 | Data split | Separate trajectories for training, validation, and test |
@@ -904,7 +1315,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 
 #### M0. Evaluation method
 
-- **Method:** define the codebook, beam IDs, and time reference. Compute the best beam ID at `t + Δ` for every sample, and verify regret and secrecy rate against an analytical single-path channel.
+- **Method:** fix the [signalling decisions](#decisions-to-fix-before-implementation), codebook, beam IDs, and time reference. Compute the best beam ID at `t + Δ` for every sample, and verify regret and secrecy rate against an analytical single-path channel.
 - **Beam selection:** establishes the reference beam ID used to assess all policies.
 - **Layer impact (RF, beamforming, and PHY):** array size, weights $`\mathbf{w}_b`$ for each beam ID, SSB and CSI-RS periods, numerology, and beam application delay are fixed and recorded.
 - **Budget impact:** reproduce the link, pointing, resource, and energy values of the [system budgets](#system-budgets) in the simulator.
@@ -933,7 +1344,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 
 #### M3. Sensing-aided prediction
 
-- **Method:** track the target, associate it with the served user, and predict its angle at `t + Δ`. Combine this with communication history. Use Sionna RT for controlled sensing error and DeepSense 6G for measured data.
+- **Method:** track the target, associate it with the served user, and predict its angle at `t + Δ`. Combine this with communication history. Compare [sensing modes](#isac-sensing-modes) A and D in Sionna RT. Use DeepSense 6G and measured SRS captures to check realism.
 - **Beam selection:** sensing updates the ranking of beam IDs. The geometric choice $`b_{\text{geo}}`$ is a separate baseline.
 - **Measures:** regret, association error, outage duration, and sensing resource use. Masked, delayed, and time-shuffled sensing isolate its contribution.
 - **Layer impact (PHY, MAC scheduler, and RF):** the share of slots and power given to sensing is varied, and its cost is charged to the data rate.
@@ -981,6 +1392,7 @@ src/
   policies/         P0 to P3 beam selection
   evaluation/       Metrics, ablations, and reports
 tests/              Interface, metric, and data-leakage tests
+docs/images/        Illustrations used in this README
 docs/decisions/     Architecture decision records
 ```
 
@@ -1024,14 +1436,72 @@ flowchart TB
 - **Report uncertainty:** use several seeds and show results by speed and scenario as well as the average.
 - **Fix the setup first:** select the channel model, dataset or testbed, and threat model before claiming a quantitative advantage.
 
-| Group | Metrics |
+### How performance is measured
+
+Every metric is computed for each decision on unseen test trajectories, comparing the selected beam ID $`\hat b`$ with the best ID $`b^\star`$ at `t + Δ`. Here $`N_d`$ is the number of decisions.
+
+| Metric | Calculation | Reported as |
+| --- | --- | --- |
+| **Beam regret** | $`\rho`$, as defined in the [experimental method](#common-experimental-method) | Mean and 95th percentile |
+| **SINR loss** | $`\mathrm{SINR}_{b^\star} - \mathrm{SINR}_{\hat b}`$ in dB | Mean and distribution |
+| **Top-K accuracy** | Share of decisions whose shortlist contains $`b^\star`$ | K = 1, 2, 4, 8 |
+| **Forecast error** | $`\sqrt{\frac{1}{N_d}\sum(\hat\gamma - \gamma)^2}`$ for SINR in dB | By horizon |
+| **Calibration** | Difference between stated Top-K probability and observed share | Mean over probability bins |
+| **Beam failure** | Share of time with SINR below the lowest MCS threshold | Percent, and mean duration in ms |
+| **Net throughput** | $`T_{\text{net}}`$, after beam measurement, sensing, and block errors | Mean and 5th percentile |
+| **Secrecy outage** | Share of decisions with secrecy rate below $`r_{\min}`$, including fallback intervals | Percent |
+| **Sensing accuracy** | Root mean square error of range and angle for the base station | By distance and clutter level |
+| **Sensing leakage** | The same error for the adversary, divided by the base station's error | Ratio; higher is better |
+| **Latency** | Time from last measurement to beam use | Median and 99th percentile |
+| **Energy efficiency** | Delivered bits divided by radio, sensing, and inference energy | Mbit per joule |
+
+**Comparison method:** P0 to P3 run on the same trajectories with the same random seeds. Differences are calculated per trajectory, and the 95% interval comes from resampling trajectories, because samples within one trajectory are not independent.
+
+### Planned graphs
+
+Each graph answers one question. All show P0 to P3 in the same colours with 95% intervals, and state speed, distance, and propagation condition.
+
+| ID | Graph | Horizontal axis | Vertical axis | What it decides | Package |
+| --- | --- | --- | --- | --- | --- |
+| **G1** | Regret against horizon | `Δ`, 20 to 160 ms | Mean regret | How far ahead prediction is useful | M1 |
+| **G2** | Regret against speed | 30 to 120 km/h | Mean regret | The speed above which P1 beats P0 | M1 |
+| **G3** | Top-K accuracy | K = 1 to 8 | Share containing best ID | Shortlist size K | M1 |
+| **G4** | Accuracy against overhead | Beams measured, 8 to 64 | Mean regret | Whether prediction beats hierarchical search at equal cost | M1 |
+| **G5** | Model comparison | Inference time | Mean regret | Which model is best within the time limit | M2 |
+| **G6** | Calibration | Stated probability | Observed share | Whether the 0.9 rule can be trusted | M2 |
+| **G7** | SINR distribution | SINR | Share of decisions below it | Behaviour at the cell edge and in beam collision | M3 |
+| **G8** | Sensing benefit map | Angle error | Speed, with regret reduction as colour | Where sensing repays its cost | M3 |
+| **G9** | Blockage timeline | Time around blockage | SINR and selected beam ID, in two panels | Whether the switch happens before the drop | M3 |
+| **G10** | Secrecy trade-off | Secrecy outage | Net throughput | Cost of each protection level | M4 |
+| **G11** | Sensing and rate trade-off | Angle error | Net throughput, for several $`\alpha`$ | Best power split | M4 |
+| **G12** | Delay breakdown | Stage of the decision path | Time | Which stage to shorten | M5 |
+| **G13** | Energy efficiency | Users served per inference batch | Mbit per joule | Number of users needed to break even | M5 |
+
+### Reference curves from the calculated model
+
+These curves come from the equations in this README. They are **not** simulation or measurement results. They show what the simulated graphs should approach in simple cases, which makes errors in M0 and M1 easier to find.
+
+**Reference for G1: when does an old beam start to cost rate?**
+
+![Rate loss against time since the beam was chosen, for 8, 16, and 32 elements per row: 6, 26, and 92 percent at 160 ms](docs/images/rate-loss-horizon.svg)
+
+**Reading:** at 100 m NLOS, keeping the beam for 160 ms costs 6% with 8 elements per row, 26% with 16, and 92% with 32. An array with 8 elements leaves little for prediction to gain at this distance. Layouts with 16 and 32 elements per row are therefore the main test cases for H1, and the 8-element array is a control. The dashed line is the 10% rate loss that corresponds to the 1 dB criterion of M1.
+
+**Reference for G10: how close can an eavesdropper be?**
+
+![Secrecy outage against eavesdropper angle, for 8, 16, and 32 elements per row, with the 5 percent limit](docs/images/secrecy-outage-angle.svg)
+
+**Reading:** the 5% limit is met when the eavesdropper is about 10° from the beam centre with 8 elements, 5° with 16, and 2.6° with 32. Inside that angle, the policy must choose another beam ID.
+
+### How results lead to a conclusion
+
+| Result | Conclusion |
 | --- | --- |
-| Communication | SINR distribution, SINR loss against the best beam ID, throughput, spectral efficiency, beam regret, Top-1 and Top-K accuracy, outage or beam failure |
-| Cost | Probing and feedback overhead, tail latency, memory, energy per decision, delivered bits per joule |
-| Link | SINR margin, beam gain loss, pointing error, echo SINR, eavesdropper SINR |
-| Sensing | Estimation error, SCNR, detection and false-alarm rates |
-| Security | Secrecy rate, secrecy outage, sensing leakage, regret under spoofing or jamming |
-| Robustness | Performance change on unseen speeds, scenes, and stale inputs; fallback rate |
+| P1 and P0 intervals overlap in G4 | Prediction does not improve on hierarchical search at this overhead |
+| P2 is better than P1 in G8 only at high speed or in NLOS | Activate sensing only in those conditions |
+| P2 gain remains when sensing is shuffled | The gain does not come from sensing |
+| P3 in G10 loses more than 10% throughput at 5% secrecy outage | H4 is not supported for that condition |
+| Late decisions in G12 exceed 1% | The model or the signalling path must be shortened |
 
 ## Initial research notes
 
