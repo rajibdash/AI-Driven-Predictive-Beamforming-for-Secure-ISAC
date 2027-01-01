@@ -1,6 +1,10 @@
-## AI-Driven-Predictive-Beamforming-for-Secure-ISAC
+# AI-Driven Predictive Beamforming for Secure ISAC
 
-This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. Vendor work below informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish it's security.
+This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. Vendor work below informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish its security.
+
+**Status:** Architecture and study design. No implementation or results yet.
+
+**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Open-source models](#getting-started-with-open-source-models) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes)
 
 ## Objective
 
@@ -29,6 +33,228 @@ Develop a reproducible case study that:
 - Measures operator-relevant outcomes: throughput, spectral efficiency, beam regret, outage or beam failure, signaling and probing overhead, inference latency, energy, and sensing performance.
 - Defines and evaluates security objectives separately, including protection from eavesdropping and limits on inference from sensing data; considers relevant integrity and availability risks such as spoofed observations and jamming.
 - Uses fair resource constraints, documented assumptions, scenario-separated train/test splits, and ablations to identify where sensing inputs or security mechanisms contribute—and where their costs outweigh their benefits.
+
+## Architecture
+
+The design below is a proposal to build and test against. No component has been implemented in this repository yet.
+
+### Design principles
+
+1. **Predict for the time the beam is applied.** The target is the best beam at `t + Δ`, where `Δ` covers the whole path from observation to beam switch.
+2. **Keep prediction and decision separate.** The model forecasts beam quality. A separate policy picks the beam and enforces the security and resource limits, so either one can be replaced or audited alone.
+3. **Treat sensing as optional and untrusted.** Sensing input is checked for age and plausibility before use. If it fails, the system drops to the communication-only predictor.
+4. **Always keep a conventional path.** NR beam management stays available as the baseline and as the last fallback.
+5. **Use one interface for every model.** A small recurrent network and a pretrained foundation model receive the same inputs and return the same outputs, which keeps comparisons fair.
+
+### System view
+
+```mermaid
+flowchart LR
+    subgraph SRC["Data sources"]
+        CH["Channel simulator or dataset"]
+        SE["Sensing source: echoes, radar, position"]
+    end
+    subgraph OBS["Observation layer"]
+        CF["Communication features: RSRP, CSI, beam history"]
+        SF["Sensing features: range, angle, Doppler"]
+        AL["Time alignment and age tagging"]
+    end
+    subgraph TRUST["Trust gate"]
+        TG{"Sensing fresh and plausible?"}
+    end
+    subgraph PRED["Prediction layer"]
+        PC["Communication-only predictor"]
+        PS["Sensing-aided predictor"]
+    end
+    subgraph DEC["Decision layer"]
+        SP["Security-aware beam policy"]
+        FB["Conventional NR beam management"]
+    end
+    subgraph EVAL["Evaluation"]
+        EV["Utility, cost, sensing and security metrics"]
+    end
+    CH --> CF --> AL
+    SE --> SF --> AL
+    AL --> TG
+    TG -->|yes| PS
+    TG -->|no| PC
+    PC --> SP
+    PS --> SP
+    SP -->|"confident and within limits"| EV
+    SP -->|"low confidence or deadline missed"| FB
+    FB --> EV
+```
+
+### Components and interfaces
+
+| Component | Responsibility | Input | Output |
+| --- | --- | --- | --- |
+| Scenario source | Produce channels, trajectories, and target states | Scene, speed, array, and codebook settings; seed | Time-stamped channels and ground truth |
+| Observation layer | Build features as the network would see them, including noise, delay, and missing samples | Channels, sensing measurements | `Observation` |
+| Trust gate | Accept or reject sensing input, and record why | `Observation` | `Observation` with sensing kept or masked |
+| Predictor | Forecast the quality of each beam at `t + Δ` | `Observation`, horizon `Δ` | `BeamForecast` |
+| Beam policy | Choose the beam or a small probing set under the configured limits | `BeamForecast`, security and resource limits | `BeamDecision` |
+| Evaluator | Replay each decision against the true channel at `t + Δ` | `BeamDecision`, ground truth | Metrics by scenario, speed, and horizon |
+
+The three records passed between components are:
+
+| Record | Minimum fields |
+| --- | --- |
+| `Observation` | Timestamp, beam-measurement history, optional CSI, optional sensing state, age of each input, validity mask |
+| `BeamForecast` | Target time, predicted quality per beam, uncertainty, model version, inference time |
+| `BeamDecision` | Selected beam, probing set, fallback level used, reason code, predicted secrecy margin |
+
+### Timing budget
+
+A forecast is only useful if it arrives before the beam has to be applied:
+
+```math
+\Delta \ge T_{\text{measure}} + T_{\text{transport}} + T_{\text{align}} + T_{\text{inference}} + T_{\text{policy}} + T_{\text{switch}}
+```
+
+Measure every term and report the 95th or 99th percentile as well as the mean. Count a forecast that misses its deadline as a fallback, and keep it in the results.
+
+### Decision rule
+
+The policy selects from the candidate beams $\mathcal{B}$, using expected rate at application time and the limits set for the experiment:
+
+```math
+b^\star = \arg\max_{b \in \mathcal{B}} \; \mathbb{E}\left[R_b(t+\Delta)\right]
+\quad \text{subject to} \quad
+\Pr\left[R^{\text{sec}}_b < R_{\min}\right] \le \epsilon,\quad
+E_{\text{sense}} \le E_{\max},\quad
+C_{\text{probe}} \le C_{\max}
+```
+
+Here $R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+$ is the secrecy rate against non-colluding eavesdroppers $e$, $E_{\text{sense}}$ is the sensing error, and $C_{\text{probe}}$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy reports that the problem is infeasible and uses the documented fallback.
+
+### Security architecture
+
+| Threat | Where it enters | Proposed control | What to measure |
+| --- | --- | --- | --- |
+| Passive or colluding eavesdropper | Radio channel | Secrecy limit in the beam policy; artificial noise as an optional extension | Secrecy rate and secrecy outage |
+| Unauthorized inference about sensed targets | Sensing waveform, stored features, beam-choice logs | Share only the features needed, limit retention, restrict access | An adversary's estimation error for target position or presence |
+| Spoofed or replayed sensing input | Observation layer | Age checks and consistency checks against communication measurements | Attack detection rate, false rejection rate, beam regret under attack |
+| Jamming or sensing loss | Radio channel, sensing source | Fall back to communication-only prediction, then to conventional beam management | Outage and recovery time |
+| Tampered data or model weights | Training pipeline | Pinned versions, checksums, and preference for `safetensors` over pickle files | Share of artifacts verified before loading |
+
+### Comparison policies
+
+The architecture supports four policies. Splitting sensing from security shows which of the two causes a gain or a cost.
+
+| ID | Policy | Communication history | Sensing | Security limits |
+| --- | --- | :---: | :---: | :---: |
+| **P0** | Conventional NR beam management | Current measurements | No | No |
+| **P1** | Communication-only prediction | Yes | No | No |
+| **P2** | Sensing-aided prediction | Yes | Yes | No |
+| **P3** | Sensing-aided prediction with security policy | Yes | Yes | Yes |
+
+P1 with security limits is a useful extra ablation, because it shows whether security gains depend on sensing. Report secrecy and leakage for all policies, including those that do not optimize for them.
+
+### Initial design decisions
+
+These are starting assumptions, open to change as evidence arrives.
+
+| Decision | Proposed starting point | Reason |
+| --- | --- | --- |
+| Deployment | Vehicular, one base station, one served user | Strong mobility effect, and the closest match to prior work and public data |
+| Prediction target | Per-beam RSRP or rate, then rank the beams | Supports regret and Top-K metrics, and suits forecasting models better than raw beam indices |
+| Sensing input | Target range, angle, and velocity, before raw echoes | Easier to audit, and noise can be controlled |
+| First eavesdropper | One passive eavesdropper with a statistical location | Simplest case that still tests the policy |
+| Inference location | RAN edge | Keeps transport delay out of the critical path |
+| Model order | Simple baselines first, foundation models later | A large model has to justify its latency and energy cost |
+
+## Getting started with open-source models
+
+The project can start with no proprietary model. Every predictor sits behind the same interface, so begin with the smallest one and move up only when it is beaten on regret **within the same latency budget**.
+
+*Licences and versions below were checked on 2027-01-01. Recheck them before use.*
+
+### Simulation, data, and sensing tools
+
+| Layer | Open resource | Role in this design | Licence and limits |
+| --- | --- | --- | --- |
+| Channel simulation | [Sionna and Sionna RT](https://github.com/NVlabs/sionna) | Ray-traced channels with [moving objects and Doppler](https://nvlabs.github.io/sionna/rt/tutorials/Mobility.html), plus link- and system-level simulation | Apache-2.0. Sionna RT can run on a CPU with LLVM. |
+| Channel datasets | [DeepMIMO](https://github.com/DeepMIMO/DeepMIMO) | Ready-made ray-traced scenarios for P0 and P1 | Apache-2.0 for the toolkit. Check the terms of each scenario. |
+| Measured multimodal data | [DeepSense 6G](https://www.deepsense6g.net/scenarios/) | Real beam data with radar, LiDAR, camera, and position. Scenarios 31–34 were used in the [2022 beam prediction challenge](https://arxiv.org/abs/2209.07519). | See the [licence page](https://www.deepsense6g.net/license/); terms not yet confirmed here. Its sensors are separate from the communication waveform, so it stands in for ISAC sensing and does not demonstrate it. |
+| ISAC sensing chain | [NVIDIA Aerial ISAC SDK](https://github.com/NVIDIA/aerial-isac-sdk) | Range-Doppler processing, detection, and tracking from uplink SRS | Apache-2.0 code. Validated by NVIDIA on GH200 and DGX Spark hardware. |
+
+### Predictor models
+
+| Step | Model | Why use it | What to watch |
+| --- | --- | --- | --- |
+| 1 | Last-best beam, Kalman filter, small GRU or LSTM trained from scratch | Sets the bar every other model has to clear | Tune these properly, or later gains will be overstated |
+| 2 | [Granite TTM r2](https://huggingface.co/ibm-granite/granite-timeseries-ttm-r2) (main checkpoint about 0.8M parameters, Apache-2.0) | Small enough for laptop fine-tuning; accepts extra input variables, so sensing can be added | Pretrained for minute-to-hour data with a context of at least 512 samples. At a 20 ms beam-measurement period that is about 10 seconds of history. |
+| 3 | [Chronos-2](https://huggingface.co/amazon/chronos-2) (about 120M parameters, Apache-2.0) | Zero-shot multivariate forecasting with covariates, which allows a quick P1 versus P2 test before any training | Radio time scales differ from its usual forecasting tasks, and its edge latency must be measured |
+| 4 | [WiFo](https://github.com/PKU-PCNI/WiFo) ([weights](https://huggingface.co/liuboxun/WiFo), Apache-2.0) | Pretrained on wireless channels and predicts future CSI, from which beam quality can be computed | The code repository declares no licence. The weights are pickle files, so load them only in an isolated environment. |
+| 4 | [LWM 1.1](https://huggingface.co/wi-lab/lwm-v1.1) | Produces wireless-channel embeddings that can feed a small beam-prediction head | No licence is declared, so ask the authors before reuse. It models antennas and subcarriers, so a temporal layer must be added. |
+| Sensing | [NeuralMTI](https://huggingface.co/nvidia/aerial-isac-neural-mti) (1.35M parameters, OpenMDW-1.1) | Cleans range-Doppler maps before detection; it does not predict beams | Early release, trained on one simulated scene and one target type, and not tested on measured captures |
+
+General-purpose language models are an optional later comparison. [Published work](https://arxiv.org/abs/2408.08707) adapts one to mmWave beam prediction and reports better robustness than LSTM baselines. Their inference cost makes them a poor first choice for a RAN-edge deadline.
+
+### Three ways to start
+
+| Path | Best for | Stack | First result |
+| --- | --- | --- | --- |
+| **A. Laptop** | Proving the pipeline and metrics | DeepMIMO, GRU, Granite TTM | P0 versus P1 on one scenario |
+| **B. Measured data** | Testing whether sensing helps on real recordings | DeepSense 6G, GRU with sensing fusion, Chronos-2 | P1 versus P2 on unseen recordings |
+| **C. Full ISAC simulation** | Security and controlled sensing experiments | Sionna RT, Aerial ISAC SDK, WiFo or the best earlier model | P0 to P3 with an eavesdropper |
+
+**Recommended route:** start with A, because it settles the interfaces and metrics at low cost. Use B to check that sensing adds value, then C for the security study. DeepSense 6G has no eavesdropper measurements that this project has identified, so security claims depend on path C.
+
+### Adding sensing to a pretrained model
+
+1. Feed the per-beam RSRP history as the multivariate target series.
+2. Add range, angle, and velocity as **past** covariates. Supplying their future values would leak ground truth into the prediction.
+3. Run zero-shot first, then train a small output head, and fine-tune the full model only if the head is not enough.
+4. Repeat with sensing masked, shuffled in time, and delayed. If shuffled sensing performs as well as real sensing, the gain does not come from sensing.
+5. Export the chosen model, for example to ONNX, and measure latency on the target hardware.
+
+## Implementation roadmap
+
+| Milestone | Deliverable | Done when |
+| --- | --- | --- |
+| **M0. Foundations** | Configuration, record definitions, metrics, tests | A known toy channel gives the expected regret and secrecy values |
+| **M1. Baselines** | P0 and the simple predictors for P1 | Results repeat from a fixed seed, with measurement overhead included |
+| **M2. Open models** | Granite TTM and Chronos-2 behind the shared interface | Both are compared with the GRU at equal latency and horizon |
+| **M3. Sensing** | P2 with the trust gate and fallback | The sensing gain or loss is reported with ablations and confidence intervals |
+| **M4. Security** | P3 with eavesdropper and spoofing tests | Secrecy and leakage are reported next to throughput and sensing error |
+| **M5. Edge feasibility** | Exported model and timing report | Tail latency and energy are measured on named hardware |
+
+A negative result at any milestone is still a valid outcome and should be reported.
+
+### Planned repository structure
+
+```text
+configs/            Scenario, model, and policy settings
+src/
+  scenarios/        Sionna, DeepMIMO, and DeepSense adapters
+  observations/     Features, time alignment, and sensing noise
+  trust/            Sensing checks and fallback rules
+  predictors/       Baselines and open-model adapters
+  policies/         P0 to P3 beam selection
+  evaluation/       Metrics, ablations, and reports
+tests/              Interface, metric, and data-leakage tests
+docs/decisions/     Architecture decision records
+```
+
+## Evaluation plan
+
+Compare P0 to P3 under the same channel, mobility, antenna, and resource assumptions.
+
+- **Vary:** mobility, prediction horizon, sensing and CSI quality and age, feedback or probing budget, and eavesdropper or attacker assumptions.
+- **Split by trajectory or scenario:** random splits place neighbouring samples in both training and test data and inflate the results.
+- **Ablate:** sensing inputs and security mechanisms separately.
+- **Report uncertainty:** use several seeds and show results by speed and scenario as well as the average.
+- **Fix the setup first:** select the channel model, dataset or testbed, and threat model before claiming a quantitative advantage.
+
+| Group | Metrics |
+| --- | --- |
+| Communication | Throughput, spectral efficiency, beam regret, Top-1 and Top-K accuracy, outage or beam failure |
+| Cost | Probing and feedback overhead, tail latency, memory, energy per decision |
+| Sensing | Estimation error, SCNR, detection and false-alarm rates |
+| Security | Secrecy rate, secrecy outage, sensing leakage, regret under spoofing or jamming |
+| Robustness | Performance change on unseen speeds, scenes, and stale inputs; fallback rate |
 
 ## Initial research notes
 
@@ -75,19 +301,9 @@ The vendor examples suggest concrete design choices for an AI study, not a singl
 - **Budget inference where the beam decision happens.** Nokia describes centralized model training with inference increasingly distributed to RAN-edge nodes, and AI models operating at radio timescales. Compare edge-feasible inference against any centralized option using end-to-end observation-to-action latency, model size, memory, and energy—not offline accuracy alone. [Nokia AI-RAN](https://www.nokia.com/radio-access/ai-ran/)
 - **Test distribution shift and stale inputs explicitly.** A published AI/ML beam-management evaluation reports lower prediction accuracy when test mobility differs from training conditions, as beam measurements become outdated faster at higher speed. Split test results by speed and measurement age, and report Top-1/Top-K prediction together with future-beam regret, outage, and throughput; classification accuracy alone does not establish useful beam selection. [AI/ML beam-management evaluation](https://arxiv.org/abs/2404.15326)
 
-### Suggested study design
-
-Compare at least three policies under the same channel, mobility, antenna, and resource assumptions:
-
-1. Conventional beam management without learned prediction.
-2. AI prediction using communication-side history/measurements only.
-3. AI prediction with ISAC-derived sensing inputs, plus an explicitly defined security-aware beamforming or mitigation policy.
-
-For each, vary mobility, prediction horizon, sensing/CSI quality and age, feedback or probing budget, and eavesdropper/attacker assumptions. Use train/test splits that separate trajectories or scenarios to reduce leakage between training and evaluation. Include ablations for sensing inputs and security mechanisms, and report uncertainty across runs. Select a channel model, dataset or testbed, and threat model before claiming a quantitative advantage.
-
 ### <mark>Refer Priority literature and standards to verify</mark>
 
-- **Potential direct prior work:** *AI-Driven Predictive Beamforming for Secure ISAC in 6G Vehicular Networks* appears in IEEE Xplore and UCL Discovery. It's title closely matches this repository's topic but the deployment is for vehicular network.
+- **Potential direct prior work:** *AI-Driven Predictive Beamforming for Secure ISAC in 6G Vehicular Networks* appears in IEEE Xplore and UCL Discovery. Its title closely matches this repository's topic but the deployment is for vehicular network.
   - [IEEE Xplore record](https://ieeexplore.ieee.org/abstract/document/11717704)
   - [UCL Discovery record](https://discovery.ucl.ac.uk/id/eprint/10232064/)
 - **RAN / ISAC scope:** 3GPP [TR 22.837, Study on Integrated Sensing and Communication](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4044).
@@ -98,6 +314,8 @@ For each, vary mobility, prediction horizon, sensing/CSI quality and age, feedba
 - **Specific eavesdropper model to examine:** *Joint Beamforming Design for Integrated Sensing and Communication Systems with Hybrid-Colluding Eavesdroppers* ([arXiv:2502.04912](https://arxiv.org/abs/2502.04912)).
 
 ### Open questions for the next research pass
+
+The [initial design decisions](#initial-design-decisions) propose working answers to some of these. They still need to be confirmed.
 
 - What is the exact novelty relative to the direct prior-work match above?
 - Which deployment is in scope (for example, vehicular, pedestrian mobility, or fixed wireless), and what prediction horizon and latency budget are realistic?
