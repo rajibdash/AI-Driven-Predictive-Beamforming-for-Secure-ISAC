@@ -13,11 +13,22 @@ import numpy as np
 
 from . import config, seeds
 from .evaluation import evaluate, metrics
-from .observations import BeamMeasurement
-from .policies import BeamState, decide
+from .observations import BeamMeasurement, BeamReport, Search, observe
+from .policies import (
+    Calibration,
+    ExtraMeasurement,
+    ModelCheck,
+    PredictedState,
+    decide,
+    decide_predicted,
+    normalized_errors,
+)
+from .predictors import create
+from .predictors.base import Predictor
 from .radio import link
 from .records import check_evaluation
 from .scenarios import Trajectory, make_trajectory
+from .timing import slots
 
 
 @dataclass(frozen=True)
@@ -26,6 +37,17 @@ class Run:
 
     decisions: tuple
     evaluations: tuple
+    switches: int            # ordered beam changes
+    model_check: ModelCheck  # state at the end. Used by P1 and P2 only
+
+
+@dataclass(frozen=True)
+class Forecaster:
+    """Settings of the predictor of P1. Each process builds the predictor from them."""
+
+    settings: config.Predictor
+    weights: Any = None  # path, for the GRU only
+    calibration: Calibration = Calibration()
 
 
 @dataclass(frozen=True)
@@ -77,9 +99,82 @@ def _slots(radio):
             (radio.decision_interval_ms, radio.measurement.period_ms))
 
 
+class _Conventional:
+    """P0 and P0-SSB, as the closed loop sees them."""
+
+    def __init__(self, radio, policy, measurement):
+        self.radio, self.policy, self.measurement = radio, policy, measurement
+        self.delay = radio.switching.conventional.use_slot
+        self.model_check = ModelCheck()
+
+    def decide(self, trajectory_id, slot, state, search):
+        """Decision for the next interval, and the new state."""
+        ssb = (self.measurement.ssb(slot) if self.policy.name == "P0-SSB" and search is None
+               else None)
+        return decide(self.radio, self.policy, trajectory_id, slot, state, search, ssb=ssb)
+
+
+class _Predicted:
+    """P1, with its history of reports and its predictor."""
+
+    def __init__(self, radio, policy, measurement, predictor: Predictor, calibration, model_check,
+                 rng):
+        self.radio, self.policy, self.measurement = radio, policy, measurement
+        self.predictor, self.calibration, self.model_check = predictor, calibration, model_check
+        self.rng = rng
+        # Without the model, the decision needs no inference, and the interval starts as for P0
+        uses_model = policy.ai_enabled and not (policy.model_check.active and model_check.failed)
+        self.delay = (radio.switching.predicted if uses_model
+                      else radio.switching.conventional).use_slot
+        self.steps = predictor.settings.history_ms // radio.measurement.period_ms
+        self.searches: list[Search] = []
+        # Report, and then alignment, inference, and policy, in whole slots
+        ready = slots.forecast_ms(radio, predictor.settings) / radio.carrier.slot_ms
+        self.ready = slots.report_slot(radio, 0) + 1 + int(np.ceil(ready - 1e-9))
+
+    def decide(self, trajectory_id, slot, state, search):
+        """Decision for the next interval, and the new state."""
+        if search is not None:
+            self.searches = [*self.searches, search][-self.steps:]
+            if state.forecasts:
+                # The forecast for the interval before this measurement is the nearest one
+                errors = normalized_errors(search.narrow, state.forecasts[0],
+                                           self.radio.measurement.error_db)
+                self.model_check = self.model_check.update(self.policy.model_check, errors)
+        normals = self.rng.normal(size=(self.policy.probability_samples, 64))
+        failed = self.policy.model_check.active and self.model_check.failed
+        if len(self.searches) < self.steps:
+            # Lead-in: the history is not complete, so P0 chooses the beam. Never evaluated
+            return decide(self.radio, replace(self.policy, name="P0", setting="main"),
+                          trajectory_id, slot, state, search)
+        forecasts = ()
+        if self.policy.ai_enabled and not failed:
+            forecasts = self.predictor.forecast(
+                observe(self.radio, trajectory_id, slot, self.searches, state.beam))
+        return decide_predicted(
+            self.radio, self.policy, self.predictor.settings, trajectory_id, slot, state, search,
+            forecasts, ready_slot=slot + self.ready, normals=normals,
+            calibration=self.calibration, model_failed=failed, extra=self._extra(slot))
+
+    def _extra(self, slot):
+        if self.policy.setting == "main":
+            return None
+        # The DCI of this decision orders the measurement for the next start of a TDD period
+        length = len(self.radio.carrier.tdd_pattern)
+        after = -(-self.radio.switching.predicted.dci_slot // length) * length
+        return ExtraMeasurement(
+            probe=lambda beams: self.measurement.probe(slot, slot + after, beams),
+            search=lambda: self.measurement.extra_search(slot, slot + after), slots=after)
+
+
 def run_policy(radio: config.Radio, policy: config.Policy, trajectory: Trajectory,
-               first_search: int = 0):
-    """Closed loop of P0 or P0-SSB over one trajectory, from its lead-in to its end.
+               first_search: int = 0, *, predictor: Predictor | None = None,
+               calibration: Calibration | None = None, model_check: ModelCheck | None = None,
+               lost: frozenset[int] = frozenset()):
+    """Closed loop of a policy over one trajectory, from its lead-in to its end.
+
+    P1 needs a predictor. model_check is the state after earlier trajectories of the model.
+    lost holds the slots of searches whose report does not arrive.
 
     A search takes place every T_m from the slot first_search on, and a decision every 20 ms.
     The interval of a decision starts when a new beam can be in use. Only intervals that lie
@@ -90,19 +185,29 @@ def run_policy(radio: config.Radio, policy: config.Policy, trajectory: Trajector
         radio, trajectory, seeds.generator(trajectory.trajectory_id, "observations/beams"))
     step = int(trajectory.slot[1] - trajectory.slot[0])
     begin, end = int(trajectory.slot[trajectory.first_step]), int(trajectory.slot[-1]) + step
-    delay = radio.switching.conventional.use_slot
+    part: _Conventional | _Predicted
+    if policy.name in slots.CONVENTIONAL:
+        part = _Conventional(radio, policy, measurement)
+    elif predictor is None:
+        raise ValueError(f"{policy.name} needs a predictor")
+    else:
+        part = _Predicted(radio, policy, measurement, predictor, calibration or Calibration(),
+                          model_check or ModelCheck(),
+                          seeds.generator(trajectory.trajectory_id, "policies/probability"))
+    delay = part.delay
 
     # The connection starts on the strongest beam of a first search.
-    state = BeamState(beam=int(measurement.search(first_search).narrow.beams[0]))
-    decisions, evaluations = [], []
+    state = PredictedState(beam=int(measurement.search(first_search).narrow.beams[0]))
+    decisions, evaluations, switches = [], [], 0
     for slot in range(first_search, end - delay - interval + 1, interval):
         # Results of the measurements in this slot. Between two searches there is none.
         search = measurement.search(slot) if (slot - first_search) % period == 0 else None
-        ssb = measurement.ssb(slot) if policy.name == "P0-SSB" and search is None else None
+        if search is not None and slot in lost:
+            search = replace(search, narrow=BeamReport.lost(slot),
+                             wide=search.wide and BeamReport.lost(slot))
 
         before = state.at(slot)
-        decision, state = decide(radio, policy, trajectory.trajectory_id, slot, before, search,
-                                 ssb=ssb)
+        decision, state = part.decide(trajectory.trajectory_id, slot, before, search)
         start = slot + delay
         if start < begin:
             continue  # lead-in
@@ -110,13 +215,14 @@ def run_policy(radio: config.Radio, policy: config.Policy, trajectory: Trajector
         evaluation = evaluate(
             radio, policy, trajectory, decision, start_slot=start, beam_before=before.beam,
             beam_ordered=ordered,
-            beam_usable=ordered is None and decision.apply_slot == start)
+            beam_usable=ordered is None and decision.apply_slot <= start)
         check_evaluation(decision, evaluation)
+        switches += ordered is None and decision.beam_id != before.beam
         decisions.append(decision)
         evaluations.append(evaluation)
     if not decisions:
         raise ValueError("the trajectory is shorter than one decision interval")
-    return Run(tuple(decisions), tuple(evaluations))
+    return Run(tuple(decisions), tuple(evaluations), switches, part.model_check)
 
 
 def summarize(radio: config.Radio, run: Run):
@@ -124,17 +230,19 @@ def summarize(radio: config.Radio, run: Run):
     e = run.evaluations
     time_ms = len(e) * radio.decision_interval_ms
     blocked = np.array([x.blocked_share for x in e])
-    # A switch is counted when it is ordered. An order that is only kept is not counted again.
-    switches = sum(d.reason == "DIRECT" for d in run.decisions)
     share = link.downlink_share(radio.carrier, search_symbols(radio), radio.measurement.period_ms)
+    if e[0].setting == "extended":
+        # Probing and extra searches are not regular, so the symbols are counted
+        share = link.downlink_share(radio.carrier, sum(d.symbols_used for d in run.decisions),
+                                    time_ms)
     return Result(
         trajectory_id=e[0].trajectory_id, policy=e[0].policy,
         period_ms=radio.measurement.period_ms, regret=float(np.mean([x.regret for x in e])),
         regret_blocked=(float(np.average([x.regret_blocked for x in e], weights=blocked))
                         if blocked.any() else None),
         interrupted_ms=sum(x.interrupted_ms for x in e), measurement_share=share,
-        switch_share=metrics.switch_share(radio, switches, time_ms),
-        switches_per_second=1000 * switches / time_ms, unusable_share=metrics.unusable_share(e),
+        switch_share=metrics.switch_share(radio, run.switches, time_ms),
+        switches_per_second=1000 * run.switches / time_ms, unusable_share=metrics.unusable_share(e),
         switch_classes=tuple(x.switch_class for x in e))
 
 
@@ -148,25 +256,31 @@ def search_symbols(radio: config.Radio):
 
 def _one_trajectory(job):
     """All policies and periods on one trajectory. They share the channel and the errors."""
-    radio, scenario, policies, periods, seed = job
+    radio, scenario, policies, periods, seed, forecaster = job
     trajectory = make_trajectory(radio, scenario, seed)
     results = []
     for period in periods:
         setting = with_period(radio, period)
         first = random_start(setting, seed)
-        results += [summarize(setting, run_policy(setting, p, trajectory, first))
-                    for p in policies]
+        more: dict[str, Any] = {}
+        if forecaster is not None:
+            more = {"predictor": create(forecaster.settings, setting, forecaster.weights),
+                    "calibration": forecaster.calibration}
+        results += [summarize(setting, run_policy(
+            setting, p, trajectory, first, **({} if p.name in slots.CONVENTIONAL else more)))
+            for p in policies]
     return results
 
 
 def compare_policies(radio: config.Radio, scenario: config.Scenario, policies, periods_ms,
-                     trajectory_seeds, workers=None):
+                     trajectory_seeds, workers=None, forecaster: Forecaster | None = None):
     """Results of all policies and periods on the same trajectories.
 
     workers is the number of processes, by default one less than the computer has. It does not
-    change the results, because each trajectory has its own random generators.
+    change the results, because each trajectory has its own random generators. forecaster is
+    needed by P1.
     """
-    jobs = [(radio, scenario, tuple(policies), tuple(periods_ms), s)
+    jobs = [(radio, scenario, tuple(policies), tuple(periods_ms), s, forecaster)
             for s in trajectory_seeds]
     workers = workers or max(1, (os.cpu_count() or 2) - 1)
     if workers == 1:

@@ -88,12 +88,12 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | v0.1 | M0.3 | Path loss follows TR 38.901 | Done |
 | **M0.6** | Slot timing with DDDSU and uplink limits | 5 | v0.1 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) | Done |
 | **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | v0.1 | M0.4, M0.5 | Single-path test matches the analytical result | Done |
-| **M0.8** | C++ build, C interface, and test that compares Python and C++ | 3 | v0.1 | M0.2, M0.6 | CI builds the library, and the deadline rule gives equal results | In review |
+| **M0.8** | C++ build, C interface, and test that compares Python and C++ | 3 | v0.1 | M0.2, M0.6 | CI builds the library, and the deadline rule gives equal results | Done |
 | **M1.1** | P0 with exhaustive and hierarchical search, and P0-SSB | 5 | v0.2 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) | Done |
 | **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | v0.2 | M0.5 | No trajectory is shared between splits | Done |
 | **M1.3** | Last-best beam and Kalman filter | 3 | v0.2 | M1.2 | Reference regret is reported | Done |
 | **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | v0.2 | M1.2 | Trains from a fixed seed, calibration is reported | In progress |
-| **M1.5** | Selection: Top-1, Top-K probing, search, switching margin | 5 | v0.2 | M1.1, M1.4 | CC7, CC11, and CC12 pass | Planned |
+| **M1.5** | Selection: Top-1, Top-K probing, search, switching margin | 5 | v0.2 | M1.1, M1.4 | CC7, CC11, and CC12 pass | In review |
 | **M1.6** | H1 experiment and graphs | 5 | v0.2 | M1.3, M1.5 | Regret and net throughput by measurement period, and P0 at its best period | Planned |
 | **M1.7** | C++ forecast check, model check, and policies P0 to P2 | 5 | v0.2 | M0.8, M1.5 | [Equal results](software-architecture.md#c-beam-core) for 10,000 inputs | Planned |
 | **M3.1** | Sensed position of user and blocker, with error, age, and loss | 5 | v1.0 | M0.5 | Error statistics match the configuration | Planned |

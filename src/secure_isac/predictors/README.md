@@ -1,6 +1,6 @@
 # Predictors
 
-**Status:** the [model input](features.py) (M1.2) and three predictors without machine learning (M1.3) are built. The GRU and its training are built (M1.4), but the full training has not run yet.
+**Status:** the [model input](features.py) (M1.2) and three predictors without machine learning (M1.3) are built. The GRU and its training are built (M1.4), and the full training is running.
 
 Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output, so that they can be exchanged.
 
@@ -23,6 +23,8 @@ Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output
 | **GRU** | [gru.py](gru.py), [network.py](network.py) | Network of 132,608 parameters, trained by [training.py](../training.py). Forward pass, gradients through time, and the Adam optimizer are written in NumPy |
 
 Both trackers share [angle.py](angle.py), which converts an uncertain angle to the mean and deviation of 64 beams.
+
+**If a report is lost (CC11)**, all three methods forecast from the last one that arrived. The horizon grows by its age, and so does the deviation. Without any report in 1.28 s, the forecast is refused and the beam is kept.
 
 **Why the Bayesian tracker uses more of the report.** A hierarchical search reports only the two columns under the best wide beam. The mean angle is therefore pulled to the middle of these two columns. The tracker calculates the probability of the complete report for each angle: which wide beam was the best, which column was stronger, by how much, and if the other one was missing:
 

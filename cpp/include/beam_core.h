@@ -26,13 +26,15 @@ extern "C" {
 #define BC_NOEXCEPT
 #endif
 
-#define BC_INTERFACE_VERSION 1  // raised with every change of a structure or function
+#define BC_INTERFACE_VERSION 2  // raised with every change of a structure or function
 #define BC_BEAMS 64
 #define BC_GRU_INPUTS 129       // 64 values, 64 mask values, and the time
 #define BC_SYMBOLS_PER_SLOT 14
 #define BC_MAX_PATTERN 16       // slots in one TDD period
 #define BC_MAX_SLOT ((int64_t)1 << 40)  // more than 4 years of 0.125 ms. Prevents overflow
 #define BC_FRAMES 1024          // the system frame number (SFN) starts again after this
+#define BC_SHORTLIST 4
+#define BC_MAX_SAMPLES 100000   // for the beam probability
 #define BC_MAX_SYMBOLS 100000   // highest processing time. Prevents overflow
 
 enum {
@@ -182,6 +184,22 @@ BC_API int64_t bc_gru_work_size(const bc_gru* gru) BC_NOEXCEPT;
 BC_API int32_t bc_gru_forecast(const bc_gru* gru, const float* history, int32_t steps,
                                float horizon_s, float* work, int64_t work_size,
                                float* mean_dbm, float* std_db) BC_NOEXCEPT;
+
+// Beam probability -------------------------------------------------------------------------
+
+// Corrects ln(p / (1 - p)) of a share p of samples. Fitted once per model (M1.5).
+typedef struct {
+    double top1_slope, top1_offset;
+    double top4_slope, top4_offset;
+} bc_probability_calibration;
+
+// Calibrated probability that the beam with the highest mean, or one of the four highest, is
+// the best. usable holds 64 values, and beams with 0 are left out. normals holds normal random
+// values, samples x 64. shortlist gets the four beams, highest mean first, or -1.
+BC_API int32_t bc_beam_probability(const float* mean_dbm, const float* std_db,
+                                   const uint8_t* usable, const double* normals,
+                                   int32_t samples, const bc_probability_calibration* calibration,
+                                   int32_t* shortlist, double* top1, double* top4) BC_NOEXCEPT;
 
 #ifdef __cplusplus
 }

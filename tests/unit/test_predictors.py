@@ -239,3 +239,47 @@ def test_samples_do_not_influence_each_other(make, radio, name):
 def test_gru_needs_weights(radio, configs):
     with pytest.raises(ValueError, match="weights"):
         create(load_predictor(configs / "predictor" / "gru.yaml"), radio)
+
+
+# Lost reports (CC11) --------------------------------------------------------------------
+
+@pytest.mark.parametrize("name", ["last_best", "kalman", "bayes"])
+def test_lost_newest_report(make, radio, name):
+    """The forecast equals one from the last report that arrived, and is less certain."""
+    predictor, (rsrp, mask) = make(name), history(moving(radio.array, 0.1, 0.3))
+    lost_rsrp, lost_mask = rsrp.copy(), mask.copy()
+    lost_rsrp[:, -1], lost_mask[:, -1] = 0, False
+    mean, std = predictor.predict(lost_rsrp, lost_mask, np.array([0.014]))
+    assert np.isfinite(mean).all() and np.isfinite(std).all()
+    earlier = [np.concatenate([np.zeros_like(a[:, :1]), a[:, :-1]], axis=1) for a in (rsrp, mask)]
+    expected = predictor.predict(*earlier, np.array([0.014 + 0.16]))
+    np.testing.assert_allclose(mean, expected[0], atol=1e-3)
+    np.testing.assert_allclose(std, expected[1], atol=1e-3)
+    assert std.mean() > predictor.predict(rsrp, mask, np.array([0.014]))[1].mean()
+
+
+def test_bayes_ignores_a_lost_report_in_between(make, radio):
+    tracker, (rsrp, mask) = make("bayes"), history(moving(radio.array, 0.1, 0.3))
+    rsrp[:, 4], mask[:, 4] = 0, False
+    angle, _ = tracker.state(rsrp, mask)
+    assert angle[0] == pytest.approx(0.1, abs=0.03)
+
+
+@pytest.mark.parametrize("name", ["last_best", "kalman", "bayes"])
+def test_history_without_any_report(make, name):
+    """Either the values are refused as a forecast, or no beam is better than another."""
+    mean, _ = make(name).predict(np.zeros((1, 8, 64)), np.zeros((1, 8, 64), bool),
+                                 np.array([0.014]))
+    assert not np.isfinite(mean).all() or np.ptp(mean) == 0
+
+
+def test_bayes_reuses_a_history_correctly(make, radio):
+    """The same history again, another one, and the first one once more."""
+    used = make("bayes")
+    a, b = (history(moving(radio.array, start, 0.3)) for start in (0.1, -0.4))
+    for rsrp, mask in (a, a, b, a):
+        for horizon in (0.014, 0.034):
+            inputs = (np.repeat(rsrp, 2, 0), np.repeat(mask, 2, 0), np.array([horizon, 0.1]))
+            for own, fresh in zip(used.predict(*inputs), make("bayes").predict(*inputs),
+                                  strict=True):
+                np.testing.assert_array_equal(own, fresh)

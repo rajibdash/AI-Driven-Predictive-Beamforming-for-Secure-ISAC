@@ -6,9 +6,10 @@ import numpy as np
 import pytest
 
 from secure_isac import simulation
-from secure_isac.config import load_experiment
+from secure_isac.config import load_experiment, load_predictor
+from secure_isac.predictors import create
 from secure_isac.scenarios import make_trajectory
-from secure_isac.simulation import run_policy, summarize, with_period
+from secure_isac.simulation import random_start, run_policy, summarize, with_period
 
 from ..examples import trajectory
 
@@ -184,3 +185,177 @@ def test_number_of_processes_does_not_change_the_results(e):
     assert one == run(2)
     assert [(r.trajectory_id, r.period_ms, r.policy) for r in one[:4]] == [
         (0, 80, "P0"), (0, 80, "P0-SSB"), (0, 160, "P0"), (0, 160, "P0-SSB")]
+
+
+# Closed loop of P1 ----------------------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def p1(e):
+    return next(p for p in e.policies if p.name == "P1")
+
+
+@pytest.fixture(scope="module")
+def tracker(configs):
+    """Bayesian tracker for a radio. It needs no trained weights."""
+    settings = load_predictor(configs / "predictor" / "bayes.yaml")
+    return lambda radio: create(settings, radio)
+
+
+def test_p1_on_a_road(e, p1, road, tracker):
+    """All decisions are complete, and the forecast costs no extra measurement."""
+    radio = with_period(e.radio, 160)
+    run = run_policy(radio, p1, road, random_start(radio, 3), predictor=tracker(radio))
+    p0 = run_policy(radio, e.policies[0], road, random_start(radio, 3))
+    assert {d.reason for d in run.decisions} <= {"KEEP", "DIRECT"}
+    assert all(d.apply_slot == d.decided_slot + 32 for d in run.decisions)
+    assert all(x.beam_usable for x in run.evaluations)
+    assert abs(sum(d.symbols_used for d in run.decisions)
+               - sum(d.symbols_used for d in p0.decisions)) <= 16
+    assert run.switches == sum(d.reason == "DIRECT" for d in run.decisions)
+    for decision in run.decisions:
+        beams = decision.active_beams[decision.active_beams >= 0]
+        assert decision.beam_id in beams and len(beams) <= 8
+
+
+def test_p1_does_not_see_the_future(e, p1, road, tracker):
+    """Another channel after some time changes no earlier decision."""
+    radio = with_period(e.radio, 40)
+    change = int(road.slot[road.first_step]) + 8_000
+    other = replace(road, sinr_db=np.where((road.slot >= change)[:, None], road.sinr_db[:, ::-1],
+                                           road.sinr_db))
+    a, b = (run_policy(radio, p1, t, predictor=tracker(radio)) for t in (road, other))
+    same = [(x.beam_id, x.top1_prob) == (y.beam_id, y.top1_prob)
+            for x, y in zip(a.decisions, b.decisions, strict=True)]
+    before = [d.decided_slot < change for d in a.decisions]
+    assert all(s for s, early in zip(same, before, strict=True) if early) and not all(same)
+
+
+@pytest.mark.parametrize("period", [20, 160])
+def test_switched_off_model_equals_p0(e, p1, road, tracker, period):
+    """CC19: the same beams at the same time, and therefore the same results as P0."""
+    radio = with_period(e.radio, period)
+    off = run_policy(radio, replace(p1, ai_enabled=False), road, predictor=tracker(radio))
+    p0 = run_policy(radio, e.policies[0], road)
+    assert {d.reason for d in off.decisions} == {"AI_OFF"}
+    assert ([(d.beam_id, d.apply_slot) for d in off.decisions]
+            == [(d.beam_id, d.apply_slot) for d in p0.decisions])
+    assert [x.regret for x in off.evaluations] == [x.regret for x in p0.evaluations]
+    assert off.switches == p0.switches > 0
+
+
+def test_lost_reports(e, p1, road, tracker):
+    """CC11: the forecast goes on with a mask, and with a larger deviation."""
+    radio = with_period(e.radio, 160)
+
+    def observed():
+        """Tracker that also stores the mean deviation of each forecast, by its time."""
+        predictor, stored = tracker(radio), {}
+        original = predictor.forecast
+
+        def forecast(observation):
+            result = original(observation)
+            stored[observation.t_slot] = float(result[0].std_db.mean())
+            return result
+        predictor.forecast = forecast
+        return predictor, stored
+    (first, std_full), (second, std_lost) = observed(), observed()
+    full = run_policy(radio, p1, road, predictor=first)
+    begin = full.decisions[20].decided_slot
+    lost = next(s for s in range(0, 10**6, 1280) if s >= begin)
+    run = run_policy(radio, p1, road, predictor=second, lost=frozenset([lost]))
+    assert len(run.decisions) == len(full.decisions)
+    assert {d.reason for d in run.decisions} <= {"KEEP", "DIRECT"}
+    pairs = [(a, b) for a, b in zip(full.decisions, run.decisions, strict=True)]
+    assert all(a.beam_id == b.beam_id for a, b in pairs if a.decided_slot < lost)
+    own = [(a.symbols_used, b.symbols_used) for a, b in pairs if a.decided_slot == lost]
+    assert own == [(16, 16)]                                 # the measurement took place
+    for slot, value in std_full.items():
+        if lost <= slot < lost + 1280:
+            assert std_lost[slot] > value
+        elif slot < lost:
+            assert std_lost[slot] == value
+
+
+def test_no_report_at_all(e, p1, road, tracker):
+    """Without a report in 1.28 s, the forecast is refused and the beam is kept."""
+    radio = with_period(e.radio, 160)
+    begin = int(road.slot[road.first_step])
+    lost = frozenset(range(1280 * (begin // 1280 + 2), 10**6, 1280))
+    run = run_policy(radio, p1, road, predictor=tracker(radio), lost=lost)
+    late = [d for d in run.decisions if d.decided_slot >= min(lost) + 10_240]
+    assert late and {d.reason for d in late} == {"INVALID"}
+    assert len({d.beam_id for d in late}) == 1
+
+
+def test_model_check_returns_to_p0(e, p1, road, tracker):
+    """CC18: a model that states a wrong deviation is switched off, also for the next user."""
+    radio = with_period(e.radio, 20)
+    check = replace(p1.model_check, active=True, window=10)
+    sure = tracker(radio)
+    sure.limited = lambda variance: np.full_like(variance, 0.5)
+    run = run_policy(radio, replace(p1, model_check=check), road, predictor=sure)
+    reasons = [d.reason for d in run.decisions]
+    assert run.model_check.failed and reasons[-1] == "MODEL_CHECK"
+    first = reasons.index("MODEL_CHECK")
+    assert set(reasons[first:]) == {"MODEL_CHECK"}
+    following = run_policy(radio, replace(p1, model_check=check), road, predictor=tracker(radio),
+                           model_check=run.model_check)
+    assert {d.reason for d in following.decisions} == {"MODEL_CHECK"}
+    # In the tests of H1 to H4 it is only logged
+    logged = run_policy(radio, replace(p1, model_check=replace(check, active=False)), road,
+                        predictor=sure)
+    assert logged.model_check.failed
+    assert "MODEL_CHECK" not in {d.reason for d in logged.decisions}
+
+
+def test_extended_setting(e, p1, road, tracker):
+    """CC12: extra measurements take place, and all of their symbols are charged."""
+    radio = with_period(e.radio, 160)
+    run = run_policy(radio, replace(p1, setting="extended"), road, predictor=tracker(radio))
+    extra = {"PROBE": 4, "SEARCH": 16}
+    found = {d.reason for d in run.decisions}
+    assert found <= {"KEEP", "DIRECT", *extra} and found & set(extra)
+    for d in run.decisions:
+        regular = 16 if d.decided_slot % 1280 == 0 else 0
+        assert d.symbols_used == regular + extra.get(d.reason, 0)
+        assert d.apply_slot - d.decided_slot == (47 if d.reason in extra else 32)
+    result = summarize(radio, run)
+    time_ms = 20 * len(run.decisions)
+    assert result.measurement_share == pytest.approx(
+        sum(d.symbols_used for d in run.decisions) / (radio.carrier.downlink_symbols_per_ms
+                                                      * time_ms))
+
+
+def test_p1_needs_a_predictor(e, p1, road):
+    with pytest.raises(ValueError, match="needs a predictor"):
+        run_policy(e.radio, p1, road)
+
+
+def test_a_waiting_switch_is_counted_once(e):
+    """Beam 40 is not active for P0. It is ordered once, and waits for more than one decision."""
+    radio = without_error(e.radio, 20)
+    run = run_policy(radio, e.policies[0], jump(40, 50))
+    assert run.decisions[-1].beam_id == 40 and run.switches == 1
+
+
+def test_model_check_uses_the_nearest_forecast(e, p1, road, tracker):
+    """Only the forecast for the next interval is compared with the following report."""
+    radio, predictor = with_period(e.radio, 20), tracker(with_period(e.radio, 20))
+    check = replace(p1, model_check=replace(p1.model_check, window=50))
+    expected = run_policy(radio, check, road, predictor=predictor).model_check
+    original = predictor.forecast
+
+    def wrong_reserve(observation):
+        first, reserve = original(observation)
+        return first, replace(reserve, mean_dbm=reserve.mean_dbm - np.arange(64) % 7)
+    predictor.forecast = wrong_reserve
+    assert run_policy(radio, check, road, predictor=predictor).model_check == expected
+    assert expected.window_std
+
+
+def test_model_check_does_not_change_a_good_model(e, p1, road, tracker):
+    radio = with_period(e.radio, 160)
+    runs = [run_policy(radio, replace(p1, model_check=replace(p1.model_check, active=active)),
+                       road, predictor=tracker(radio)) for active in (False, True)]
+    assert [d.beam_id for d in runs[0].decisions] == [d.beam_id for d in runs[1].decisions]
+    assert [x.regret for x in runs[0].evaluations] == [x.regret for x in runs[1].evaluations]

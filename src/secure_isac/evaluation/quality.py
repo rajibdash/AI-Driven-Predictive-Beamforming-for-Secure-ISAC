@@ -39,10 +39,10 @@ def normalized_error_std(mean_dbm, std_db, true_dbm, settings: config.Statistics
 def probability_error(stated, correct, settings: config.Statistics):
     """ML13: mean difference between stated probability and observed share over all bins.
 
-    Each bin that contains a value has the same weight.
+    Each bin counts with its number of decisions (decision D46).
     """
     stated, correct = np.asarray(stated, dtype=float), np.asarray(correct, dtype=float)
     bins = np.minimum((stated * settings.probability_bins).astype(int),
                       settings.probability_bins - 1)
-    return float(np.mean([abs(stated[bins == b].mean() - correct[bins == b].mean())
-                          for b in np.unique(bins)]))
+    return float(sum(abs(stated[bins == b].mean() - correct[bins == b].mean())
+                     * np.mean(bins == b) for b in np.unique(bins)))

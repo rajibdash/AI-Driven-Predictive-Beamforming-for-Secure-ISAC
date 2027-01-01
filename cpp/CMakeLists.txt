@@ -24,7 +24,8 @@ if(BC_SANITIZE)
   add_link_options(-fsanitize=address,undefined)
 endif()
 
-add_library(beam_core SHARED src/timing.cpp src/slot_timer.cpp src/gru.cpp)
+add_library(beam_core SHARED src/timing.cpp src/slot_timer.cpp src/gru.cpp
+            src/probability.cpp)
 target_include_directories(beam_core PUBLIC include)
 # Only the functions of the C interface are visible, and no exception can leave them
 set_target_properties(beam_core PROPERTIES CXX_VISIBILITY_PRESET hidden
@@ -50,6 +51,14 @@ add_test(NAME latest COMMAND test_latest)
 add_executable(slot_loop runtime/slot_loop.cpp)
 target_link_libraries(slot_loop PRIVATE beam_core Threads::Threads)
 add_test(NAME slot_loop COMMAND slot_loop 0.3)
+
+add_executable(test_forecast_pool tests/test_forecast_pool.cpp)
+target_include_directories(test_forecast_pool PRIVATE runtime)
+target_link_libraries(test_forecast_pool PRIVATE beam_core Threads::Threads)
+add_test(NAME forecast_pool COMMAND test_forecast_pool)
+add_executable(measure_pool tests/measure_pool.cpp)
+target_include_directories(measure_pool PRIVATE runtime)
+target_link_libraries(measure_pool PRIVATE beam_core Threads::Threads)
 
 add_executable(measure_gru tests/measure_gru.cpp)
 target_link_libraries(measure_gru PRIVATE beam_core)

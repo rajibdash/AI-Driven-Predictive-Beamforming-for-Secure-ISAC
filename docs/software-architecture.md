@@ -84,6 +84,7 @@ The core is a library with a plain C interface. Python calls it through `ctypes`
 | [Slot timer](../cpp/README.md#slot-timer): `bc_slot_timer_start`, `bc_slot_timer_wait`, `bc_slot_timer_tick`, `bc_slot_timer_finish` | Time now, state of the timer | Slot and frame number, missed slots, decision time, work over budget | Every slot |
 | `bc_unwrap_slot` | Expected slot, frame and slot number of the PHY | Slot count | Every slot indication |
 | `bc_gru_forecast`, `bc_gru_work_size` | Weights, report history, time to the forecast | 64 means, 64 deviations | Every forecast |
+| `bc_beam_probability` | 64 means, 64 deviations, usable beams, normal values, calibration | Four best beams, Top-1 and Top-4 probabilities | Every forecast |
 | `bc_check_forecast` | 64 means, 64 deviations, target slot, expected slot | Valid or not | Every forecast |
 | `bc_model_check_update` | Normalized error, state of the window | New state: pass or fail | Every measurement |
 | `bc_secrecy_table` | Eavesdropper SINR for 64 beams × 256 positions, 256 normal values, limits | 64 × 59 table | New eavesdropper position |

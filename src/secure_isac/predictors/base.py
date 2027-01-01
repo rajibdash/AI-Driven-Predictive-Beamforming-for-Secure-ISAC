@@ -37,6 +37,24 @@ class Predictor:
             std_db=std[i].astype(np.float32), model_id=self.model_id,
             inference_us=self.settings.inference_us) for i, target in enumerate(targets))
 
+    def from_newest_report(self, rsrp_dbm, mask, horizon_s):
+        """The same samples, moved so that the last step holds a report (CC11).
+
+        If the newest reports were lost, the last one that arrived becomes the newest, and the
+        horizon grows by its age. A history without any report is not changed.
+        """
+        steps = mask.shape[1]
+        arrived = mask.any(axis=2)
+        lost = np.where(arrived.any(axis=1), np.argmax(arrived[:, ::-1], axis=1), 0)
+        if not lost.any():
+            return rsrp_dbm, mask, horizon_s
+        source = np.arange(steps) - lost[:, None]
+        before = (source < 0)[..., None]  # steps before the start of the history
+        index = np.maximum(source, 0)[..., None]
+        mask = np.where(before, False, np.take_along_axis(mask, index, axis=1))
+        rsrp = np.where(before, 0, np.take_along_axis(rsrp_dbm, index, axis=1))
+        return rsrp, mask, horizon_s + lost * self.step_s
+
     def limited(self, variance):
         """Deviation within the limits of the specification."""
         return np.clip(np.sqrt(variance), self.settings.min_std_db, self.settings.max_std_db)

@@ -31,7 +31,7 @@
 
 A search every 20 ms takes 0.96% of the downlink symbols, the same as P0 measuring every 20 ms. With it, a result for P1 would not show that beams can be measured less often.
 
-In the extended setting, probing adds 4 symbols and hierarchical search 16. Measured beams are added to the history. Until the result arrives, the current beam is used. P1 and P2 skip step 2.
+In the extended setting, probing adds 4 symbols and hierarchical search 16. Measured beams are used for this choice and for the [known beams](measurement.md#beams-that-can-be-used), but are not added to the history of the forecast, which has one row for each $`T_m`$. Until the result arrives, the current beam is used. P1 and P2 skip step 2.
 
 **Fallback in the main setting (decision D20).** No extra search takes place. After a late decision, or when the forecast for the current beam becomes weak, the best active beam is used until the next measurement. A P0 search between measurements exists only in the extended setting.
 

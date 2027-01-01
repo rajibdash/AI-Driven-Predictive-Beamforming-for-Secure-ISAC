@@ -42,6 +42,9 @@ class BayesTracker(AnglePredictor):
         self.rates = np.concatenate([-rates[::-1], [0], rates])
         self.position = GRID / np.sqrt(1 - GRID**2)
         self.table = self._report_probability()
+        self._angles: dict[float, np.ndarray] = {}  # results of _angle_after
+        # Last history of one sample, and its result
+        self._newest: tuple[np.ndarray, np.ndarray, np.ndarray] | None = None
 
     def _report_probability(self):
         """Logarithm of the probability of each possible report, for each angle.
@@ -90,27 +93,47 @@ class BayesTracker(AnglePredictor):
                        for b in (top, neighbour))
         steps = round(m.other_range_db / m.other_step_db)
         reported = np.isfinite(other)
+        best = np.where(np.isfinite(best), best, 0)  # no report at all, see posterior
         difference = np.round((best - np.where(reported, other, best)) / m.other_step_db)
         return (column // 2, column % 2,
                 np.where(reported, np.minimum(difference, steps), steps + 1).astype(np.int64))
 
     def _angle_after(self, time_s):
         """Grid index of the angle of every hypothesis, some time after the last report."""
-        position = self.position[:, None] + self.rates * time_s
-        return grid_index(position / np.sqrt(1 + position**2)).ravel()
+        key = round(float(time_s), 9)
+        if key not in self._angles:
+            position = self.position[:, None] + self.rates * time_s
+            self._angles[key] = grid_index(position / np.sqrt(1 + position**2)).ravel()
+        return self._angles[key]
 
     def posterior(self, rsrp_dbm, mask):
         """Probability of each hypothesis: samples x (angles x rates)."""
         reports, steps = self._reports(rsrp_dbm, mask), mask.shape[1]
         seen = self.table[reports]                       # samples x steps x angles
+        arrived = mask.any(axis=2)                       # a lost report tells nothing
         score = np.zeros((len(mask), len(GRID) * len(self.rates)), np.float32)
         for step in range(steps):
             age = (steps - 1 - step) * self.step_s
             # Old reports lose weight, because speed changes and reflections last
             weight = np.float32(np.exp(-age / self.settings.simple.memory_s))
-            score += weight * seen[:, step][:, self._angle_after(-age)]
+            weights = np.where(arrived[:, step, None], weight, np.float32(0))
+            score += weights * seen[:, step][:, self._angle_after(-age)]
         share = np.exp(score - score.max(axis=1, keepdims=True))
         return share / share.sum(axis=1, keepdims=True)
+
+    def _posterior_once(self, rsrp_dbm, mask):
+        """The same, but a history that occurs again is not calculated again.
+
+        In operation, all forecasts between two measurements use the same history.
+        """
+        if (mask != mask[:1]).any() or (rsrp_dbm != rsrp_dbm[:1]).any():
+            return self.posterior(rsrp_dbm, mask)
+        known = self._newest
+        if known is None or not (np.array_equal(known[0], rsrp_dbm[0])
+                                 and np.array_equal(known[1], mask[0])):
+            known = (rsrp_dbm[0].copy(), mask[0].copy(), self.posterior(rsrp_dbm[:1], mask[:1]))
+            self._newest = known
+        return np.broadcast_to(known[2], (len(mask), known[2].shape[1]))
 
     def state(self, rsrp_dbm, mask):
         """Most likely angle now, and the mean rate of s."""
@@ -119,12 +142,13 @@ class BayesTracker(AnglePredictor):
 
     def predict(self, rsrp_dbm, mask, horizon_s):
         """See Predictor.predict."""
+        rsrp_dbm, mask, horizon_s = self.from_newest_report(rsrp_dbm, mask, horizon_s)
         parts = [self._predict(rsrp_dbm[i:i + CHUNK], mask[i:i + CHUNK], horizon_s[i:i + CHUNK])
                  for i in range(0, len(mask), CHUNK)]
         return tuple(np.concatenate(p) for p in zip(*parts, strict=True))
 
     def _predict(self, rsrp_dbm, mask, horizon_s):
-        share = self.posterior(rsrp_dbm, mask)
+        share = self._posterior_once(rsrp_dbm, mask)
         now = share.reshape(len(mask), len(GRID), -1).sum(axis=2) @ self.gain
         later, variance = np.empty_like(now), np.empty_like(now)
         for h in np.unique(horizon_s):

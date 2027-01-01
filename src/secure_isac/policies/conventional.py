@@ -52,8 +52,8 @@ def decide(radio: config.Radio, policy: config.Policy, trajectory_id: int, slot:
 
     return BeamDecision(
         trajectory_id=trajectory_id, policy=policy.name, setting=policy.setting,
-        decided_slot=slot, apply_slot=apply, beam_id=target, active_beams=_filled(active, 8),
-        allowed=np.ones(BEAMS, bool), shortlist=_filled(state.last_report, SHORTLIST),
+        decided_slot=slot, apply_slot=apply, beam_id=target, active_beams=filled(active, 8),
+        allowed=np.ones(BEAMS, bool), shortlist=filled(state.last_report, SHORTLIST),
         symbols_used=search.symbols if search is not None else 0,
         # There is no forecast and no secrecy test, so no probability and no protection is stated.
         top1_prob=0.0, top4_prob=0.0, secrecy_outage=1.0, data_sent=True,
@@ -62,6 +62,8 @@ def decide(radio: config.Radio, policy: config.Policy, trajectory_id: int, slot:
 
 def _strongest(report: BeamReport, current: int, margin_db):
     """Strongest reported beam, if it is better by the margin or if the current one is missing."""
+    if len(report.beams) == 0:
+        return current  # the report was lost
     own = np.flatnonzero(report.beams == current)
     if len(own) > 0 and report.rsrp_dbm[0] - report.rsrp_dbm[own[0]] < margin_db:
         return current
@@ -80,7 +82,7 @@ def _follow_wide_beam(radio, ssb: BeamReport, current: int, margin_db):
     return int(same_row[np.argmin(np.abs(same_row - current))])
 
 
-def _filled(beams, length):
+def filled(beams, length):
     """List of a fixed length, filled with -1."""
     beams = [int(b) for b in beams][:length]
     return beams + [-1] * (length - len(beams))
