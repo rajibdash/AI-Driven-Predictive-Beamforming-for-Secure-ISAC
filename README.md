@@ -20,7 +20,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
   - [Mathematical model by layer](#mathematical-model-by-layer)
   - [Signalling and interface impact](#signalling-and-interface-impact)
   - [Scheduler deadlines and multi-user operation](#scheduler-deadlines-and-multi-user-operation)
-    - [RRM algorithms in the UPC scheduler](#rrm-algorithms-in-the-upc-scheduler)
+    - [RRM algorithms in the scheduler](#rrm-algorithms-in-the-scheduler)
   - [Security architecture](#security-architecture)
   - [Comparison policies](#comparison-policies)
 - [Getting started with open-source models](#getting-started-with-open-source-models)
@@ -515,7 +515,7 @@ $`\mathcal{U}_b`$ is the set of users that can be co-scheduled on beam $`b`$, $`
 
 - **Resource split:** data, CSI-RS, and sensing compete for the same slots.
 - **Link adaptation:** an overestimated rate raises the block error rate and HARQ retransmissions, so the MCS is selected with a margin based on forecast uncertainty.
-- **Scope:** M1 to M3 use one user, where this reduces to highest predicted rate. A multi-user extension follows in M4. The full list of algorithms is in [RRM algorithms](#rrm-algorithms-in-the-upc-scheduler).
+- **Scope:** M1 to M3 use one user, where this reduces to highest predicted rate. A multi-user extension follows in M4. The full list of algorithms is in [RRM algorithms](#rrm-algorithms-in-the-scheduler).
 
 #### NR constraints on the predictor
 
@@ -1221,11 +1221,11 @@ $`t_{\text{exp},u}`$ is the time at which the current beam expires (T4). Users w
 
 A deadline miss cannot be ruled out completely. The design limits how often it happens and what it costs, since a single late run only leads to an older forecast.
 
-#### RRM algorithms in the UPC scheduler
+#### RRM algorithms in the scheduler
 
-In this document, the **UPC scheduler** is the part of the MAC scheduler that runs the radio resource management (RRM) algorithms. It first **estimates** what each user can achieve in a future slot, and then **allocates** beam, resource blocks, MCS, and power. AI supplies only the forecast. The allocation follows fixed rules, so each decision can be traced.
+The **scheduler** runs the radio resource management (RRM) algorithms in the MAC layer. It first **estimates** what each user can achieve in a future slot, and then **allocates** beam, resource blocks, MCS, and power. AI supplies only the forecast. The allocation follows fixed rules, so each decision can be traced.
 
-![UPC scheduler: inputs, five estimation algorithms, six allocation algorithms, outputs, and an example resource grid for one DDDSU period](docs/images/rrm-scheduler.svg)
+![Scheduler: inputs, five estimation algorithms, six allocation algorithms, outputs, and an example resource grid for one DDDSU period](docs/images/rrm-scheduler.svg)
 
 **Estimation**
 
@@ -1588,7 +1588,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M4.5** | Joint and secure-null weights | 8 | v2.0 |
 | **M4.6** | Separate target and beam pair (UC5) | 8 | v2.0 |
 | **M4.7** | Spoofing, jamming, and false SRS (CC6) | 8 | v2.0 |
-| **M4.8** | Multi-user UPC scheduler with [RRM algorithms](#rrm-algorithms-in-the-upc-scheduler) and secrecy limits (UC6) | 13 | v2.0 |
+| **M4.8** | Multi-user scheduler with [RRM algorithms](#rrm-algorithms-in-the-scheduler) and secrecy limits (UC6) | 13 | v2.0 |
 | **M4.9** | Neighbouring-cell beams and device rotation (UC7, CC16) | 5 | v2.0 |
 | **M4.10** | Sensing privacy (UC8) and full H4 experiment | 5 | v2.0 |
 | **M5.1** | Model export and beam ID comparison | 5 | v3.0 |
