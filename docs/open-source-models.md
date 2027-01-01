@@ -18,8 +18,8 @@ The project can start with no proprietary model. Every predictor sits behind the
 | Layer | Open resource | Role in this design | Licence and limits |
 | --- | --- | --- | --- |
 | Channel simulation | [Sionna and Sionna RT](https://github.com/NVlabs/sionna) | Ray-traced channels with [moving objects and Doppler](https://nvlabs.github.io/sionna/rt/tutorials/Mobility.html), plus link- and system-level simulation | Apache-2.0. Sionna RT can run on a CPU with LLVM. |
-| Channel datasets | [DeepMIMO](https://github.com/DeepMIMO/DeepMIMO) | Ready-made ray-traced scenarios for P0 and P1 | Apache-2.0 for the toolkit. Check the terms of each scenario. |
-| Measured multimodal data | [DeepSense 6G](https://www.deepsense6g.net/scenarios/) | Real beam data with radar, LiDAR, camera, and position. Scenarios 31–34 were used in the [2022 beam prediction challenge](https://arxiv.org/abs/2209.07519). | See the [licence page](https://www.deepsense6g.net/license/); terms not yet confirmed here. Its sensors are separate from the communication waveform, so it stands in for ISAC sensing and does not demonstrate it. |
+| Channel datasets | [DeepMIMO](https://github.com/DeepMIMO/DeepMIMO) | Ready-made ray-traced scenarios for P0 and P1 | Apache-2.0 for the toolkit. No licence text was found for the scenario data, see [datasets](datasets.md#licences). |
+| Measured multimodal data | [DeepSense 6G](https://www.deepsense6g.net/scenarios/) | Real beam data with radar, LiDAR, camera, and position. Scenarios 31–34 were used in the [2022 beam prediction challenge](https://arxiv.org/abs/2209.07519). | The website shows two different non-commercial licences, see [datasets](datasets.md#licences). Its sensors are separate from the communication waveform, so it stands in for ISAC sensing and does not demonstrate it. |
 | ISAC sensing chain | [NVIDIA Aerial ISAC SDK](https://github.com/NVIDIA/aerial-isac-sdk) | Range-Doppler processing, detection, and tracking from uplink SRS | Apache-2.0 code. Validated by NVIDIA on GH200 and DGX Spark hardware. |
 
 ## Predictor models

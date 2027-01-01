@@ -155,6 +155,7 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 | **Plan** | |
 | [Implementation roadmap](docs/roadmap.md) | Releases, milestones, work breakdown, risks, and work packages |
 | [Evaluation plan](docs/evaluation.md) | Operating region, hypotheses, method, metrics, and graphs |
+| [Datasets and final testing](docs/datasets.md) | Own simulation, DeepMIMO, and DeepSense 6G, with fit, limits, and licences (draft) |
 | [ML requirements](docs/ml-requirements.md) | Objectives, limits, and tests for the models |
 | [Operator benefits](docs/operator-benefits.md) | Calculated gains, costs, and where to use which policy |
 | [Open-source models](docs/open-source-models.md) | Tools, datasets, predictor models, and three ways to start |
