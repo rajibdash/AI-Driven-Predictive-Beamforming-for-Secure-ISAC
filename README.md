@@ -85,9 +85,9 @@ Compare at least three policies under the same channel, mobility, antenna, and r
 
 For each, vary mobility, prediction horizon, sensing/CSI quality and age, feedback or probing budget, and eavesdropper/attacker assumptions. Use train/test splits that separate trajectories or scenarios to reduce leakage between training and evaluation. Include ablations for sensing inputs and security mechanisms, and report uncertainty across runs. Select a channel model, dataset or testbed, and threat model before claiming a quantitative advantage.
 
-### Refer Priority literature and standards to verify
+### <mark>Refer Priority literature and standards to verify</mark>
 
-- **Potential direct prior work:** *AI-Driven Predictive Beamforming for Secure ISAC in 6G Vehicular Networks* appears in IEEE Xplore and UCL Discovery. Its title closely matches this repository's topic.
+- **Potential direct prior work:** *AI-Driven Predictive Beamforming for Secure ISAC in 6G Vehicular Networks* appears in IEEE Xplore and UCL Discovery. It's title closely matches this repository's topic but the deployment is for vehicular network.
   - [IEEE Xplore record](https://ieeexplore.ieee.org/abstract/document/11717704)
   - [UCL Discovery record](https://discovery.ucl.ac.uk/id/eprint/10232064/)
 - **RAN / ISAC scope:** 3GPP [TR 22.837, Study on Integrated Sensing and Communication](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4044).
