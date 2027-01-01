@@ -14,13 +14,16 @@ from markdown_it import MarkdownIt
 
 from check_repo import slug, tracked_files
 
+# Links to files that are not part of the website lead to the repository.
 REPO = "https://github.com/rajibdash/AI-Driven-Predictive-Beamforming-for-Secure-ISAC"
+# The browser loads a library only if it matches the checksum.
 LIBRARIES = (
     ("https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg-full.js",
      "sha384-4kE/rQ11E8xT9QgrCBTyvenkuPfQo8rXYQvJZuMgxyPOoUfpatjQPlgdv6V5yhUK"),
     ("https://cdn.jsdelivr.net/npm/mermaid@11.17.2/dist/mermaid.min.js",
      "sha384-EOXBFmc3gx5mb+vn0vPvvGqACToJD24hhacX5Yx+8NUUQrHIle/Qi5Bg9o3zKwW2"),
 )
+# Written to site.css
 STYLE = """
 body{font:16px/1.6 system-ui,sans-serif;max-width:1000px;margin:0 auto;padding:1.5rem;color:#1f2328;background:#fff}
 a{color:#0757ba}img,svg{max-width:100%;height:auto}h1,h2{border-bottom:1px solid #d1d9e0;padding-bottom:.3rem}
@@ -61,10 +64,12 @@ def page_name(md):
 
 
 def make_parser():
+    """Markdown parser that leaves equations and diagrams to the browser."""
     md = MarkdownIt("commonmark", {"html": True}).enable(["table", "strikethrough"])
     default = md.renderer.rules["fence"]
 
     def fence(tokens, i, options, env):
+        """Show blocks of the kinds math and mermaid as a drawing, and others as code."""
         kind, body = tokens[i].info.strip(), html.escape(tokens[i].content)
         if kind == "math":
             return f'<div class="math-block">{body}</div>\n'
@@ -83,6 +88,7 @@ def rewrite(link, source, pages, files):
     path, _, anchor = link.partition("#")
     folder = os.path.dirname(source)
     name = os.path.normpath(os.path.join(folder, path))
+    # A link to a folder leads to its README, as on GitHub.
     if os.path.join(name, "README.md") in pages or (name == "." and "README.md" in pages):
         name = os.path.normpath(os.path.join(name, "README.md"))
     if name in pages:
@@ -95,6 +101,7 @@ def rewrite(link, source, pages, files):
 
 
 def build(root, out):
+    """Write one page for each Markdown file, with its images, style, and script."""
     files = tracked_files(root)
     pages = {f for f in files if f.endswith(".md") and not f.startswith(".github/")}
     if out.exists():
@@ -104,7 +111,7 @@ def build(root, out):
         tokens = parser.parse((root / f).read_text("utf-8"))
         title = f
         for i, token in enumerate(tokens):
-            if token.type == "heading_open":
+            if token.type == "heading_open":  # the next token holds the text
                 token.attrSet("id", slug(tokens[i + 1].content))
                 if token.tag == "h1" and title == f:
                     title = tokens[i + 1].content
@@ -113,9 +120,11 @@ def build(root, out):
                     if child.attrGet(key):
                         child.attrSet(key, rewrite(child.attrGet(key), f, pages, files))
         body = parser.renderer.render(tokens, parser.options, {})
+        # GitHub writes an equation inside a line as code between two dollar signs.
         body = re.sub(r"\$<code>(.*?)</code>\$", r'<span class="math">\1</span>', body, flags=re.S)
+        # Relative path from this page to the start folder
         up = "../" * (len(Path(f).parts) - 1)
-        scripts = ""
+        scripts = ""  # the large libraries are loaded only where they are needed
         if 'class="math' in body or 'class="mermaid"' in body:
             scripts = "<script>window.MathJax={startup:{typeset:false}}</script>\n" + "\n".join(
                 f'<script src="{url}" integrity="{digest}" crossorigin="anonymous"></script>'

@@ -3,6 +3,10 @@
 
 Values and their meaning are defined in docs/specs. There are no defaults: a missing,
 unknown, or wrong value raises ConfigError, so a run stops before it starts.
+
+Each class below is one group of values in a YAML file. The end of a name gives its unit,
+for example _db, _ms, or _deg. A method __post_init__ holds the rules that a type alone
+cannot express.
 """
 import math
 import re
@@ -12,7 +16,7 @@ from typing import Literal, get_args, get_origin, get_type_hints
 
 import yaml
 
-MEASUREMENT_PERIODS_MS = (20, 40, 80, 160)
+MEASUREMENT_PERIODS_MS = (20, 40, 80, 160)  # T_m, docs/specs/README.md
 
 
 class ConfigError(ValueError):
@@ -20,21 +24,25 @@ class ConfigError(ValueError):
 
 
 def _require(condition, message):
+    """Raise ConfigError with the message if the condition does not hold."""
     if not condition:
         raise ConfigError(message)
 
 
 def _positive(obj, *names):
+    """Each named value must be above 0."""
     for name in names:
         _require(getattr(obj, name) > 0, f"{name} must be above 0")
 
 
 def _not_negative(obj, *names):
+    """Each named value must be 0 or more."""
     for name in names:
         _require(getattr(obj, name) >= 0, f"{name} must not be negative")
 
 
 def _share(obj, *names):
+    """Each named value must be from 0 to 1."""
     for name in names:
         _require(0 <= getattr(obj, name) <= 1, f"{name} must be from 0 to 1")
 
@@ -43,16 +51,18 @@ def _share(obj, *names):
 
 @dataclass(frozen=True)
 class Carrier:
+    """Carrier, slot structure, and limits of the link."""
+
     frequency_ghz: float
     bandwidth_mhz: float
     resource_blocks: int
     subcarrier_spacing_khz: Literal[15, 30, 60, 120, 240]
     tdd_pattern: str
-    special_downlink: int
+    special_downlink: int  # symbols of the special slot S
     special_guard: int
     special_uplink: int
-    max_spectral_efficiency: float
-    min_sinr_db: float
+    max_spectral_efficiency: float  # bit/s/Hz
+    min_sinr_db: float  # lowest SINR at which data can be sent
 
     def __post_init__(self):
         _positive(self, "frequency_ghz", "bandwidth_mhz", "resource_blocks",
@@ -65,10 +75,12 @@ class Carrier:
 
     @property
     def slot_ms(self):
+        """Length of a slot. It is 1 ms at 15 kHz, and halves when the spacing doubles."""
         return 15 / self.subcarrier_spacing_khz
 
     @property
     def downlink_symbols_per_ms(self):
+        """Mean over one TDD pattern. Uplink slots count as zero."""
         symbols = (14 * self.tdd_pattern.count("D")
                    + self.special_downlink * self.tdd_pattern.count("S"))
         return symbols / (len(self.tdd_pattern) * self.slot_ms)
@@ -76,13 +88,15 @@ class Carrier:
 
 @dataclass(frozen=True)
 class Array:
-    columns: int
-    rows: int
+    """Transmit antenna of the base station, and its wide SSB beams."""
+
+    columns: int  # horizontal elements, and beams per row
+    rows: int  # vertical elements, and rows of beams
     height_m: float
     downtilt_deg: float
     element_gain_dbi: float
     wide_beams: int
-    wide_columns: int
+    wide_columns: int  # elements used for a wide beam
     wide_rows: int
 
     def __post_init__(self):
@@ -95,19 +109,21 @@ class Array:
 
 @dataclass(frozen=True)
 class Measurement:
+    """Beam measurement and report of the device."""
+
     period_ms: Literal[20, 40, 80, 160]
     search: Literal["hierarchical", "exhaustive"]
-    reported_beams: int
-    report_all: bool
+    reported_beams: int  # strongest beams per round
+    report_all: bool  # full-input variant
     noise_dbm_per_re: float
-    error_db: float
+    error_db: float  # deviation of the normal error
     min_dbm: float
     max_dbm: float
     strongest_step_db: float
-    other_step_db: float
+    other_step_db: float  # step of the difference to the strongest beam
     other_range_db: float
-    known_beam_ms: int
-    active_beams: int
+    known_beam_ms: int  # how long a reported beam stays known to the device
+    active_beams: int  # beams that a DCI can select
     ssb_period_ms: int
 
     def __post_init__(self):
@@ -121,6 +137,8 @@ class Measurement:
 
 @dataclass(frozen=True)
 class SwitchSlots:
+    """Slots of one beam switch, counted from the start of the measurement."""
+
     dci_slot: int
     ack_slot: int
     use_slot: int
@@ -128,11 +146,13 @@ class SwitchSlots:
 
 @dataclass(frozen=True)
 class Switching:
+    """Timing of a beam switch for P0 and for P1 to P3."""
+
     report_slot: int
-    conventional: SwitchSlots
-    predicted: SwitchSlots
-    inactive_extra_ms: float
-    lost_downlink_slots: int
+    conventional: SwitchSlots  # P0 and P0-SSB
+    predicted: SwitchSlots  # P1 to P3, with time for inference
+    inactive_extra_ms: float  # additional time if the beam was not active
+    lost_downlink_slots: int  # slots without data at each switch
 
     def __post_init__(self):
         _not_negative(self, "report_slot", "inactive_extra_ms", "lost_downlink_slots")
@@ -143,6 +163,8 @@ class Switching:
 
 @dataclass(frozen=True)
 class Radio:
+    """Everything that describes the base station and its beam management."""
+
     decision_interval_ms: int
     carrier: Carrier
     array: Array
@@ -159,11 +181,13 @@ class Radio:
 
 @dataclass(frozen=True)
 class PathLoss:
-    intercept_db: float
+    """Path loss and shadowing for one state, LOS or NLOS (TR 38.901)."""
+
+    intercept_db: float  # loss = intercept + slopes x log10 of metres and GHz
     distance_slope: float
     frequency_slope: float
     shadowing_db: float
-    correlation_m: float
+    correlation_m: float  # correlation distance of the shadowing
 
     def __post_init__(self):
         _positive(self, "distance_slope", "frequency_slope", "correlation_m")
@@ -172,14 +196,16 @@ class PathLoss:
 
 @dataclass(frozen=True)
 class Channel:
-    aligned_constant_db: float
+    """Paths between the base station and a receiver."""
+
+    aligned_constant_db: float  # K: SINR = K - path loss, for an aligned beam
     los: PathLoss
     nlos: PathLoss
-    wall_share: float
+    wall_share: float  # distance of the side walls, as a share of the user distance
     wall_loss_db: float
     scatterers: int
-    scatterer_share: float
-    scatterer_near_m: float
+    scatterer_share: float  # range along the road, as a share of the user distance
+    scatterer_near_m: float  # range across the road, from the lane of the user
     scatterer_far_m: float
     scatterer_height_m: float
     scatterer_loss_db: float
@@ -195,14 +221,16 @@ class Channel:
 
 @dataclass(frozen=True)
 class Blocker:
+    """Truck that hides the direct path."""
+
     length_m: float
     height_m: float
-    lane_offset_m: float
+    lane_offset_m: float  # how much closer to the base station it drives
     speed_kmh: float
-    earliest_start: float
+    earliest_start: float  # start of the blockage, as a share of the evaluated path
     latest_start: float
     loss_db: float
-    ramp_ms: float
+    ramp_ms: float  # time in which the loss rises and falls
 
     def __post_init__(self):
         _positive(self, "length_m", "height_m", "lane_offset_m", "speed_kmh")
@@ -214,8 +242,10 @@ class Blocker:
 
 @dataclass(frozen=True)
 class Eavesdropper:
+    """Passive receiver next to the road."""
+
     behind_lane_m: float
-    position_error_m: float
+    position_error_m: float  # what the policy does not know about its position
 
     def __post_init__(self):
         _not_negative(self, "behind_lane_m", "position_error_m")
@@ -223,16 +253,18 @@ class Eavesdropper:
 
 @dataclass(frozen=True)
 class Scenario:
-    distance_m: float
-    speed_kmh: float
+    """Road, movement, channel, truck, and eavesdropper of one condition."""
+
+    distance_m: float  # between base station and lane, at the closest point
+    speed_kmh: float  # of the user
     propagation: Literal["LOS", "NLOS"]
     blockage: bool
     user_height_m: float
     acceleration_std: float
     acceleration_correlation_s: float
-    max_azimuth_deg: float
-    lead_in_s: float
-    step_ms: int
+    max_azimuth_deg: float  # the evaluated path ends at this angle on both sides
+    lead_in_s: float  # time before the evaluated path, used only as history
+    step_ms: int  # time step of the simulation
     channel: Channel
     blocker: Blocker
     eavesdropper: Eavesdropper
@@ -252,14 +284,16 @@ class Scenario:
 
 @dataclass(frozen=True)
 class SensingErrors:
+    """Errors of the sensed positions. Errors in metres and degrees are deviations."""
+
     angle_deg: float
     range_m: float
-    radial_speed_ms: float
-    alignment_deg: float
+    radial_speed_ms: float  # metres per second
+    alignment_deg: float  # fixed offset between the two antennas
     detection_probability: float
     wrong_target_share: float
-    processing_age_ms: float
-    min_radial_speed_ms: float
+    processing_age_ms: float  # age of an update when it can first be used
+    min_radial_speed_ms: float  # metres per second. Slower targets are lost
 
     def __post_init__(self):
         _not_negative(self, "angle_deg", "range_m", "radial_speed_ms", "alignment_deg",
@@ -269,14 +303,16 @@ class SensingErrors:
 
 @dataclass(frozen=True)
 class Trust:
+    """Limits of the trust gate. Sensing outside of them is rejected."""
+
     max_age_ms: float
-    hidden_max_age_ms: float
-    max_track_distance: float
-    max_range_difference_m: float
-    max_angle_beamwidths: float
+    hidden_max_age_ms: float  # while the truck hides the user
+    max_track_distance: float  # squared and normalized distance to the track
+    max_range_difference_m: float  # against the timing advance
+    max_angle_beamwidths: float  # against the serving beam
     acceleration_std: float
     truck_length_m: float
-    warning_horizon_ms: int
+    warning_horizon_ms: int  # how far a blockage is predicted
     warning_step_ms: int
 
     def __post_init__(self):
@@ -285,7 +321,9 @@ class Trust:
 
 @dataclass(frozen=True)
 class Sensing:
-    symbols: int
+    """Sensing signal, errors, and trust limits."""
+
+    symbols: int  # for one update
     symbols_per_tdd_period: int
     truck_symbols_per_tdd_period: int
     update_period_ms: Literal[10, 20, 40, 80]
@@ -304,10 +342,12 @@ class Sensing:
 
 @dataclass(frozen=True)
 class Training:
+    """Settings for training the GRU."""
+
     learning_rate: float
     batch_size: int
     max_epochs: int
-    patience: int
+    patience: int  # epochs without a lower validation loss before it stops
     decisions_per_trajectory: int
     seeds: tuple[int, ...]
 
@@ -320,19 +360,21 @@ class Training:
 
 @dataclass(frozen=True)
 class Predictor:
+    """Forecast method, its input and output, and the size of the GRU."""
+
     method: Literal["last_best", "kalman", "gru"]
     history_ms: int
-    next_ms: int
-    reserve_ms: int
+    next_ms: int  # from the decision to the middle of the next interval
+    reserve_ms: int  # to the middle of the interval after it
     inference_us: int
     min_std_db: float
     max_std_db: float
-    rsrp_offset_dbm: float
+    rsrp_offset_dbm: float  # input = (RSRP - offset) / scale
     rsrp_scale_db: float
-    rsrp_floor_dbm: float
+    rsrp_floor_dbm: float  # lower true values are set to this one
     gru_units: int
     dense_units: int
-    ranking_weight: float
+    ranking_weight: float  # weight of the second part of the loss
     training: Training
 
     def __post_init__(self):
@@ -347,11 +389,13 @@ class Predictor:
 
 @dataclass(frozen=True)
 class Secrecy:
-    max_outage: float
-    min_rate: float
+    """Secrecy test of P3."""
+
+    max_outage: float  # highest accepted secrecy outage
+    min_rate: float  # lowest secrecy rate, bit/s/Hz
     reflection_allowance_db: float
-    samples: int
-    table_step_db: float
+    samples: int  # positions of the eavesdropper and values of the user SINR
+    table_step_db: float  # step of the forecast deviation in the table
 
     def __post_init__(self):
         _share(self, "max_outage")
@@ -361,11 +405,13 @@ class Secrecy:
 
 @dataclass(frozen=True)
 class ModelCheck:
+    """Check of the forecast error during operation."""
+
     active: bool  # false: the result is only logged
-    window: int
+    window: int  # measurement periods
     min_std: float
     max_std: float
-    failures: int
+    failures: int  # windows in a row outside of the limits
 
     def __post_init__(self):
         _positive(self, "window", "failures", "min_std")
@@ -374,15 +420,17 @@ class ModelCheck:
 
 @dataclass(frozen=True)
 class Policy:
+    """Rules for choosing the beam."""
+
     name: Literal["P0", "P0-SSB", "P1", "P2", "P3"]
     setting: Literal["main", "extended"]
-    ai_enabled: bool
-    ciphering: bool
+    ai_enabled: bool  # false: a person has switched the AI off
+    ciphering: bool  # PDCP ciphering of the user data
     switching_margin_db: float
-    top1_limit: float
-    top4_limit: float
-    probability_samples: int
-    decision_margin_ms: float
+    top1_limit: float  # probability for using the best beam directly
+    top4_limit: float  # probability for measuring only four beams
+    probability_samples: int  # for the two probabilities
+    decision_margin_ms: float  # a decision must be made this long before use
     secrecy: Secrecy
     model_check: ModelCheck
 
@@ -396,13 +444,15 @@ class Policy:
 
 @dataclass(frozen=True)
 class Experiment:
+    """All settings of one experiment, ready for the runner."""
+
     radio: Radio
     scenario: Scenario
     sensing: Sensing
     predictor: Predictor
     policies: tuple[Policy, ...]
     measurement_periods_ms: tuple[int, ...]
-    first_seed: int
+    first_seed: int  # trajectories use this seed and the following ones
     trajectories: int
 
 
@@ -465,6 +515,7 @@ def _convert(kind, value, name):
 
 
 def _build(cls, data, name):
+    """Create the class from a group of values. Unknown and missing names are errors."""
     _require(isinstance(data, dict), f"{name} must be a group of values")
     types = get_type_hints(cls)
     prefix = f"{name}." if name else ""
@@ -476,6 +527,7 @@ def _build(cls, data, name):
 
 
 def _load(cls, path):
+    """Read one YAML file. Every error message starts with the name of the file."""
     try:
         data = yaml.load(Path(path).read_text("utf-8"), Loader=_Loader)
         return _build(cls, data, "")
@@ -484,22 +536,27 @@ def _load(cls, path):
 
 
 def load_radio(path):
+    """Load a file of configs/radio."""
     return _load(Radio, path)
 
 
 def load_scenario(path):
+    """Load a file of configs/scenario."""
     return _load(Scenario, path)
 
 
 def load_sensing(path):
+    """Load a file of configs/sensing."""
     return _load(Sensing, path)
 
 
 def load_predictor(path):
+    """Load a file of configs/predictor."""
     return _load(Predictor, path)
 
 
 def load_policy(path):
+    """Load a file of configs/policy."""
     return _load(Policy, path)
 
 

@@ -1,6 +1,6 @@
 # Tests
 
-**Status:** M0.1 tests the configuration and the import rules. The other tests follow with their work items.
+**Status:** M0.1 tests the configuration and the import rules, and M0.2 the records and their storage. The other tests follow with their work items.
 
 | Subfolder | What is tested | Source of the expected result |
 | --- | --- | --- |

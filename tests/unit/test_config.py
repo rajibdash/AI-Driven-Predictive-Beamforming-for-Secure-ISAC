@@ -8,6 +8,7 @@ import yaml
 from secure_isac import config
 from secure_isac.config import ConfigError
 
+# Function and one complete file for each kind of configuration
 LOADERS = {"radio": config.load_radio, "scenario": config.load_scenario,
            "sensing": config.load_sensing, "predictor": config.load_predictor,
            "policy": config.load_policy}
@@ -28,6 +29,7 @@ def load_changed(configs, tmp_path):
 
 
 def put(*keys, value):
+    """Return a change that sets one value, given by the names that lead to it."""
     def change(data):
         for k in keys[:-1]:
             data = data[k]
@@ -53,6 +55,7 @@ def test_unknown_value(load_changed, kind):
 @pytest.mark.parametrize("kind", LOADERS)
 def test_every_missing_value_is_found(load_changed, configs, kind):
     data = yaml.safe_load((configs / kind / f"{MAIN[kind]}.yaml").read_text("utf-8"))
+    # Names on the first level, and inside of each group
     keys = [(k,) for k in data] + [(k, n) for k, v in data.items() if isinstance(v, dict)
                                    for n in v]
     for key in keys:
@@ -135,6 +138,7 @@ def test_missing_file(tmp_path):
 
 
 def changed_experiment(configs, tmp_path, **values):
+    """Write the H1 experiment with other values, next to links to the real files."""
     data = yaml.safe_load((configs / "experiment" / "h1_prediction.yaml").read_text("utf-8"))
     data.update(values)
     for kind in LOADERS:

@@ -7,6 +7,7 @@ import pytest
 
 @pytest.fixture(scope="module")
 def check_repo(root):
+    """Load the script, which is not part of a package."""
     path = root / "tools" / "ci" / "check_repo.py"
     spec = importlib.util.spec_from_file_location("check_repo", path)
     module = importlib.util.module_from_spec(spec)

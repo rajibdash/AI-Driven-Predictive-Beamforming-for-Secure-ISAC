@@ -14,13 +14,14 @@ from pathlib import Path
 
 
 def check_links(site):
+    """Find links inside the website whose file or heading does not exist."""
     problems, ids, pages = [], {}, {p.resolve(): p.read_text("utf-8") for p in site.rglob("*.html")}
     for p, text in pages.items():
         ids[p] = set(re.findall(r' id="([^"]+)"', text))
     for p, text in pages.items():
         for link in re.findall(r'(?:href|src)="([^"]+)"', text):
             link = html.unescape(link)
-            if re.match(r"[a-z]+:", link):
+            if re.match(r"[a-z]+:", link):  # links to other websites are not checked
                 continue
             path, _, anchor = link.partition("#")
             target = (p.parent / path).resolve() if path else p
@@ -41,6 +42,7 @@ def render(chrome, page):
                      "--virtual-time-budget=30000", "--dump-dom", page.resolve().as_uri()],
                     capture_output=True, text=True, timeout=60).stdout
             except subprocess.TimeoutExpired as e:
+                # The page may be complete even if Chrome did not end in time.
                 out = e.stdout or ""
                 out = out.decode("utf-8", "replace") if isinstance(out, bytes) else out
         found = re.search(r'<html[^>]* data-render="([^"]*)"', out)
@@ -50,10 +52,12 @@ def render(chrome, page):
 
 
 def main():
+    """Check all pages. The exit code is 1 if there is a problem."""
     if len(sys.argv) < 2:
         sys.exit(__doc__)
     site, chrome = Path(sys.argv[1]), sys.argv[2] if len(sys.argv) > 2 else "google-chrome"
     problems = check_links(site)
+    # Only pages with equations or diagrams load site.js.
     pages = [p for p in sorted(site.rglob("*.html")) if "site.js" in p.read_text("utf-8")]
     if not pages:
         problems.append("no page with equations or diagrams was found")

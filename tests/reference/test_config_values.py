@@ -1,6 +1,8 @@
 # Author: Rajib Dash
 """The configuration files hold the values of the specifications.
 
+The comment behind each test names the page that defines the values.
+
 Expected values are typed here from docs/specs, and not read from the files under test.
 """
 from dataclasses import replace

@@ -11,10 +11,13 @@ import subprocess
 import sys
 from pathlib import Path
 
-MAX_BYTES = 5_000_000
+MAX_BYTES = 5_000_000  # for one file
+# Generated data and trained models do not belong into Git.
 DATA_TYPES = {".pkl", ".pickle", ".pt", ".pth", ".ckpt", ".safetensors", ".onnx",
               ".parquet", ".npy", ".npz", ".h5", ".mat"}
+# Paths of a personal computer
 LOCAL_PATH = re.compile(r"/Users/\w|/home/\w|[A-Z]:\\Users\\|/private/tmp")
+# While AGENTS.md contains this text, the folders below may hold only descriptions.
 DESIGN_PHASE = "Current phase: design review"
 DESCRIPTION_ONLY = ("src/", "configs/", "experiments/", "tests/")
 # AGENTS.md: these parts must not have access to the truth.
@@ -36,6 +39,7 @@ def slug(heading):
 
 
 def without_code_blocks(text):
+    """Code can contain text that looks like a link or a heading."""
     return re.sub(r"^```.*?^```", "", text, flags=re.S | re.M)
 
 
@@ -47,6 +51,7 @@ def tracked_files(root):
 
 
 def check_markdown(root, files):
+    """Check headings, code blocks, links, and tables of all documents."""
     pages = {f: (root / f).read_text("utf-8") for f in files if f.endswith(".md")}
     anchors = {f: [slug(h) for h in re.findall(r"^#+ (.*)$", without_code_blocks(t), re.M)]
                for f, t in pages.items()}
@@ -74,6 +79,7 @@ def check_markdown(root, files):
 
 
 def check_files(root, files):
+    """Check the type, size, and content of all files."""
     problems = []
     agents = root / "AGENTS.md"
     design = agents.exists() and DESIGN_PHASE in agents.read_text("utf-8")
@@ -106,6 +112,7 @@ def check_imports(root, files):
             if isinstance(node, ast.Import):
                 names = [a.name for a in node.names]
             elif isinstance(node, ast.ImportFrom):
+                # Each dot of a relative import leads one folder up.
                 base = package[:len(package) - node.level + 1] if node.level else []
                 module = ".".join(base + ([node.module] if node.module else []))
                 names = [f"{module}.{a.name}" for a in node.names]
@@ -124,15 +131,18 @@ def baseline_lines(root, files):
 
 
 def check_baseline(root, files):
+    """Report each frozen page that was changed, added, or removed."""
     path = root / BASELINE
     if not path.exists():
         return [f"{BASELINE}: file is missing"]
+    # Lines that are only in one of the two lists
     changed = set(path.read_text("utf-8").split("\n")) ^ set(baseline_lines(root, files)) - {""}
     return [f"{f}: differs from the design baseline, see docs/design-baseline.md"
             for f in sorted({line.split("  ")[1] for line in changed if line})]
 
 
 def main():
+    """Run all checks. The exit code is 1 if there is a problem."""
     root = Path.cwd()
     files = tracked_files(root)
     if sys.argv[1:] == ["--freeze"]:
