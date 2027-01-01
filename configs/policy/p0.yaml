@@ -4,6 +4,7 @@ setting: main
 ai_enabled: true
 ciphering: true
 switching_margin_db: 1
+wide_beam_margin_db: 2 # used by P0-SSB only, between two measurements
 top1_limit: 0.9
 top4_limit: 0.9
 probability_samples: 256

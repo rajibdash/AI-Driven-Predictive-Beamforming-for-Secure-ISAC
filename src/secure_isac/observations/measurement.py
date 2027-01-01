@@ -41,16 +41,20 @@ class Search:
 
 
 def quantize(settings: config.Measurement, rsrp_dbm):
-    """Report values of the device, for measured values in falling order.
+    """Values that the base station reads from a report, for measured values in falling order.
 
-    The strongest value has an absolute step, and the others a step of their difference to it.
+    The device sends the interval of the strongest value, and the interval of the distance to it
+    for the others (TS 38.133, 10.1.6). The base station uses the middle of each interval, and
+    the known edge of an interval without an end.
     """
-    strongest = rsrp_dbm[0]
-    steps = np.round((strongest - np.asarray(rsrp_dbm)) / settings.other_step_db)
-    difference = np.minimum(steps * settings.other_step_db, settings.other_range_db)
-    top = np.round(strongest / settings.strongest_step_db) * settings.strongest_step_db
-    top = np.clip(top, settings.min_dbm, settings.max_dbm)
-    return np.maximum(top - difference, settings.min_dbm)
+    strongest, step, other = rsrp_dbm[0], settings.strongest_step_db, settings.other_step_db
+    top = (np.floor(strongest / step) + 0.5) * step
+    if strongest < settings.min_dbm or strongest >= settings.max_dbm:
+        top = np.clip(strongest, settings.min_dbm, settings.max_dbm)
+    distance = (np.floor((strongest - np.asarray(rsrp_dbm)) / other) + 0.5) * other
+    values = top - np.minimum(distance, settings.other_range_db)
+    values[0] = top
+    return np.maximum(values, settings.min_dbm)
 
 
 class BeamMeasurement:
@@ -92,7 +96,9 @@ class BeamMeasurement:
             beams, wide, symbols = np.arange(array.columns * array.rows), None, 0
         else:
             wide = self._report(slot, wide_values, np.arange(array.wide_beams))
-            beams, symbols = codebook.narrow_beams(array, wide.beams[0]), array.wide_beams
+            beams = codebook.narrow_beams(array, wide.beams[0])
+            # An SSB is sent in any case. Between two of them, the wide beams cost symbols
+            symbols = 0 if slot % self._spacing == 0 else array.wide_beams
         return Search(slot=slot, symbols=symbols + len(beams), wide=wide,
                       narrow=self._report(slot, narrow_values, beams))
 

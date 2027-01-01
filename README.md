@@ -69,7 +69,7 @@ One decision runs from beam measurement to transmission in six steps:
 
 | Step | What happens in v1.0 | Details |
 | --- | --- | --- |
-| **1. Measure** | The base station measures 8 wide beams, then the 8 narrow beams under the best one. This takes 16 symbols per measurement period $`T_m`$ | [Measurement](docs/specs/measurement.md) |
+| **1. Measure** | The base station measures 8 wide beams, then the 8 narrow beams under the best one. The wide beams are the SSBs, which are sent in any case, so this takes 8 symbols per measurement period $`T_m`$ | [Measurement](docs/specs/measurement.md) |
 | **2. Sense** | Range, angle, and speed of the user and of a possible blocker are estimated. A trust gate rejects sensing data that is old, inconsistent, or matched to the wrong target | [Sensing](docs/specs/sensing.md) |
 | **3. Predict** | The model forecasts the RSRP of all 64 beam IDs at application time `t + Δ`, with a deviation for each | [Predictor](docs/specs/predictor.md) |
 | **4. Secure** | Beam IDs with a predicted secrecy outage above 5% are removed | [Secrecy test](docs/specs/policy.md#secrecy-test) |
@@ -103,12 +103,12 @@ These values are calculated from the stated assumptions. They are not simulation
 
 | Measurement period | Mean regret | Net rate |
 | ---: | ---: | ---: |
-| 20 ms | 1.9% | **97.1%** |
-| 40 ms | 2.5% | **97.1%** |
-| 80 ms | 4.3% | 95.5% |
-| 160 ms | 9.6% | 90.3% |
+| 20 ms | 1.8% | **97.8%** |
+| 40 ms | 2.2% | 97.6% |
+| 80 ms | 3.6% | 96.2% |
+| 160 ms | 8.5% | 91.5% |
 
-Regret is the share of rate lost against the best beam at application time. Net rate also subtracts the measurement symbols. P1 therefore needs a regret of at most 4.8% at 160 ms to halve that of P0, and at most 2.8% to beat P0 at its best period.
+Regret is the share of rate lost against the best beam at application time. Net rate also subtracts the measurement symbols. P1 therefore needs a regret of at most 4.2% at 160 ms to halve that of P0, and at most 2.1% to beat P0 at its best period.
 
 | Finding | Consequence for the design | Details |
 | --- | --- | --- |
@@ -140,7 +140,13 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 
 Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists each work item with its dependencies and completion test, and the [evaluation plan](docs/evaluation.md) gives the hypotheses, metrics, and graphs.
 
-**To follow or join the work:** the configuration, the data records, the codebook, the radio functions, the simulated road and channel, the slot timing, the metrics, the conventional policies P0 and P0-SSB, the data sets for training, and three [forecasts without machine learning](src/secure_isac/predictors/README.md#results-on-validation-data) exist, with their tests. The GRU is built, but not fully trained yet ([run the tests](tests/README.md#run-the-tests)). The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). The [C++ beam core](cpp/README.md) has the slot rules, the slot timer, and the GRU forecast. [P1](src/secure_isac/policies/README.md#first-results-of-the-closed-loop) runs in the closed loop with a forecast. The [L1 and L2 messages](src/secure_isac/signalling/README.md) for beams are written and read as bits, and the messages of the other layers follow. The current work items are M1.4, M1.5, and M1.8 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
+**To follow or join the work:** the configuration, the data records, the codebook, the radio functions, the simulated road and channel, the slot timing, the metrics, the conventional policies P0 and P0-SSB, the data sets for training, and three [forecasts without machine learning](src/secure_isac/predictors/README.md#results-on-validation-data) exist, with their tests. The GRU is built, but not fully trained yet ([run the tests](tests/README.md#run-the-tests)). The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). The [C++ beam core](cpp/README.md) has the slot rules, the slot timer, and the GRU forecast. [P1](src/secure_isac/policies/README.md#first-results-of-the-closed-loop) runs in the closed loop with a forecast. The [messages of L1, L2, and L3](src/secure_isac/signalling/README.md) are written and read as bits in Python and C++: beam reports, DCI, MAC control elements, and RRC. A device can be set up for the beam procedures from the received RRC message alone. The messages inside the base station and between network units follow, and the simulation does not use the messages yet.
+
+**Work items in progress or in review:** M1.4, M1.5, M1.8, M1.9, M1.10, and M1.11.
+
+**Known gaps:** the [findings](docs/review-status.md#findings-of-the-cross-check) F17 and F30 are open.
+
+The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
 
 ## Documentation
 

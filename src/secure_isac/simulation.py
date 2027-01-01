@@ -247,11 +247,11 @@ def summarize(radio: config.Radio, run: Run):
 
 
 def search_symbols(radio: config.Radio):
-    """Symbols of one search: 64, or one per wide beam and per narrow beam under it."""
+    """Symbols of one regular search: 64, or the narrow beams under one SSB (D53)."""
     beams = radio.array.columns * radio.array.rows
     if radio.measurement.search == "exhaustive":
         return beams
-    return radio.array.wide_beams + beams // radio.array.wide_beams
+    return beams // radio.array.wide_beams
 
 
 def _one_trajectory(job):

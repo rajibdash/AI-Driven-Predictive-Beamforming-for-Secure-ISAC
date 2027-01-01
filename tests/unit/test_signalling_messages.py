@@ -9,6 +9,7 @@ import numpy as np
 import pytest
 
 from secure_isac.config import ConfigError, load_radio, load_signalling
+from secure_isac.observations import quantize
 from secure_isac.signalling import beam_report, bits, dci, mac
 from secure_isac.signalling.bits import Message, MessageError
 
@@ -133,21 +134,47 @@ def test_sinr_mapping(sinr_db, code):
 def test_value_below_the_range_can_be_reported():
     """RSRP_16 means less than -140 dBm, and is valid. RSRP_15 and RSRP_114 are not."""
     report = beam_report.Report((0, 1), 16, (2,))
-    assert beam_report.values(report, beam_report.RSRP) == (-140, -144)
+    assert beam_report.values(report, beam_report.RSRP) == (-140, -140)
     assert beam_report.RSRP.value(113) == -44
-    assert beam_report.SINR.value(0) == beam_report.SINR.value(1) == -23
+    assert (beam_report.SINR.value(0), beam_report.SINR.value(1)) == (-23, -22.75)
     for code in (15, 114, 127):
         with pytest.raises(MessageError, match="range"):
             beam_report.RSRP.value(code)
 
 
 def test_report_values_of_the_simulator_are_kept():
-    """All values that the simulator can report pass through a message without a change."""
-    for strongest in range(-140, -43):
+    """The value of each interval belongs to the same interval again.
+
+    RSRP_16 has no lower end. Its known edge, -140 dBm, is the start of the next interval. A
+    weaker beam that would be read below -140 dBm is raised to it, so its interval is lost.
+    """
+    for code in range(17, 114):
         for step in range(16):
-            values = (strongest, strongest - 2 * step)
+            values = beam_report.values(beam_report.Report((1, 4), code, (step,)),
+                                        beam_report.RSRP)
+            if values[1] == -140:
+                continue
             report = beam_report.from_values((1, 4), values, beam_report.RSRP)
             assert beam_report.values(report, beam_report.RSRP) == values
+
+
+def test_report_is_read_in_the_middle_of_each_interval():
+    """docs/specs/measurement.md, Measured value."""
+    report = beam_report.Report((1, 4, 5, 6), 76, (0, 1, 15))  # RSRP_76: -81 up to -80 dBm
+    assert beam_report.values(report, beam_report.RSRP) == (-80.5, -81.5, -83.5, -110.5)
+    assert beam_report.values(report, beam_report.SINR) == (14.75, 14.25, 13.25, -0.25)
+
+
+def test_simulator_and_message_give_equal_values(configs):
+    settings = load_radio(configs / "radio" / "main.yaml").measurement
+    rng = np.random.default_rng(7)
+    for _ in range(3000):
+        measured = np.sort(rng.uniform(-150, -35) - rng.uniform(0, 40, 4))[::-1]
+        if rng.random() < 0.3:
+            measured = np.round(measured)  # exactly on the edge of an interval
+        report = beam_report.from_values(range(4), measured, beam_report.RSRP)
+        assert beam_report.values(report, beam_report.RSRP) == pytest.approx(
+            quantize(settings, measured))
 
 
 @pytest.mark.parametrize("wrong", [

@@ -89,7 +89,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M0.6** | Slot timing with DDDSU and uplink limits | 5 | v0.1 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) | Done |
 | **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | v0.1 | M0.4, M0.5 | Single-path test matches the analytical result | Done |
 | **M0.8** | C++ build, C interface, and test that compares Python and C++ | 3 | v0.1 | M0.2, M0.6 | CI builds the library, and the deadline rule gives equal results | Done |
-| **M1.1** | P0 with exhaustive and hierarchical search, and P0-SSB | 5 | v0.2 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) | Done |
+| **M1.1** | P0 with exhaustive and hierarchical search, and P0-SSB | 5 | v0.2 | M0.6, M0.7 | Measurements take 64 and 8 symbols, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) | Done |
 | **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | v0.2 | M0.5 | No trajectory is shared between splits | Done |
 | **M1.3** | Last-best beam and Kalman filter | 3 | v0.2 | M1.2 | Reference regret is reported | Done |
 | **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | v0.2 | M1.2 | Trains from a fixed seed, calibration is reported | In progress |
@@ -97,9 +97,9 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M1.6** | H1 experiment and graphs | 5 | v0.2 | M1.3, M1.5 | Regret and net throughput by measurement period, and P0 at its best period | Planned |
 | **M1.7** | C++ forecast check, model check, and policies P0 to P2 | 5 | v0.2 | M0.8, M1.5 | [Equal results](software-architecture.md#c-beam-core) for 10,000 inputs | Planned |
 | **M1.8** | L1 and L2 messages for beams: L1-RSRP and L1-SINR report, DCI formats 1_1 and 0_1, TCI activation, and beam failure | 8 | v0.2 | M0.8 | Bits match TS 38.212 and TS 38.321, and Python and C++ agree for 10,000 inputs | In review |
-| **M1.9** | L3 messages: device capability, beam measurement, TCI states, SRS, DRX, security activation, and re-establishment | 13 | v0.2 | M1.8 | RRC messages are written and read as defined in TS 38.331, and a device can be set up from them alone | Planned |
-| **M1.10** | Messages inside the base station: slot commands, beam ID and weights to the radio, echo data, and sensing results | 8 | v0.2 | M1.8 | Each message has a format, and formats of this study are marked | Planned |
-| **M1.11** | Messages between network units: context and QoS, ciphering state, limits, model version, neighbour beams, and counters | 8 | v0.2 | M1.9 | I1, I2, I15, and I16 pass as messages, and a missing ciphering state counts as off | Planned |
+| **M1.9** | L3 messages: device capability, beam measurement, TCI states, SRS, DRX, security activation, and re-establishment | 13 | v0.2 | M1.8 | RRC messages are written and read as defined in TS 38.331, and a device can be set up from them alone | In review |
+| **M1.10** | Messages inside the base station: slot commands, beam ID and weights to the radio, echo data, and sensing results | 8 | v0.2 | M1.8 | Each message has a format, and formats of this study are marked | In review |
+| **M1.11** | Messages between network units: context and QoS, ciphering state, limits, model version, neighbour beams, and counters | 8 | v0.2 | M1.9 | I1, I2, I15, and I16 pass as messages, and a missing ciphering state counts as off | In review |
 | **M1.12** | Closed loop through messages | 8 | v0.2 | M1.5, M1.9, M1.10 | Results are equal with and without messages, and lost or damaged messages are handled | Planned |
 | **M3.1** | Sensed position of user and blocker, with error, age, and loss | 5 | v1.0 | M0.5 | Error statistics match the configuration | Planned |
 | **M3.2** | Target matching and trust gate | 5 | v1.0 | M3.1 | CC3, CC4, and CC5 pass | Planned |

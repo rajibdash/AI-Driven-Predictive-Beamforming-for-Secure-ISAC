@@ -123,7 +123,7 @@ The ciphering state (I15) is read once, when the bearer is set up, and stored in
 | ID | Message or procedure | Interface | Use in this study | Status | Specification |
 | --- | --- | --- | --- | --- | --- |
 | **S1** | UE capability | Uu, RRC | Number of reported beams, beam switching time, L1-SINR support | Existing | TS 38.306, 4.2.7.2 |
-| **S2** | CSI measurement configuration | Uu, RRC | 8 or 16 CSI-RS resources, report period, four beams per report | Configured | TS 38.331, `CSI-ReportConfig`; TS 38.214, 5.2.1 |
+| **S2** | CSI measurement configuration | Uu, RRC | 8 SSBs, then 8 CSI-RS resources, report period, four beams per report | Configured | TS 38.331, `CSI-ReportConfig`; TS 38.214, 5.2.1 |
 | **S3** | L1-RSRP report | Uu, PUCCH or PUSCH | Predictor input; two reports carry 8 beams in 62 bits, and 11 parity bits each | Configured | TS 38.214, 5.2.1; at most 4 beams per report in TS 38.331 |
 | **S4** | L1-SINR report | Uu, PUCCH or PUSCH | Shows beam collisions that RSRP misses | Configured, Release 16 or later | TS 38.331, `reportQuantity-r16`; TS 38.214, 5.1.6.1.2 |
 | **S5** | TCI state activation | Uu, MAC CE | Activates the TCI states of likely beam IDs in advance | Configured | TS 38.321, 5.18.23 for unified TCI |

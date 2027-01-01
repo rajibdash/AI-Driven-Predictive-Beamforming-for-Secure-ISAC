@@ -193,7 +193,8 @@ def test_policy(configs):  # specs/policy.md
         p = load_policy(configs / "policy" / f"{name}.yaml")
         assert p.name == name.upper().replace("_", "-")
         assert (p.setting, p.ai_enabled, p.ciphering) == ("main", True, True)
-        assert (p.switching_margin_db, p.top1_limit, p.top4_limit) == (1, 0.9, 0.9)
+        assert (p.switching_margin_db, p.wide_beam_margin_db) == (1, 2)
+        assert (p.top1_limit, p.top4_limit) == (0.9, 0.9)
         assert (p.probability_samples, p.decision_margin_ms) == (256, 1)
         s = p.secrecy
         assert (s.max_outage, s.min_rate, s.reflection_allowance_db) == (0.05, 1, 10)

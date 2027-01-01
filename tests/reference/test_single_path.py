@@ -65,7 +65,7 @@ def test_net_rate(e, period, regret, net):  # cross-layer-model.md, net throughp
 
 
 @pytest.mark.parametrize("period, regret, net", [
-    (20, 1.9, 97.1), (40, 2.5, 97.1), (80, 4.3, 95.5), (160, 9.6, 90.3)])
+    (20, 1.8, 97.8), (40, 2.2, 97.6), (80, 3.6, 96.2), (160, 8.5, 91.5)])
 def test_net_rate_of_the_road_scenario(e, period, regret, net):  # specs/measurement.md
-    overhead = link.downlink_share(e.radio.carrier, 16, period)
+    overhead = link.downlink_share(e.radio.carrier, 8, period)
     assert 100 * net_rate(regret / 100, overhead) == pytest.approx(net, abs=0.1)

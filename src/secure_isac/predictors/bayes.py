@@ -57,10 +57,9 @@ class BayesTracker(AnglePredictor):
                           GRID[:, None] - codebook.wide_beam_directions(array), s.gain_floor_db)
         two_errors = np.sqrt(2) * max(m.error_db, 1e-6)
         steps = round(m.other_range_db / m.other_step_db)
-        # Error of both measurements, rounding of the report, and multipath
+        # Error of both measurements, steps of the report, and multipath
         spread = np.sqrt(2 * m.error_db**2 + m.other_step_db**2 / 12 + s.difference_std_db**2)
-        half = m.other_step_db / 2
-        lower = np.concatenate([[0], np.arange(1, steps + 1) * m.other_step_db - half])
+        lower = np.arange(steps + 1) * m.other_step_db
         upper = np.append(lower[1:], np.inf)
 
         chosen = np.stack([_below((wide[:, w] - np.delete(wide, w, 1).max(axis=1)) / two_errors)
@@ -94,7 +93,7 @@ class BayesTracker(AnglePredictor):
         steps = round(m.other_range_db / m.other_step_db)
         reported = np.isfinite(other)
         best = np.where(np.isfinite(best), best, 0)  # no report at all, see posterior
-        difference = np.round((best - np.where(reported, other, best)) / m.other_step_db)
+        difference = np.floor((best - np.where(reported, other, best)) / m.other_step_db)
         return (column // 2, column % 2,
                 np.where(reported, np.minimum(difference, steps), steps + 1).astype(np.int64))
 

@@ -1,6 +1,6 @@
 # C++ beam core
 
-**Status:** M0.8, M1.5, and M1.8. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The L1 and L2 messages are a library of their own (M1.8). The beam decision follows in M1.7, and the secrecy table in v1.0.
+**Status:** M0.8, M1.5, and M1.8 to M1.11. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The L1 and L2 messages are a library of their own (M1.8), which also writes and reads RRC messages (L3, M1.9), and sets up a device from them. It also holds the messages inside the base station, checks slot commands (M1.10), and holds the messages between network units with the ciphering state and the limits (M1.11). The beam decision follows in M1.7, and the secrecy table in v1.0.
 
 The core contains the parts that a base station must run on time. Its rules are in the [software architecture](../docs/software-architecture.md#c-beam-core). Python is still the reference: both languages must give equal results.
 
@@ -13,6 +13,9 @@ The core contains the parts that a base station must run on time. Its rules are 
 | `src/probability.cpp` | Top-1 and Top-4 probability, and their calibration |
 | `include/beam_messages.h` | The C interface of the messages |
 | `src/beam_report.cpp`, `src/dci.cpp`, `src/mac.cpp` | [Beam report, DCI, and MAC control elements](../src/secure_isac/signalling/README.md), with all checks of received bits |
+| `src/rrc.cpp`, `src/rrc_setup.cpp` | RRC messages, and the setup of a device |
+| `src/internal.cpp` | [Messages inside the base station](../src/secure_isac/signalling/README.md#messages-inside-the-base-station-m110), rules of a slot command, beam control, and echo samples |
+| `src/network.cpp` | [Ciphering state and limits](../src/secure_isac/signalling/README.md#messages-between-network-units-m111) in the decision path |
 | `src/bit_fields.hpp` | Bit fields and parity bits |
 | `runtime/forecast_pool.hpp` | Forecasts for many users on several threads |
 | `runtime/latest.hpp` | Passes the newest forecast between two threads without a lock |

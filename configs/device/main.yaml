@@ -1,0 +1,9 @@
+# src/secure_isac/signalling/README.md, Setup of a device. All values are assumed
+cell_id: 0
+beam_switch_symbols: 48 # from the DCI to a CSI-RS on another beam
+tracking_period_slots: 160 # 20 ms
+srs_period_slots: 160
+srs_bandwidth_index: 0 # C_SRS of TS 38.211. 0 means 4 resource blocks
+pucch_resource: 0 # for the periodic report of the wide beams
+ciphering: nea2 # nea0 means: not ciphered
+integrity: nia2

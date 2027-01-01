@@ -38,7 +38,7 @@ Mean regret of P0 at 120 km/h in NLOS:
 | 200 m | 16 | 0.0% | 0.3% | 1.2% | 4.1% |
 | 200 m | 32 | 0.1% | 1.3% | 4.3% | 12.6% |
 
-These values are calculated for a user moving across the beams, with one path and no noise or blockage. They show the trend. The [specified road scenario](specs/measurement.md#reference-values-for-p0) adds reflections, measurement errors, and search errors, and gives 9.6% for the primary condition.
+These values are calculated for a user moving across the beams, with one path and no noise or blockage. They show the trend. The [specified road scenario](specs/measurement.md#reference-values-for-p0) adds reflections, measurement errors, and search errors, and gives 8.5% for the primary condition.
 
 | Role in the study | Conditions |
 | --- | --- |
