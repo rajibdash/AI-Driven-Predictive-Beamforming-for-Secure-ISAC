@@ -4,7 +4,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 **Status:** Architecture and study design. No implementation or results yet.
 
-**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Beam ID selection](#beam-prediction-and-beam-id-selection) · [Cross-layer design](#cross-layer-design) · [Open-source models](#getting-started-with-open-source-models) · [Operator benefits](#operator-benefits) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes) · [Citation](#citation) · [License](#license)
+**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Beam ID selection](#beam-prediction-and-beam-id-selection) · [Cross-layer design](#cross-layer-design) · [Open-source models](#getting-started-with-open-source-models) · [Operator benefits](#operator-benefits) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes) · [Disclaimer](#disclaimer) · [Citation](#citation) · [License](#license)
 
 ## Objective
 
@@ -584,8 +584,17 @@ The [initial design decisions](#initial-design-decisions) propose working answer
 - Which adversary capabilities and security objective will be evaluated, and what baseline protection is assumed?
 - Which public data, simulator, channel model, or testbed can reproduce both the conventional and ISAC-assisted cases?
 
-### Disclaimer
-*Initial source scan: 2027-01-01. This is a starting bibliography, not an endorsement of results; verify bibliographic details, versions, and claims in the primary sources.*
+## Disclaimer
+
+This repository is a research and study design, shared for academic and technical discussion.
+
+- **Research stage:** the architecture, hypotheses, and roadmap are proposals. Target values, package weights, and the worked beam-selection example are illustrative or proposed, and are not measured results.
+- **Sources:** the references are a starting bibliography, first collected on 2027-01-01. Performance figures from vendors and papers are as reported by their authors and have not been reproduced here.
+- **Standards:** 3GPP procedures are summarized for study purposes. The published specification for the relevant release is the authoritative source.
+- **Third-party names:** companies, products, and models are mentioned for technical context only, which does not imply endorsement in either direction. Trademarks belong to their owners.
+- **Security:** the secrecy and privacy methods are research topics under stated assumptions. They complement standard network security and do not replace it.
+
+Corrections and suggestions are welcome through [GitHub issues](https://github.com/rajibdash/AI-Driven-Predictive-Beamforming-for-Secure-ISAC/issues).
 
 ## Citation
 
