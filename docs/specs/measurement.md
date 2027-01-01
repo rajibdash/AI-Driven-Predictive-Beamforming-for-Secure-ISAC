@@ -11,7 +11,7 @@ P1, P2, and P3 use **exactly the same measurements** as P0. They differ only in 
 
 P0 switches if the strongest reported beam is at least 1 dB above its current beam. If its current beam is not in the report, it switches to the strongest reported beam.
 
-Rounds start at 0, $`T_m`$, $`2T_m`$, and so on. Between measurements, P0 keeps its beam, and P1 to P3 make a new forecast every 20 ms.
+Each trajectory has a random start of its measurements: a multiple of 20 ms, below $`T_m`$. Rounds follow every $`T_m`$ from there, and the start is equal for all policies. Both rounds of a hierarchical search see the channel at the same time. Between measurements, P0 keeps its beam, and P1 to P3 make a new forecast every 20 ms.
 
 ## Measured value
 

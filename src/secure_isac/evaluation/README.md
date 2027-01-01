@@ -20,9 +20,8 @@ Compares each decision with the true channel. This is the only part that sees bo
 | SINR loss, beam failure, throughput, energy efficiency | `metrics.py` | Energy of the device and of the sensing processing |
 | Top-K accuracy, forecast error, calibration (ML12, ML13) | `quality.py` | |
 | Secrecy outage, three values | `metrics.secrecy_summary` | True eavesdropper SINR (M4.1) |
-| K1 to K4, K8, K9 | `metrics.py` | |
+| K1 to K4, K8 to K10 | `metrics.py` | |
 | K5 to K7: blockage warnings and trust gate | | M3.2, as no warning exists yet |
-| K10: net gain | | M1.1 |
 | Sensing accuracy | | M3.1 |
 | Sensing leakage | | M4.10 |
 | Latency | | M5.2 |

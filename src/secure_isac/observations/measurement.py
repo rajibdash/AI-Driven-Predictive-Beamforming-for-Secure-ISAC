@@ -1,0 +1,100 @@
+# Author: Rajib Dash
+"""Beam measurement and report of the device (docs/specs/measurement.md).
+
+This part turns the true channel into reports. Everything behind it sees only the reports.
+"""
+from dataclasses import dataclass
+
+import numpy as np
+
+from .. import config
+from ..radio import codebook
+from ..scenarios import Trajectory
+
+
+@dataclass(frozen=True, eq=False)
+class BeamReport:
+    """Reported beams of one round, strongest first."""
+
+    slot: int              # time of the measurement
+    beams: np.ndarray      # narrow beam IDs, or numbers of wide beams
+    rsrp_dbm: np.ndarray   # quantized. Equal values keep the order of the measurement
+
+    def __post_init__(self):
+        self.beams.setflags(write=False)
+        self.rsrp_dbm.setflags(write=False)
+
+
+@dataclass(frozen=True, eq=False)
+class Search:
+    """Result of one beam measurement at a multiple of T_m."""
+
+    slot: int
+    symbols: int              # downlink symbols it takes
+    wide: BeamReport | None   # first round. None for an exhaustive search
+    narrow: BeamReport        # the only round of an exhaustive search, or the second one
+
+
+def quantize(settings: config.Measurement, rsrp_dbm):
+    """Report values of the device, for measured values in falling order.
+
+    The strongest value has an absolute step, and the others a step of their difference to it.
+    """
+    strongest = rsrp_dbm[0]
+    steps = np.round((strongest - np.asarray(rsrp_dbm)) / settings.other_step_db)
+    difference = np.minimum(steps * settings.other_step_db, settings.other_range_db)
+    top = np.round(strongest / settings.strongest_step_db) * settings.strongest_step_db
+    top = np.clip(top, settings.min_dbm, settings.max_dbm)
+    return np.maximum(top - difference, settings.min_dbm)
+
+
+class BeamMeasurement:
+    """Measures the beams of one trajectory.
+
+    The errors of all beams are drawn at the start, for each time at which an SSB is sent.
+    Every policy, period, and search method therefore meets the same errors, and two results
+    differ only because of the method.
+    """
+
+    def __init__(self, radio: config.Radio, trajectory: Trajectory, rng):
+        settings = radio.measurement
+        self._radio = radio
+        self._spacing = round(settings.ssb_period_ms / radio.carrier.slot_ms)
+        # Steps of the trajectory at which beams can be measured
+        steps = np.flatnonzero(trajectory.slot % self._spacing == 0)
+        self._index = {int(trajectory.slot[s]): i for i, s in enumerate(steps)}
+        noise = settings.noise_dbm_per_re
+        wide, narrow = trajectory.wide_sinr_db[steps], trajectory.sinr_db[steps]
+        # Two draws, so that the errors of the wide beams do not depend on the codebook size
+        self._wide = wide + noise + settings.error_db * rng.normal(size=wide.shape)
+        self._narrow = narrow + noise + settings.error_db * rng.normal(size=narrow.shape)
+
+    def search(self, slot: int):
+        """Exhaustive or hierarchical search, as set in the configuration.
+
+        Both rounds of a hierarchical search see the channel at the same time. In a real
+        system the first one is about 2 ms earlier (decision D38).
+        """
+        settings, array = self._radio.measurement, self._radio.array
+        if settings.search == "exhaustive":
+            beams, wide, symbols = np.arange(array.columns * array.rows), None, 0
+        else:
+            wide = self._report(slot, self._wide, np.arange(array.wide_beams))
+            beams, symbols = codebook.narrow_beams(array, wide.beams[0]), array.wide_beams
+        return Search(slot=slot, symbols=symbols + len(beams), wide=wide,
+                      narrow=self._report(slot, self._narrow, beams))
+
+    def ssb(self, slot: int):
+        """All wide beams, from the SSB that is sent in any case. Used by P0-SSB only."""
+        beams = np.arange(self._radio.array.wide_beams)
+        return self._report(slot, self._wide, beams, all_beams=True)
+
+    def _report(self, slot, measured, beams, all_beams=False):
+        """Sort the measured beams, keep the strongest ones, and quantize them."""
+        if slot not in self._index:
+            raise ValueError(f"no beam is measured in slot {slot}")
+        settings = self._radio.measurement
+        values = measured[self._index[slot], beams]
+        number = len(beams) if all_beams or settings.report_all else settings.reported_beams
+        order = np.argsort(-values, kind="stable")[:number]
+        return BeamReport(slot, beams[order], quantize(settings, values[order]))

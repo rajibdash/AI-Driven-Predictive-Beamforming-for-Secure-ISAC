@@ -415,3 +415,19 @@ def test_paired_comparison_needs_the_same_trajectories(e):
 def test_verdict(interval, at_most, at_least):  # ml-requirements.md, step 6
     assert intervals.verdict(interval, at_most=3) == at_most
     assert intervals.verdict(interval, at_least=3) == at_least
+
+
+def test_net_gain():  # K10: 90% x 95% = 85.5%, against 80% x 99% = 79.2%
+    assert metrics.net_gain((0.1, 0.02, 0.02, 0.01), (0.2, 0.01, 0, 0)) == pytest.approx(0.063)
+
+
+@pytest.mark.parametrize("ordered, chosen, expected", [
+    (None, 25, "TRUE_SWITCH"), (25, 25, "TRUE_KEEP"), (26, 26, "MISSED_SWITCH")])
+def test_an_order_is_counted_once(e, ordered, chosen, expected):
+    """Beam 24 is in use, and the device still activates a beam that was ordered earlier."""
+    sinr = np.zeros((8, 64))
+    sinr[:, 25] = 5
+    d = decision(policy="P0", decided_slot=0, apply_slot=60, beam_id=chosen)
+    r = evaluate(e.radio, e.policies[0], trajectory(sinr), d, start_slot=32, beam_before=24,
+                 beam_ordered=ordered, beam_usable=False)
+    assert r.switch_class == expected and r.beam_before == 24

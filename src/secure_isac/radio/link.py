@@ -60,9 +60,19 @@ def path_sinr_db(array: config.Array, aligned_constant_db, path_loss, u_h, u_v):
     The last dimension of path_loss, u_h, and u_v is the path. The result has the beam
     there. RSRP is a mean over 400 MHz, so the powers are added without phase.
     """
+    return _sum_of_paths_db(aligned_constant_db, path_loss, codebook.beam_gain(array, u_h, u_v))
+
+
+def wide_path_sinr_db(array: config.Array, aligned_constant_db, path_loss, u_h, u_v):
+    """The same for the wide SSB beams, which share the power over fewer elements."""
+    return _sum_of_paths_db(aligned_constant_db, path_loss,
+                            codebook.wide_beam_gain(array, u_h, u_v))
+
+
+def _sum_of_paths_db(aligned_constant_db, path_loss, gain):
+    """SINR of each beam. gain has the path before the beam as its last dimensions."""
     power = 10 ** ((aligned_constant_db - np.asarray(path_loss)) / 10)
-    total = (power[..., None] * codebook.beam_gain(array, u_h, u_v)).sum(axis=-2)
-    return 10 * np.log10(total)
+    return 10 * np.log10((power[..., None] * gain).sum(axis=-2))
 
 
 def spectral_efficiency(sinr, carrier: config.Carrier):

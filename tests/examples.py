@@ -57,13 +57,15 @@ def evaluation(**values):
     return Evaluation(**{**default, **values})
 
 
-def trajectory(sinr_db, blocked=None, step_slots=40):
+def trajectory(sinr_db, blocked=None, step_slots=40, wide_sinr_db=None):
     """A trajectory with a given SINR (steps x 64 beams). Positions have no meaning here."""
     sinr_db = np.array(sinr_db, dtype=float)
     steps = len(sinr_db)
     blocked = np.zeros(steps, bool) if blocked is None else np.array(blocked, dtype=bool)
     line, paths = np.zeros(steps), np.zeros((steps, 1))
+    wide = np.zeros((steps, 8)) if wide_sinr_db is None else np.array(wide_sinr_db, dtype=float)
     return Trajectory(
         trajectory_id=7, first_step=0, slot=np.arange(steps) * step_slots, user_x=line,
         user_speed=line, truck_x=None, street=None, path_loss_db=paths, u_h=paths, u_v=paths,
-        blockage_db=20.0 * blocked, fully_blocked=blocked, shadowing_db=line, sinr_db=sinr_db)
+        blockage_db=20.0 * blocked, fully_blocked=blocked, shadowing_db=line, sinr_db=sinr_db,
+        wide_sinr_db=wide)

@@ -16,13 +16,16 @@ NO_EAVESDROPPER_DB = -300.0  # mean SINR that stands for "no eavesdropper"
 
 def evaluate(radio: config.Radio, policy: config.Policy, trajectory: Trajectory,
              decision: BeamDecision, *, start_slot: int, beam_before: int,
-             beam_usable: bool = True, sensing_symbols: int = 0, sensing_correct: bool = False,
+             beam_ordered: int | None = None, beam_usable: bool = True,
+             sensing_symbols: int = 0, sensing_correct: bool = False,
              eavesdropper_sinr_db=None):
     """Evaluation of a decision over one decision interval that begins in start_slot.
 
     The previous beam is used until decision.apply_slot, which is later than start_slot if the
-    new beam was not active. eavesdropper_sinr_db is the true mean SINR of the eavesdropper,
-    steps x 64 beams. Rates are those of the beams. A pause of user data is not included.
+    new beam was not active. beam_ordered is a beam whose use was decided earlier and has not
+    started yet, and keeping this order is not a second switch. eavesdropper_sinr_db is the
+    true mean SINR of the eavesdropper, steps x 64 beams. Rates are those of the beams. A pause
+    of user data is not included.
     """
     if decision.trajectory_id != trajectory.trajectory_id:
         raise ValueError("decision and trajectory have different trajectory_id")
@@ -71,7 +74,8 @@ def evaluate(radio: config.Radio, policy: config.Policy, trajectory: Trajectory,
         symbols_used=decision.symbols_used + sensing_symbols, beam_before=beam_before,
         best_allowed_beam=best_allowed, rate_best_allowed=rate_allowed,
         sinr_db=[now[beam_before], now[decision.beam_id], now[best], sinr_allowed],
-        switch_class=_switch_class(now, beam_before, decision.beam_id, best_allowed,
+        switch_class=_switch_class(now, beam_before if beam_ordered is None else beam_ordered,
+                                   decision.beam_id, best_allowed,
                                    policy.switching_margin_db),
         blockage_start_slot=_next_blockage(trajectory, decision.decided_slot),
         sensing_correct=sensing_correct, beam_usable=beam_usable)

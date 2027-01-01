@@ -1,6 +1,6 @@
 # Observations
 
-**Status:** planned. This folder contains no code yet.
+**Status:** the [beam measurement](measurement.py) is built (M1.1): hierarchical and exhaustive search, SSB, error, and quantized reports. Sensed positions follow in M3.1.
 
 Turns the true channel into what the network can know: quantized beam reports and sensed positions with error, age, and loss.
 

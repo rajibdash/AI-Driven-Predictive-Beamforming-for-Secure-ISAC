@@ -40,6 +40,15 @@ def net_rate(regret, measurement_share, sensing_share=0.0, switch_share=0.0):
     return (1 - measurement_share - sensing_share - switch_share) * (1 - regret)
 
 
+def net_gain(new, reference):
+    """K10: net rate gained against a reference, as a share of the rate of an ideal beam.
+
+    Both inputs are (regret, measurement share, sensing share, switch share). Unlike the net
+    rate that decides H1b, this gain also contains the pause at each switch.
+    """
+    return net_rate(*new) - net_rate(*reference)
+
+
 def switch_share(radio: config.Radio, switches, time_ms):
     """Share of the slots with downlink symbols that is lost by the pause at each switch."""
     pattern = radio.carrier.tdd_pattern
