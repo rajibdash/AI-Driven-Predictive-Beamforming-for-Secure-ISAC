@@ -9,6 +9,7 @@
 - [How missed deadlines are avoided](#how-missed-deadlines-are-avoided)
 - [RRM algorithms in the scheduler](#rrm-algorithms-in-the-scheduler)
 - [Timing profile of the MAC scheduler](#timing-profile-of-the-mac-scheduler)
+- [Computing load](#computing-load)
 - [Beam grouping across users](#beam-grouping-across-users)
 - [What is measured](#what-is-measured)
 
@@ -187,6 +188,30 @@ The second profile covers a 20 ms cycle with 256 users in four batches:
 ![Scheduler and predictor cycle of 20 ms: four batches on time, and a late batch replaced by an older forecast](images/mac-scheduler-cycle.svg)
 
 In the normal cycle, all entries are ready after 6.4 ms, 12 ms before T2. In the late case, batch B4 misses T2, and its 64 users use the forecast made one cycle earlier for the same time. The scheduler still makes all 160 slot decisions.
+
+## Computing load
+
+**In the slot, every 0.125 ms.** The scheduler only reads results, so its work grows slowly:
+
+| Algorithm | Work per slot | 1 user | 64 users, 4 beams each |
+| --- | --- | ---: | ---: |
+| E1 to E3, rate per user and beam | Users × stored beams | 4 | 256 |
+| A2, secrecy filter | One bit per user and beam | 4 | 256 |
+| A3, beam and user group | One addition per user and beam, then the largest of 64 sums | 4 | 256 |
+| A4, resource blocks | Resource block groups (17 of 16 blocks) × users on the beam | 17 | At most 1,088 |
+| A5, MCS | One table lookup per user | 1 | At most 64 |
+
+**Outside the slot, every 20 ms.** The secrecy test and the Top-1 probability draw 256 samples for each of 64 beams. This is 16,384 samples per user, and far more work than the slot itself. Measured with NumPy on a laptop processor, as an indication only:
+
+| Method | 1 user | 64 users |
+| --- | ---: | ---: |
+| New samples, 64 beams, as specified | 1.0 ms | 53 ms |
+| Stored samples, 16 beams in the row of the road | 0.2 ms | 11 ms |
+| **Plan in the timing budget** | **0.1 ms** | **0.1 ms per batch** |
+
+**Consequence:** the specified method does not fit its time budget. *Proposal (finding F4):* the eavesdropper is fixed, so the lowest mean SINR that passes the test can be calculated in advance, for each beam and each step of the forecast deviation. The test is then one comparison per beam, or 64 per user.
+
+**HARQ.** Data of slot 2 is acknowledged in slot 9 and can be repeated from slot 15, with two slots for decoding and two for scheduling. Up to 10 downlink slots are then waiting for an answer. This fits the 16 HARQ processes of Release 15. A repeated transmission after a beam switch uses the new beam.
 
 ## Beam grouping across users
 

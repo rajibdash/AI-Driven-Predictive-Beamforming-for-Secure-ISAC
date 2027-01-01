@@ -150,10 +150,12 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 | **Analysis** | |
 | [System budgets and SINR evaluation](docs/system-budgets.md) | Link, sensing, secrecy, pointing, radio resource, and energy budgets, and SINR per beam ID |
 | [Cross-layer design and mathematical model](docs/cross-layer-model.md) | Impact and equations for each layer, from channel to security |
+| [End to end](docs/end-to-end.md) | One decision through all layers, layer services, and steps of the implementation (draft) |
 | [Signalling and interface impact](docs/signalling.md) | Message sequences, interfaces, TDD pattern, numerology, and 3GPP uplink limits |
 | [Scheduler deadlines and multi-user operation](docs/scheduler.md) | Deadlines T1 to T4, RRM algorithms, and timing profiles |
 | **Plan** | |
 | [Implementation roadmap](docs/roadmap.md) | Releases, milestones, work breakdown, risks, and work packages |
+| [KPIs, counters, and events](docs/kpis.md) | Affected 3GPP counters, true and false decisions, and new KPIs (draft) |
 | [Evaluation plan](docs/evaluation.md) | Operating region, hypotheses, method, metrics, and graphs |
 | [Datasets and final testing](docs/datasets.md) | Own simulation, DeepMIMO, and DeepSense 6G, with fit, limits, and licences (draft) |
 | [ML requirements](docs/ml-requirements.md) | Objectives, limits, and tests for the models |
@@ -170,28 +172,35 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 The folders for the study contain only descriptions and no code. Each one names its task, input, output, specification, and work items. `tools/` holds the scripts of the [CI pipeline](tools/README.md).
 
 ```text
-configs/                 Settings for each run
-data/                    Generated and downloaded data, not in Git
-docs/                    Design, analysis, and plan
-  decisions/             Log of confirmed decisions
-  images/                Illustrations
-  specs/                 Exact values for v1.0
-  review-status.md       What has been checked and approved
-experiments/             One experiment per hypothesis
-reports/                 Graphs and text for each release
-results/                 Output of each run, not in Git
-src/secure_isac/
-  records/               Data formats passed between the parts
-  radio/                 Codebook, link, SINR, secrecy, and energy
-  timing/                Slots, TDD pattern, and deadlines
-  scenarios/             Road, movement, channel, and eavesdropper
-  observations/          Beam reports and sensing with errors
-  trust/                 Tracking and acceptance of sensing
-  predictors/            Baselines, GRU, and later open models
-  policies/              P0 to P3 beam selection
-  evaluation/            Comparison with the true channel
-tests/                   Unit, reference, and corner case tests
-tools/                   Repository checks and website build
+├── .github/workflows/            CI pipeline: validation, security, build, package, deployment
+├── configs/                      Settings for each run
+├── data/                         Generated and downloaded data, not in Git
+├── docs/                         Design, analysis, and plan
+│   ├── decisions/                Log of confirmed decisions
+│   ├── images/                   Illustrations
+│   ├── specs/                    Exact values for v1.0
+│   └── review-status.md          What has been checked and approved
+├── experiments/                  One experiment per hypothesis
+├── reports/                      Graphs and text for each release
+├── results/                      Output of each run, not in Git
+├── src/
+│   └── secure_isac/              Python package
+│       ├── records/              Data formats passed between the parts
+│       ├── radio/                Codebook, link, SINR, secrecy, and energy
+│       ├── timing/               Slots, TDD pattern, and deadlines
+│       ├── scenarios/            Road, movement, channel, and eavesdropper
+│       ├── observations/         Beam reports and sensing with errors
+│       ├── trust/                Tracking and acceptance of sensing
+│       ├── predictors/           Baselines, GRU, and later open models
+│       ├── policies/             P0 to P3 beam selection
+│       └── evaluation/           Comparison with the true channel
+├── tests/                        Unit, reference, and corner case tests
+├── tools/
+│   └── ci/                       Repository checks and website build
+├── AGENTS.md                     Rules for AI coding agents
+├── CONTRIBUTING.md               Way of working
+├── LICENSE                       MIT
+└── README.md                     This page
 ```
 
 Start with [src](src/README.md) for the code layout, [CONTRIBUTING](CONTRIBUTING.md) for the way of working, and [AGENTS](AGENTS.md) for the rules for AI coding agents.

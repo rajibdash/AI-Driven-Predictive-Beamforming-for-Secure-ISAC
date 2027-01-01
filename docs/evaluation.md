@@ -175,6 +175,14 @@ Each graph answers one question. All show P0 to P3 in the same colours with 95% 
 | **G11** | Sensing and rate trade-off | Angle error | Net throughput, for several $`\alpha`$ | Best power split | M4 |
 | **G12** | Delay breakdown | Stage of the decision path | Time | Which stage to shorten | M5 |
 | **G13** | Energy efficiency | Users served per inference batch | Mbit per joule | Number of users needed to break even | M5 |
+| **G14** | True and false switches | P0 to P3 | Decisions per minute, by class | Whether a policy switches correctly, or only more often | M1 |
+| **G15** | Rate lost by cause | P0 to P3 | Regret in points, stacked by cause | Where the remaining loss comes from | M1, M4 |
+| **G16** | Blockage warning | False alarms per minute | Share of blockages with a warning, and warning time | Whether sensing warns early enough | M3 |
+| **G17** | Trust gate errors | Sensing angle error | False accept and false reject rate | At which error sensing becomes harmful | M3 |
+| **G18** | Claimed against real secrecy | Predicted outage | Observed outage | Whether a secrecy claim can be trusted | M4 |
+| **G19** | Net gain against P0 | Each gain and cost | Points of net throughput | Whether the effort is worthwhile | M4 |
+
+G14 to G19 explain the results and do not decide a hypothesis. The classes behind them are defined in [KPIs and events](kpis.md#true-and-false-decisions).
 
 ## Reference curves from the calculated model
 

@@ -53,6 +53,7 @@ Interference is not forecast in v1.0.
 | `top1_prob`, `top4_prob` | number | | 0 to 1 |
 | `secrecy_outage` | number | | Predicted for `beam_id`; 1 if `NOT_SECURE` |
 | `data_sent` | boolean | | `false` if user data is paused |
+| `blockage_warning_slot` | integer | slot | Predicted start of a blockage; −1 without a warning. Proposed, for K5 and K6 |
 | `reason` | text | | Code from [policy.md](policy.md) |
 
 ## Evaluation
@@ -71,6 +72,16 @@ The evaluator writes one record per decision, with the true channel. It is never
 | `secure_claimed` | boolean | | `false` if the reason is `NOT_SECURE`; always `false` for P0 to P2 |
 | `secrecy_outage_true` | number | | Outage probability with the true mean SINR of user and eavesdropper, before the accounting rule for a fallback |
 | `symbols_used` | integer | symbols | Copied from `BeamDecision`, plus sensing symbols |
+| `beam_before` | integer | beam ID | Beam in use just before this interval |
+| `best_allowed_beam` | integer | beam ID | True best beam among `allowed`; −1 if none |
+| `rate_best_allowed` | number | bit/s/Hz | Rate of that beam; 0 if none |
+| `sinr_db` | `[4]` | dB | True SINR of the previous, chosen, best, and best allowed beam |
+| `switch_class` | text | | `TRUE_SWITCH`, `WRONG_BEAM`, `MISSED_SWITCH`, `FALSE_SWITCH`, `TRUE_KEEP`, or `NO_ALLOWED` |
+| `blockage_start_slot` | integer | slot | True start of the next full blockage; −1 if none follows |
+| `sensing_correct` | boolean | | The sensing data of the user belongs to the user, with an angle error of at most 1.6°; `false` if there is none |
+| `beam_usable` | boolean | | The device can use the chosen beam at once, see [finding F2](../review-status.md#findings-of-the-cross-check) |
+
+The fields from `beam_before` on are needed for the [KPIs for true and false decisions](../kpis.md#true-and-false-decisions). They are evaluated in the middle of the interval. **Status: proposed.**
 
 ## Storage and checks
 

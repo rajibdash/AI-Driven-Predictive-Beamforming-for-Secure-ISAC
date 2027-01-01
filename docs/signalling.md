@@ -118,6 +118,25 @@ The ciphering state is read once, when the bearer is set up, and stored in the D
 | **S14** | Beam collision information | Xn | Planned beam IDs of the neighbouring cell | New | None identified; TS 38.423 covers load per SSB area |
 | **S15** | SRS configuration and transmission | Uu, RRC and uplink | Beam quality measured at the base station, and sensing mode D | Configured | TS 38.331, TS 38.211, TS 38.214 |
 | **S16** | Observation, forecast, decision | Inside the DU | The three records of this design | New | This repository |
+| **S17** | Links between beams (QCL) and TRS | Uu, RRC and downlink | Each narrow beam is linked to its wide SSB beam, so that the device knows it. Every active beam needs a tracking signal | Configured | TS 38.214, 5.1.5 and 5.1.6.1.1; TS 38.133, 8.15 |
+| **S18** | Trigger of the second measurement round | Uu, DCI | Selects the 8 narrow beams under the best wide beam | Configured | TS 38.214 |
+| **S19** | PDSCH and PDCCH on the new beam | Uu, RRC and DCI | With unified TCI, control and data change together | Configured | TS 38.214, 5.1.5 |
+| **S20** | Slot commands between MAC and PHY | Inside the DU, FAPI | Beam ID per allocation, and reports to the MAC | Existing | Small Cell Forum FAPI |
+| **S21** | Discontinuous reception (DRX) | Uu, RRC and MAC CE | No reports while the device sleeps. Off in this study | Not used | TS 38.321 |
+| **S22** | QoS flows and session | NG and F1 | Delay limit and priority of the traffic | Existing | TS 38.413, TS 38.473 |
+| **S23** | Security activation | RRC, and E1 to the CU user plane | Ciphering state that the policy reads | Existing | TS 38.331, TS 37.483 |
+| **S24** | Radio link failure and re-establishment | Uu, RRC | Last step if beam recovery fails. Not modelled | Existing | TS 38.331 |
+| **S25** | Counters and event records | O1 | [KPIs and events](kpis.md) | New content | TS 28.552 |
+
+S17 was checked against the Release 17 text. S18 to S25 are from general knowledge, like most of S1 to S16. The [full sequence](end-to-end.md#full-sequence) shows them in order.
+
+**Beams that a device can use at once (S5, S17).** A DCI can select one of at most 8 active TCI states. A target beam also counts as known only if all of these hold (TS 38.133, 8.15.2):
+
+- The device sent at least one L1-RSRP report for the target beam.
+- The switch command arrives within 1,280 ms of the last measurement.
+- The beam and its SSB stay detectable, with an SNR of at least −3 dB.
+
+A beam that is known but not active needs a MAC CE first. That takes the HARQ-ACK, 3 ms, the wait for the next SSB of up to 20 ms, and 2 ms of processing, or about 26 ms.
 
 ## Interface load
 
