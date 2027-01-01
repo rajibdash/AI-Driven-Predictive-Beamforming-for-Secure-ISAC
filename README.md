@@ -14,6 +14,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
   - [Beam prediction and beam ID selection](#beam-prediction-and-beam-id-selection)
   - [Cross-layer design](#cross-layer-design)
   - [System budgets: link, pointing, radio resource, and energy](#system-budgets)
+  - [Mathematical model by layer](#mathematical-model-by-layer)
   - [Security architecture](#security-architecture)
   - [Comparison policies](#comparison-policies)
 - [Getting started with open-source models](#getting-started-with-open-source-models)
@@ -71,7 +72,7 @@ The design below is a proposal to build and test against. No component has been 
 ### System view
 
 ```mermaid
-flowchart LR
+flowchart TB
     subgraph SRC["Data sources"]
         CH["Channel simulator or dataset"]
         SE["Sensing source: echoes, radar, position"]
@@ -138,7 +139,7 @@ Measure every term and report the 95th or 99th percentile as well as the mean. C
 
 ### Decision rule
 
-The policy selects from the candidate beams $\mathcal{B}$, using expected rate at application time and the limits set for the experiment:
+The policy selects from the candidate beams $`\mathcal{B}`$, using expected rate at application time and the limits set for the experiment:
 
 ```math
 b^\star = \arg\max_{b \in \mathcal{B}} \; \mathbb{E}\left[R_b(t+\Delta)\right]
@@ -148,11 +149,11 @@ E_{\text{sense}} \le E_{\max},\quad
 C_{\text{probe}} \le C_{\max}
 ```
 
-Here $R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+$ is the secrecy rate against non-colluding eavesdroppers $e$, $E_{\text{sense}}$ is the sensing error, and $C_{\text{probe}}$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy reports that the problem is infeasible and uses the documented fallback.
+Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy rate against non-colluding eavesdroppers $`e`$, $`E_{\text{sense}}`$ is the sensing error, and $`C_{\text{probe}}`$ is the probing cost. Colluding eavesdroppers need a joint rate in place of the maximum. The eavesdropper channel is normally unknown, so state whether it is assumed known, bounded, or statistical. If no beam meets the limits, the policy reports that the problem is infeasible and uses the documented fallback.
 
 ### Beam prediction and beam ID selection
 
-This section shows how a beam ID gets from measurement to transmission. The codebook has $N$ beams, and each **beam ID** is the index of one fixed beam direction. The examples use $N = 64$.
+This section shows how a beam ID gets from measurement to transmission. The codebook has $`N`$ beams, and each **beam ID** is the index of one fixed beam direction. The examples use $`N = 64`$.
 
 ```mermaid
 flowchart LR
@@ -181,14 +182,14 @@ The model predicts a **quality value for every beam ID**, not a single ID. This 
 
 1. **Track:** estimate the target's angle and motion from several sensing updates. One Doppler measurement gives only radial speed, so the angular rate must come from tracking over time.
 2. **Associate:** match the sensed target to the served user, using position and communication measurements. Without a confident match, sensing is not used for that user.
-3. **Project:** predict the angle at application time, $\hat\theta(t+\Delta)$, with its uncertainty.
+3. **Project:** predict the angle at application time, $`\hat\theta(t+\Delta)`$, with its uncertainty.
 4. **Map:** find the beam ID that points best in that direction:
 
 ```math
 b_{\text{geo}} = \arg\max_{b \in \{1,\dots,N\}} \left| \mathbf{a}^{H}\!\left(\hat\theta(t+\Delta)\right) \mathbf{w}_b \right|^2
 ```
 
-Here $\mathbf{a}$ is the array response and $\mathbf{w}_b$ is the beam with ID $b$. This works for a clear line of sight. With blockage or strong reflections the best beam may point elsewhere, so the angle and $b_{\text{geo}}$ are inputs to the predictor and never the final choice.
+Here $`\mathbf{a}`$ is the array response and $`\mathbf{w}_b`$ is the beam with ID $`b`$. This works for a clear line of sight. With blockage or strong reflections the best beam may point elsewhere, so the angle and $`b_{\text{geo}}`$ are inputs to the predictor and never the final choice.
 
 | Target case | Beam IDs selected | Used in |
 | --- | --- | --- |
@@ -232,7 +233,7 @@ A predicted beam ID affects more than the antenna. It changes which reference si
 
 #### Beamforming weights and configuration
 
-For a half-wavelength uniform linear array with $M$ elements, beam ID $b$ maps to one steering angle $\theta_b$ and one weight vector:
+For a half-wavelength uniform linear array with $`M`$ elements, beam ID $`b`$ maps to one steering angle $`\theta_b`$ and one weight vector:
 
 ```math
 [\mathbf{w}_b]_m = \frac{1}{\sqrt{M}}\, e^{\,j\pi m \sin\theta_b}, \qquad m = 0,\dots,M-1
@@ -242,9 +243,9 @@ A planar array uses the Kronecker product of a horizontal and a vertical vector.
 
 | Design | Weights | Hardware | Used in |
 | --- | --- | --- | --- |
-| **Codebook selection** | $\mathbf{w}_b$ chosen by beam ID | Analog beamforming | M1 to M3 |
-| **Joint beam** | $\mathbf{w} \propto \sqrt{\alpha}\,\mathbf{w}_{\text{comm}} + \sqrt{1-\alpha}\,\mathbf{w}_{\text{sense}}$, where $\alpha$ sets the split between functions | Amplitude and phase control, or hybrid beamforming | M4 |
-| **Secure beam** | $\mathbf{w}_b$ projected away from the estimated eavesdropper direction $\mathbf{a}_e$ | Hybrid or digital beamforming | M4 |
+| **Codebook selection** | $`\mathbf{w}_b`$ chosen by beam ID | Analog beamforming | M1 to M3 |
+| **Joint beam** | $`\mathbf{w} \propto \sqrt{\alpha}\,\mathbf{w}_{\text{comm}} + \sqrt{1-\alpha}\,\mathbf{w}_{\text{sense}}`$, where $`\alpha`$ sets the split between functions | Amplitude and phase control, or hybrid beamforming | M4 |
+| **Secure beam** | $`\mathbf{w}_b`$ projected away from the estimated eavesdropper direction $`\mathbf{a}_e`$ | Hybrid or digital beamforming | M4 |
 
 The secure weights, before power normalization, are:
 
@@ -274,7 +275,7 @@ With analog beamforming, one antenna panel serves one beam direction at a time, 
 b^\star(t+\Delta) = \arg\max_{b} \sum_{u \in \mathcal{U}_b} \frac{\hat R_{u,b}(t+\Delta)}{\bar R_u(t)}
 ```
 
-$\mathcal{U}_b$ is the set of users that can be co-scheduled on beam $b$, $\hat R_{u,b}$ is the predicted rate for the scheduled resources, and $\bar R_u$ is the user's average past rate. The security and sensing limits of the [decision rule](#decision-rule) still apply.
+$`\mathcal{U}_b`$ is the set of users that can be co-scheduled on beam $`b`$, $`\hat R_{u,b}`$ is the predicted rate for the scheduled resources, and $`\bar R_u`$ is the user's average past rate. The security and sensing limits of the [decision rule](#decision-rule) still apply.
 
 - **Resource split:** data, CSI-RS, and sensing compete for the same slots.
 - **Link adaptation:** an overestimated rate raises the block error rate and HARQ retransmissions, so the MCS is selected with a margin based on forecast uncertainty.
@@ -285,7 +286,7 @@ $\mathcal{U}_b$ is the set of users that can be co-scheduled on beam $b$, $\hat 
 - **Measurement timing:** SSBs are commonly sent every 20 ms, so a 20 ms horizon may span one SSB period. CSI-RS can supply more frequent samples at extra overhead.
 - **Limited reports:** conventional L1-RSRP reporting returns only a few beams per report, up to four in the basic configuration. A network-side model therefore may not see all 16 measured beams. The study compares a full-input case with a four-beam report.
 - **Quantized input:** reported RSRP has steps of 1 dB for the strongest beam and 2 dB for the others. The same quantization is applied in training and testing.
-- **Beam application delay:** the new TCI state takes effect only after the indication and device processing time, which is part of $T_{\text{switch}}$.
+- **Beam application delay:** the new TCI state takes effect only after the indication and device processing time, which is part of $`T_{\text{switch}}`$.
 
 Check these values against [TS 38.214](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=3216) and related specifications for the release being simulated.
 
@@ -308,7 +309,7 @@ Four budgets determine whether a better beam ID produces a better system: link, 
 \mathrm{SNR}_u = P_{\text{tx}} + G_{\text{tx}}(\theta_u - \theta_b) + G_{\text{rx}} - PL(d) - L - \left(-174 + 10\log_{10} B + NF\right)
 ```
 
-Beam misalignment enters through $G_{\text{tx}}(\theta_u - \theta_b)$. Its effect on rate depends on the SNR margin:
+Beam misalignment enters through $`G_{\text{tx}}(\theta_u - \theta_b)`$. Its effect on rate depends on the SNR margin:
 
 | Link | Path loss | SNR | Rate, aligned | Rate, 3 dB misalignment | Rate, 10 dB misalignment |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -321,13 +322,13 @@ Beam misalignment enters through $G_{\text{tx}}(\theta_u - \theta_b)$. Its effec
 
 #### Sensing link budget
 
-For monostatic sensing with target cross-section $\sigma$, the echo SNR after coherent processing over active time $T_s$ is:
+For monostatic sensing with target cross-section $`\sigma`$, the echo SNR after coherent processing over active time $`T_s`$ is:
 
 ```math
 \mathrm{SNR}_s = \frac{P_{\text{tx}}\, G_{\text{tx}}\, G_{\text{rx}}\, \lambda^2\, \sigma}{(4\pi)^3\, R^4\, L\, k T_0 F B} \cdot B\,T_s
 ```
 
-With $\sigma$ = 10 dBsm (vehicle), base-station array gain on transmit and receive, and $T_s$ = 0.5 ms:
+With $`\sigma`$ = 10 dBsm (vehicle), base-station array gain on transmit and receive, and $`T_s`$ = 0.5 ms:
 
 | Range | Echo SNR before processing | After processing (+53 dB) |
 | ---: | ---: | ---: |
@@ -339,7 +340,7 @@ These are noise-limited values. Residual self-interference and clutter set the p
 
 #### Secrecy link budget
 
-The eavesdropper's SNR follows the same equation with its own distance and the gain $G_{\text{tx}}(\theta_e - \theta_b)$. The secrecy rate is then:
+The eavesdropper's SNR follows the same equation with its own distance and the gain $`G_{\text{tx}}(\theta_e - \theta_b)`$. The secrecy rate is then:
 
 ```math
 R^{\text{sec}}_b = B\left[\min\left(\log_2(1+\mathrm{SNR}_u),\, 7.4\right) - \log_2(1+\mathrm{SNR}_e)\right]^+
@@ -355,7 +356,7 @@ The angle error at application time combines independent terms:
 \sigma_\theta^2 = \sigma_{\text{sense}}^2 + \left(\frac{\sigma_v \Delta}{R}\right)^2 + \sigma_{\text{cal}}^2
 ```
 
-$\sigma_v$ is the cross-range velocity error and $\sigma_{\text{cal}}$ is the array calibration error. The codebook grid adds a further deterministic error. For a side-on target and $\Delta$ = 160 ms:
+$`\sigma_v`$ is the cross-range velocity error and $`\sigma_{\text{cal}}`$ is the array calibration error. The codebook grid adds a further deterministic error. For a side-on target and $`\Delta`$ = 160 ms:
 
 | Quantity | Value |
 | --- | --- |
@@ -401,7 +402,143 @@ With 1 W transmit power and 20% amplifier efficiency, the amplifier draws 5 W:
 | Inference on a 10 W processor for 1 ms, one user | 10 mJ |
 | The same inference, if a batch of 64 users takes the same time | 0.16 mJ per user |
 
-**Design consequence:** inference for one user can use more energy than reduced beam measurement saves. An energy benefit requires a small model, batching, or more delivered bits per joule. Device energy $E_{\text{UE}}$ and sensing processing energy $E_{\text{proc}}$ are measured separately, because they fall on different parties and hardware.
+**Design consequence:** inference for one user can use more energy than reduced beam measurement saves. An energy benefit requires a small model, batching, or more delivered bits per joule. Device energy $`E_{\text{UE}}`$ and sensing processing energy $`E_{\text{proc}}`$ are measured separately, because they fall on different parties and hardware.
+
+### Mathematical model by layer
+
+Each layer receives a quantity from the layer before it and passes one on. Together they connect a sensed target to secure user throughput. The examples use the assumptions in [System budgets](#system-budgets), a user at 120 km/h, and a 10% block error rate.
+
+| Layer | Input | Output passed on |
+| --- | --- | --- |
+| Channel | Position, velocity, paths | Channel vector, beam dwell time |
+| RF and antenna | Ideal weights | Realized weights with hardware loss |
+| Beamforming | Realized weights, predicted angle | RSRP of each beam ID |
+| PHY | RSRP of each beam ID | SNR, MCS, angle accuracy |
+| MAC beam control | Predicted RSRP and its error | Beam ID, number of measurements |
+| RRC | Measured and candidate beam sets | Report size and delay |
+| MAC scheduler | Rate, overhead, error rate | Net throughput |
+| RLC and PDCP | Net throughput, outage time | Buffer demand |
+| Security | User and eavesdropper SNR | Secrecy outage, allowed beam IDs |
+
+#### Channel: how long a beam remains valid
+
+```math
+\mathbf{h}(t) = \sum_{l=1}^{L_p} \alpha_l\, e^{\,j 2\pi \nu_l t}\, \mathbf{a}(\theta_l(t)),
+\qquad T_c \approx \frac{0.423\, c}{v f_c},
+\qquad T_{\text{dwell}} \approx \frac{R\, \theta_{\text{3dB}}}{v_\perp}
+```
+
+$`L_p`$ is the number of paths, with gain $`\alpha_l`$ and Doppler shift $`\nu_l`$. $`T_c`$ is the channel coherence time, $`\theta_{\text{3dB}}`$ is the half-power beamwidth in radians, and $`v_\perp`$ is the speed across the beam.
+
+- **Example:** the maximum Doppler shift is 3.1 kHz and $`T_c`$ is 0.14 ms. At 100 m, $`T_{\text{dwell}}`$ is 664 ms with 8 elements and 166 ms with 32.
+- **Consequence:** the channel phase changes within about one slot, but the best beam lasts for hundreds of milliseconds. At horizons of 20 to 160 ms the model must predict averaged RSRP per beam ID, not instantaneous CSI.
+
+#### RF and antenna: hardware loss
+
+```math
+L_{\text{PS}} = -20\log_{10}\frac{\sin(\pi/2^q)}{\pi/2^q},
+\qquad \Delta\theta_{\text{squint}} \approx \frac{\Delta f}{f_c}\tan\theta_b
+```
+
+$`q`$ is the phase-shifter resolution in bits and $`\Delta f`$ is the offset from the carrier frequency.
+
+- **Example:** the loss is 0.9 dB with 2 bits and 0.2 dB with 3 bits. At the edge of a 400 MHz band and a 60° steering angle, squint is 0.7°.
+- **Consequence:** 3 bits are sufficient for codebook beams. Squint is small for 8 elements but is 22% of the beamwidth for 32, so it is included in $`\sigma_{\text{cal}}`$ for large arrays.
+
+#### Beamforming: gain given up for sensing and secrecy
+
+```math
+\mathrm{RSRP}_b = P_{\text{tx}} \left| \mathbf{h}^H \mathbf{w}_b \right|^2,
+\qquad L_{\text{comm}} = -10\log_{10}\alpha,
+\qquad L_{\text{null}} = -10\log_{10}\left(1 - |\rho_{ue}|^2\right),
+\qquad \rho_{ue} = \frac{\mathbf{a}_u^H \mathbf{a}_e}{M}
+```
+
+$`L_{\text{comm}}`$ is the user's loss in a joint beam when the two component beams are orthogonal. $`L_{\text{null}}`$ is the user's loss when a null is placed on the eavesdropper.
+
+- **Example:** $`\alpha = 0.8`$ costs the user 1.0 dB and leaves sensing 7.0 dB below a dedicated beam. With 8 elements, the null costs 8.7 dB at 3° separation, 3.4 dB at 6°, and 0.7 dB at 10°. With 32 elements it costs 0.15 dB at 3°.
+- **Consequence:** nulling is practical only when the eavesdropper is separated by roughly half a beamwidth or more. Larger arrays improve secrecy but need more accurate prediction.
+
+#### PHY: from RSRP to MCS
+
+```math
+\gamma_{\text{MCS}} = \hat\gamma_b(t+\Delta) - z_\epsilon\, \sigma_\gamma,
+\qquad \sigma_{\text{sense}} \ge \frac{1}{\pi\cos\theta}\sqrt{\frac{6}{\mathrm{SNR}_s\,(M^2-1)}}
+```
+
+The first term selects the MCS from the forecast SNR $`\hat\gamma_b`$ in dB, its standard deviation $`\sigma_\gamma`$, and the normal quantile $`z_\epsilon`$. The second is the Cramér–Rao bound in radians for the angle of one target on a half-wavelength array, where $`\mathrm{SNR}_s`$ is the echo SNR after processing.
+
+- **Example:** for a 10% error target, $`z_\epsilon`$ = 1.28. A 3 dB forecast error requires a 3.8 dB back-off, and a 1 dB error requires 1.3 dB. A 2 dB RSRP quantization step alone contributes 0.58 dB of error.
+- **Consequence:** better forecasts raise throughput twice, through a better beam and through a smaller MCS back-off.
+
+#### MAC beam control: switching and search cost
+
+```math
+P_{\text{wrong}} = Q\left(\frac{\delta}{\sqrt{2}\,\sigma_\gamma}\right),
+\qquad \mathbb{E}[N_{\text{meas}}] = N_B + p_{\text{probe}} K + p_{\text{sweep}} N
+```
+
+$`P_{\text{wrong}}`$ is the probability of ranking two beams in the wrong order when their true difference is $`\delta`$ dB and their errors are independent. $`N_B`$ is the number of beams always measured.
+
+- **Example:** with $`\sigma_\gamma`$ = 3 dB, two beams 3 dB apart are ranked wrongly 24% of the time. With $`N_B`$ = 8, K = 4, 30% probing, and 5% full sweeps, the average is 12.4 measurements.
+- **Consequence:** full sweeps dominate the cost when confidence is poor. Beyond $`p_{\text{sweep}}`$ = 10.6%, this method needs more measurements than a 16-beam hierarchical search.
+
+#### RRC: reporting cost
+
+```math
+N_{\text{bits}} = K_r \lceil \log_2 N \rceil + 7 + 4(K_r - 1)
+```
+
+$`K_r`$ is the number of reported beams. The first beam uses 7 bits for RSRP and each further beam uses 4.
+
+- **Example:** a four-beam report needs 43 bits, or 2.2 kbit/s at a 20 ms period. Reporting all 16 measured beams in the same format would need 163 bits.
+- **Consequence:** the reporting rate is small. The limit on a network-side model is the missing beam values, not uplink capacity.
+
+#### MAC scheduler: net throughput
+
+```math
+T_{\text{net}} = B\,\eta_b\,(1 - O_{\text{BM}} - O_{\text{sense}})(1 - \mathrm{BLER}),
+\qquad \frac{\eta_{\text{P2}}}{\eta_{\text{P0}}} > \frac{1 - O_{\text{BM,P0}}}{1 - O_{\text{BM,P2}} - O_{\text{sense}}}
+```
+
+$`\eta_b`$ is the spectral efficiency on beam $`b`$. The second expression is the break-even condition for sensing. This example compares a hierarchical search whose beam has become 3 dB misaligned with a sensing-aided prediction that stays aligned, using 12 beam measurements and 5% sensing:
+
+| Link | P0, 3 dB misaligned | P2, aligned | Change |
+| --- | ---: | ---: | ---: |
+| 100 m LOS | 2645 Mbit/s | 2517 Mbit/s | −5% |
+| 200 m LOS | 2309 Mbit/s | 2517 Mbit/s | +9% |
+| 100 m NLOS | 758 Mbit/s | 1000 Mbit/s | +32% |
+| 200 m NLOS | 132 Mbit/s | 224 Mbit/s | +70% |
+
+- **Consequence:** dedicated sensing must raise spectral efficiency by more than 5.1% to pay for itself. It loses throughput at 100 m LOS and can gain in NLOS. The table assumes ideal prediction, so it shows the upper limit of the gain for this case.
+
+#### RLC and PDCP: effect of an outage
+
+```math
+Q_{\text{buf}} = \lambda_{\text{in}}\, T_{\text{out}}, \qquad T_{\text{out}} = T_{\text{detect}} + T_{\text{search}} + T_{\text{switch}}
+```
+
+$`\lambda_{\text{in}}`$ is the arriving data rate and $`T_{\text{out}}`$ is the outage time.
+
+- **Example:** a 100 ms blockage at 758 Mbit/s queues 9.5 MB.
+- **Consequence:** if prediction moves detection and search ahead of the blockage, only $`T_{\text{switch}}`$ remains. Packet delay is therefore reported along with throughput. PDCP ciphering is unaffected.
+
+#### Security: which beam IDs are allowed
+
+For an eavesdropper with Rayleigh fading and mean SNR $`\bar\gamma_{e,b}`$ on beam $`b`$, the probability that the secrecy rate falls below $`r_{\min}`$ (bit/s/Hz) is:
+
+```math
+P_{\text{out},b} = \exp\left(-\frac{(1+\gamma_{u,b})\,2^{-r_{\min}} - 1}{\bar\gamma_{e,b}}\right)
+```
+
+Setting $`P_{\text{out},b} \le \epsilon`$ gives the test applied to every shortlisted beam ID:
+
+```math
+\bar\gamma_{e,b} \le \frac{(1+\gamma_{u,b})\,2^{-r_{\min}} - 1}{\ln(1/\epsilon)}
+```
+
+- **Example:** at 100 m NLOS the user SNR is 8.2 dB. For $`r_{\min}`$ = 1 bit/s/Hz and $`\epsilon`$ = 5%, the eavesdropper's mean SNR must be at most −0.3 dB, which is 8.5 dB below the user.
+- **Consequence:** the policy removes each beam ID whose gain towards the eavesdropper breaks this limit, then selects the highest-rate ID that remains. The expression holds while the user's rate is below peak MCS and $`(1+\gamma_{u,b})\,2^{-r_{\min}} > 1`$.
 
 ### Security architecture
 
@@ -463,7 +600,7 @@ The project can start with no proprietary model. Every predictor sits behind the
 | 1 | Last-best beam, Kalman filter, small GRU or LSTM trained from scratch | Sets the bar every other model has to clear | Tune these properly, or later gains will be overstated |
 | 2 | [Granite TTM r2](https://huggingface.co/ibm-granite/granite-timeseries-ttm-r2) (main checkpoint about 0.8M parameters, Apache-2.0) | Small enough for laptop fine-tuning; accepts extra input variables, so sensing can be added | Pretrained for minute-to-hour data with a context of at least 512 samples. At a 20 ms beam-measurement period that is about 10 seconds of history. |
 | 3 | [Chronos-2](https://huggingface.co/amazon/chronos-2) (about 120M parameters, Apache-2.0) | Zero-shot multivariate forecasting with covariates, which allows a quick P1 versus P2 test before any training | Radio time scales differ from its usual forecasting tasks, and its edge latency must be measured |
-| 4 | [WiFo](https://github.com/PKU-PCNI/WiFo) ([weights](https://huggingface.co/liuboxun/WiFo), Apache-2.0) | Pretrained on wireless channels and predicts future CSI, from which beam quality can be computed | The code repository declares no licence. The weights are pickle files, so load them only in an isolated environment. |
+| 4 | [WiFo](https://github.com/PKU-PCNI/WiFo) ([weights](https://huggingface.co/liuboxun/WiFo), Apache-2.0) | Pretrained on wireless channels and predicts future CSI, from which beam quality can be computed | CSI phase at 28 GHz and 120 km/h changes within about 0.14 ms, so use it at low speed or short horizons. The code repository declares no licence. The weights are pickle files, so load them only in an isolated environment. |
 | 4 | [LWM 1.1](https://huggingface.co/wi-lab/lwm-v1.1) | Produces wireless-channel embeddings that can feed a small beam-prediction head | No licence is declared, so ask the authors before reuse. It models antennas and subcarriers, so a temporal layer must be added. |
 | Sensing | [NeuralMTI](https://huggingface.co/nvidia/aerial-isac-neural-mti) (1.35M parameters, OpenMDW-1.1) | Cleans range-Doppler maps before detection; it does not predict beams | Early release, trained on one simulated scene and one target type, and not tested on measured captures |
 
@@ -506,7 +643,7 @@ Predictive beam selection is relevant to operators because beam measurement uses
 G_{\text{net}} = \frac{(1 - O_{\text{AI}})\, S_{\text{AI}}}{(1 - O_{\text{P0}})\, S_{\text{P0}}} - 1
 ```
 
-$O$ is the share of resources used for beam measurement, feedback, and sensing, and $S$ is the achieved spectral efficiency.
+$`O`$ is the share of resources used for beam measurement, feedback, and sensing, and $`S`$ is the achieved spectral efficiency.
 
 ## Implementation roadmap
 
@@ -539,7 +676,7 @@ The thresholds are proposed effect sizes, chosen for this study and fixed after 
 
 ### Common experimental method
 
-The primary measure is normalized beam regret, the share of rate lost by choosing beam $\hat b$ over the best beam at application time:
+The primary measure is normalized beam regret, the share of rate lost by choosing beam $`\hat b`$ over the best beam at application time:
 
 ```math
 \rho(t+\Delta) = \frac{\max_{b} R_b(t+\Delta) - R_{\hat b}(t+\Delta)}{\max_{b} R_b(t+\Delta)}
@@ -565,7 +702,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 
 - **Method:** define the codebook, beam IDs, and time reference. Compute the best beam ID at `t + Δ` for every sample, and verify regret and secrecy rate against an analytical single-path channel.
 - **Beam selection:** establishes the reference beam ID used to assess all policies.
-- **Layer impact (RF, beamforming, and PHY):** array size, weights $\mathbf{w}_b$ for each beam ID, SSB and CSI-RS periods, numerology, and beam application delay are fixed and recorded.
+- **Layer impact (RF, beamforming, and PHY):** array size, weights $`\mathbf{w}_b`$ for each beam ID, SSB and CSI-RS periods, numerology, and beam application delay are fixed and recorded.
 - **Budget impact:** reproduce the link, pointing, resource, and energy values of the [system budgets](#system-budgets) in the simulator.
 - **Research contribution:** a reproducible evaluation method that accounts for the delay between measurement and beam application.
 - **Operator benefit:** common KPIs for comparing beam-management methods.
@@ -593,7 +730,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 #### M3. Sensing-aided prediction
 
 - **Method:** track the target, associate it with the served user, and predict its angle at `t + Δ`. Combine this with communication history. Use Sionna RT for controlled sensing error and DeepSense 6G for measured data.
-- **Beam selection:** sensing updates the ranking of beam IDs. The geometric choice $b_{\text{geo}}$ is a separate baseline.
+- **Beam selection:** sensing updates the ranking of beam IDs. The geometric choice $`b_{\text{geo}}`$ is a separate baseline.
 - **Measures:** regret, association error, outage duration, and sensing resource use. Masked, delayed, and time-shuffled sensing isolate its contribution.
 - **Layer impact (PHY, MAC scheduler, and RF):** the share of slots and power given to sensing is varied, and its cost is charged to the data rate.
 - **Budget impact:** charge sensing its 5% radio time and 2.5 mJ per decision, and compare them with the regret and outage reduction.
@@ -605,8 +742,8 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Method:** apply secrecy and sensing limits to the predicted beams in Sionna RT. Study a passive eavesdropper first, then sensing inference, spoofed sensing, and jamming.
 - **Beam selection:** choose the highest-rate beam ID that meets the limits. Extend this to a communication and sensing beam pair for a separate target.
 - **Measures:** secrecy rate and outage, adversary's target-position error, throughput, and sensing error.
-- **Layer impact (Beamforming, PHY, and MAC scheduler):** codebook, joint, and secure weights are compared over $\alpha$, angular separation, and angle error. The proportional-fair scheduler is extended to several users with secrecy limits.
-- **Budget impact:** evaluate the user, target, and eavesdropper link budgets together as transmit power and $\alpha$ change.
+- **Layer impact (Beamforming, PHY, and MAC scheduler):** codebook, joint, and secure weights are compared over $`\alpha`$, angular separation, and angle error. The proportional-fair scheduler is extended to several users with secrecy limits.
+- **Budget impact:** evaluate the user, target, and eavesdropper link budgets together as transmit power and $`\alpha`$ change.
 - **Research contribution:** the trade-off between communication rate, secrecy, and sensing accuracy under prediction error.
 - **Operator benefit:** the throughput cost of each protection level, to support service planning.
 
@@ -616,7 +753,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Beam selection:** compare the beam IDs chosen before and after export, and when decisions arrive late.
 - **Measures:** median and 99th percentile latency, memory, energy per decision, and change in regret.
 - **Layer impact (MAC scheduler, PHY, and RF):** inference is aligned with the scheduler deadline, and TCI indication and beam switching delay are included.
-- **Budget impact:** measure every term of $E_{\text{dec}}$ and report delivered bits per joule.
+- **Budget impact:** measure every term of $`E_{\text{dec}}`$ and report delivered bits per joule.
 - **Research contribution:** the relation between model size, latency, and usable prediction horizon.
 - **Operator benefit:** computing requirements for a field trial.
 
@@ -734,10 +871,10 @@ Each question names the quantity to be determined and how it affects the beam ID
 #### AI model and learning (M1 to M3)
 
 - **Output space:** should the model output per-beam RSRP over the codebook, or the beamforming matrix directly as in [predictive ISAC beamforming](https://arxiv.org/abs/2202.03811)? Direct output removes codebook loss but needs hybrid or digital hardware and has no NR beam ID.
-- **Loss function:** does training on RSRP error, beam ranking, or regret $\rho$ give the lowest secrecy outage when the [decision rule](#decision-rule) is applied afterwards? *(Own)*
-- **Information gain:** how large is $I(b^\star_{t+\Delta};\, \mathbf{s}_t \mid \mathbf{h}_{\le t})$, the information that sensing state $\mathbf{s}_t$ adds to communication history $\mathbf{h}_{\le t}$, as a function of speed, `Δ`, and LOS state? *(Own)*
-- **Fusion point:** does fusion of range-angle and range-Doppler maps, as in [radar-aided beam prediction](https://arxiv.org/abs/2111.09676), outperform fusion of tracked states $(R, \theta, v_r)$ enough to justify its compute energy?
-- **Calibration:** is the predicted probability of the Top-K set containing $b^\star$ accurate enough to choose K for a target miss rate, including at unseen speeds? *(Own)*
+- **Loss function:** does training on RSRP error, beam ranking, or regret $`\rho`$ give the lowest secrecy outage when the [decision rule](#decision-rule) is applied afterwards? *(Own)*
+- **Information gain:** how large is $`I(b^\star_{t+\Delta};\, \mathbf{s}_t \mid \mathbf{h}_{\le t})`$, the information that sensing state $`\mathbf{s}_t`$ adds to communication history $`\mathbf{h}_{\le t}`$, as a function of speed, `Δ`, and LOS state? *(Own)*
+- **Fusion point:** does fusion of range-angle and range-Doppler maps, as in [radar-aided beam prediction](https://arxiv.org/abs/2111.09676), outperform fusion of tracked states $`(R, \theta, v_r)`$ enough to justify its compute energy?
+- **Calibration:** is the predicted probability of the Top-K set containing $`b^\star`$ accurate enough to choose K for a target miss rate, including at unseen speeds? *(Own)*
 - **Input limits:** how much regret is added when the input changes from 16 unquantized beams to a four-beam report with 2 dB differential steps? *(Own)*
 - **Generalization:** how does accuracy change with speed, array size, and codebook? Generalization of spatial and temporal prediction is examined in [5G-Advanced beam management](https://arxiv.org/abs/2404.15326).
 
@@ -745,19 +882,19 @@ Each question names the quantity to be determined and how it affects the beam ID
 
 - **Error propagation:** how do delay, Doppler, and angle errors propagate through the tracker to beam gain loss? [Closed-form results](https://arxiv.org/abs/2611.40561) exist for a Kalman-based chain. Does a learned predictor attenuate or amplify the same errors?
 - **Array size:** a 3° error costs 0.6 dB with 8 elements and 14.6 dB with 32. At which array size does sensing accuracy, and not codebook spacing, limit performance? *(Own)*
-- **Sensing duty cycle:** what is the smallest $T_s$ and longest update period that keep $\sigma_\theta$ below a quarter of the beamwidth, and can SSB or CSI-RS echoes meet it without dedicated symbols? *(Own)*
+- **Sensing duty cycle:** what is the smallest $`T_s`$ and longest update period that keep $`\sigma_\theta`$ below a quarter of the beamwidth, and can SSB or CSI-RS echoes meet it without dedicated symbols? *(Own)*
 - **Self-interference:** what transmit-to-receive isolation is needed so that the residual stays below the echo level, about −76 dBm at 100 m in the link budget? *(Own)*
 - **Target association:** how does wrong target-to-user matching affect regret when vehicles are closer than the angular resolution? [Target-conditioned fusion](https://arxiv.org/abs/2611.37802) addresses crowded road scenes.
 - **Blockage:** how early must a blocker be detected to measure and select a reflected-path beam, given the sum of inference, signalling, and switching delays? *(Own)*
 
 #### Secure beam selection (M4)
 
-- **Eavesdropper as target:** when the sensed target is the [communication eavesdropper](https://arxiv.org/abs/2507.23234), which split $\alpha$ meets both the angle-accuracy limit and $\mathrm{SNR}_e$ limit?
+- **Eavesdropper as target:** when the sensed target is the [communication eavesdropper](https://arxiv.org/abs/2507.23234), which split $`\alpha`$ meets both the angle-accuracy limit and $`\mathrm{SNR}_e`$ limit?
 - **Unknown eavesdropper:** can secrecy outage be controlled without eavesdropper channel labels? One approach uses [radar echo feedback to guide jamming](https://arxiv.org/abs/2603.05062). Can similar feedback filter beam IDs?
-- **Null accuracy:** at which angular separation and $\sigma_{\theta_e}$ does a projected null lose its advantage over sensing waveforms used as [artificial noise](https://arxiv.org/abs/2502.04912)?
+- **Null accuracy:** at which angular separation and $`\sigma_{\theta_e}`$ does a projected null lose its advantage over sensing waveforms used as [artificial noise](https://arxiv.org/abs/2502.04912)?
 - **Sensing eavesdropper:** how much target information does an unauthorized receiver obtain? Use [mutual information](https://arxiv.org/abs/2312.00981) or [detection divergence](https://arxiv.org/abs/2512.19974) as the leakage measure, and test how it varies with the chosen beam ID.
 - **Beam ID leakage:** how accurately can an observer reconstruct a user's path from the sequence of indicated beam IDs, and does the switching margin reduce this? *(Own)*
-- **Model attacks:** what perturbation of RSRP or sensing input, in dB or degrees, moves the decision to a beam with higher $\mathrm{SNR}_e$? [Adversarial training](https://arxiv.org/abs/2305.09679) has been studied for beam prediction, but not identified here for secrecy-constrained selection.
+- **Model attacks:** what perturbation of RSRP or sensing input, in dB or degrees, moves the decision to a beam with higher $`\mathrm{SNR}_e`$? [Adversarial training](https://arxiv.org/abs/2305.09679) has been studied for beam prediction, but not identified here for secrecy-constrained selection.
 - **Power control:** once the user reaches peak MCS, how much should transmit power be reduced to improve secrecy, and what does this do to echo SNR? *(Own)*
 
 #### Scheduler, latency, and energy (M3 to M5)
