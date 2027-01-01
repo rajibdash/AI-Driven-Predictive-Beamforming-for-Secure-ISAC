@@ -212,16 +212,102 @@ General-purpose language models are an optional later comparison. [Published wor
 
 ## Implementation roadmap
 
-| Milestone | Deliverable | Done when |
-| --- | --- | --- |
-| **M0. Foundations** | Configuration, record definitions, metrics, tests | A known toy channel gives the expected regret and secrecy values |
-| **M1. Baselines** | P0 and the simple predictors for P1 | Results repeat from a fixed seed, with measurement overhead included |
-| **M2. Open models** | Granite TTM and Chronos-2 behind the shared interface | Both are compared with the GRU at equal latency and horizon |
-| **M3. Sensing** | P2 with the trust gate and fallback | The sensing gain or loss is reported with ablations and confidence intervals |
-| **M4. Security** | P3 with eavesdropper and spoofing tests | Secrecy and leakage are reported next to throughput and sensing error |
-| **M5. Edge feasibility** | Exported model and timing report | Tail latency and energy are measured on named hardware |
+The roadmap answers the [working question](#working-question) through six milestones. Each has one objective, a weight, measurable targets, and a method for explaining its result. All milestones are **not started**.
 
-A negative result at any milestone is still a valid outcome and should be reported.
+```mermaid
+flowchart LR
+    M0["M0 Foundations: 15%"] --> M1["M1 Baselines: 20%"]
+    M1 --> M2["M2 Open models: 10%"]
+    M1 --> M3["M3 Sensing: 25%"]
+    M2 --> M3
+    M3 --> M4["M4 Security: 20%"]
+    M4 --> M5["M5 Edge feasibility: 10%"]
+```
+
+### Objectives and weights
+
+The weight is the share of the working question that a milestone answers. It does not represent effort or time.
+
+| Milestone | Objective | Weight | Why it has this weight |
+| --- | --- | ---: | --- |
+| **M0. Foundations** | Prove that the data, timing, and metrics are correct | 15% | Answers no research question alone, but an error here invalidates every later result |
+| **M1. Baselines** | Measure how much communication history improves on conventional NR beam management | 20% | Sets the reference for every claimed gain |
+| **M2. Open models** | Determine whether a pretrained open model beats a small trained model at equal latency | 10% | Affects model choice; the study can continue without a pretrained model |
+| **M3. Sensing** | Determine whether sensing improves future-beam selection, and under which conditions | 25% | Tests the central hypothesis |
+| **M4. Security** | Measure what confidentiality and sensing privacy cost in throughput and sensing quality | 20% | Separates this study from ordinary beam prediction |
+| **M5. Edge feasibility** | Show whether the chosen design meets its deadline on real hardware | 10% | Confirms practicality after the research questions are answered |
+| **Total** | | **100%** | |
+
+**Scoring:** a milestone earns its full weight when all its evidence is reported, half when the main comparison is complete but an ablation or confidence interval is missing, and zero otherwise. A well-supported negative result earns full weight, because the score measures how much has been answered and not whether AI or sensing won.
+
+### Milestone details
+
+The numeric targets are **proposed starting values**, not results or standard requirements. Review them in M0, then freeze them before comparing models. Gains in regret are relative reductions in mean beam regret, and a gain counts only if its 95% confidence interval excludes zero.
+
+#### M0. Foundations (15%)
+
+- **Objective:** prove that the data, timing, and metrics are correct.
+- **Work:** build the scenario configuration, the `Observation`, `BeamForecast`, and `BeamDecision` records, the metric code, and a small channel with hand-calculated answers.
+- **Targets:** regret and secrecy rate match the hand calculation; repeated runs with one seed match; no input is newer than its observation time.
+- **Explains:** whether a later difference comes from the method or from a measurement error.
+- **Deliverable:** tested evaluation pipeline and frozen targets.
+- **If missed:** stop and fix. No later milestone can be trusted.
+
+#### M1. Baselines (20%)
+
+- **Objective:** measure how much communication history alone improves beam selection.
+- **Work:** compare P0 with last-best beam, a Kalman filter, and a tuned GRU or LSTM (P1) on DeepMIMO trajectories.
+- **Conditions:** 30, 60, and 120 km/h; horizons of 20, 40, 80, and 160 ms; at least five seeds; unseen trajectories.
+- **Targets:** P1 reduces regret by at least 10% against P0 at equal probing overhead, in at least one speed and horizon setting.
+- **Explains:** where prediction matters, using a speed-by-horizon map of the gain.
+- **Deliverable:** reproducible P0 versus P1 benchmark.
+- **If missed:** report where conventional beam management is sufficient, and carry the strongest baseline forward.
+
+#### M2. Open models (10%)
+
+- **Objective:** determine whether pretraining is worth its cost.
+- **Work:** run Granite TTM and Chronos-2 zero-shot and fine-tuned, with the same inputs and horizons as the GRU.
+- **Targets:** at least 5% lower regret than the GRU, with 99th percentile inference time within the same budget (proposed: 10 ms).
+- **Explains:** whether a gain comes from pretraining, by comparing 1%, 10%, and 100% of the training data and a randomly initialized copy of the model.
+- **Deliverable:** model comparison covering regret, latency, memory, and training data needed.
+- **If missed:** keep the GRU for M3.
+
+#### M3. Sensing (25%)
+
+- **Objective:** determine whether sensing improves future-beam selection, and when.
+- **Work:** add range, angle, and velocity, the trust gate, and the fallback (P2). Test in Sionna RT for control and on DeepSense 6G for realism, using horizons that its sampling rate supports.
+- **Targets:** P2 reduces regret by at least 10% against P1 at equal total resource cost. With sensing lost, regret stays within 2% of P1.
+- **Explains:** which input causes the gain, by removing one sensing feature at a time and by masking, delaying, and shuffling sensing. The gain should disappear when sensing is shuffled.
+- **Deliverable:** map of when sensing helps by speed, horizon, sensing error, and sensing age.
+- **If missed:** report that sensing did not help under these conditions, and run M4 with P1 plus security limits.
+
+#### M4. Security (20%)
+
+- **Objective:** measure what protection costs in throughput and sensing quality.
+- **Work:** add the security-aware policy (P3) and test it in Sionna RT against a passive eavesdropper, an adversary inferring target position, spoofed sensing, and jamming.
+- **Targets:** secrecy outage of at most 5%, with at most 10% throughput loss and 10% higher sensing error than P2. The trust gate detects at least 90% of spoofed inputs while rejecting at most 5% of valid ones.
+- **Explains:** which limit drives each decision, using the recorded reason codes and by switching off one security control at a time.
+- **Deliverable:** trade-off curves for secrecy, sensing leakage, throughput, and sensing error across P0 to P3.
+- **If missed:** report the achievable trade-off and the conditions in which no beam meets the limits.
+
+#### M5. Edge feasibility (10%)
+
+- **Objective:** show whether the chosen design meets its deadline.
+- **Work:** export the selected model and measure the full path from observation to beam switch on named hardware. Mark any radio step that is emulated.
+- **Targets:** 99th percentile end-to-end time is shorter than the prediction horizon; regret changes by at most 1% after export; energy per decision is reported.
+- **Explains:** which stage uses the time, by breaking latency down by each term in the [timing budget](#timing-budget).
+- **Deliverable:** deployment report with latency, memory, and energy.
+- **If missed:** use a smaller model or a longer horizon, then repeat the affected comparison.
+
+### What the project can claim at each stage
+
+| After | Cumulative weight | Supported claim |
+| --- | ---: | --- |
+| **M1** | 35% | How conventional and learned beam selection compare |
+| **M2** | 45% | Which open model, if any, justifies its cost |
+| **M3** | 70% | Whether sensing improves beam prediction, and when |
+| **M4** | 90% | What confidentiality and sensing privacy cost |
+| **M5** | 100% | Whether the complete design is practical at the RAN edge |
 
 ### Planned repository structure
 
