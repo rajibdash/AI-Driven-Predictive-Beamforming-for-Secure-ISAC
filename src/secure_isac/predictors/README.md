@@ -1,6 +1,6 @@
 # Predictors
 
-**Status:** the [model input](features.py) (M1.2) and three predictors without machine learning (M1.3) are built. The GRU follows in M1.4.
+**Status:** the [model input](features.py) (M1.2) and three predictors without machine learning (M1.3) are built. The GRU and its training are built (M1.4), but the full training has not run yet.
 
 Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output, so that they can be exchanged.
 
@@ -16,9 +16,11 @@ Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output
 
 | Method | Code | How it works |
 | --- | --- | --- |
-| **Last-best beam** | [last_best.py](last_best.py) | Each beam keeps its last reported RSRP. A beam that is missing in the newest report is placed one step (2 dB) below the weakest beam in it |
+| **Last-best beam** | [last_best.py](last_best.py) | Each beam keeps its last reported RSRP. A beam that is missing in the newest report is at most one step (2 dB) below the weakest beam in it |
 | **Kalman filter** | [kalman.py](kalman.py) | State: $`u_h`$ and its rate. Each report gives one measured angle, the power-weighted mean over the reported beams in row 1 |
-| **Bayesian tracker** | [bayes.py](bayes.py) | Compares 17,622 pairs of an angle and a speed with all reports of the last 1.28 s. Not part of the specification ([F23](../../../docs/review-status.md#findings-of-the-cross-check)) |
+| **Bayesian tracker** | [bayes.py](bayes.py) | Compares 17,622 pairs of an angle and a speed with all reports of the last 1.28 s. |
+
+| **GRU** | [gru.py](gru.py), [network.py](network.py) | Network of 132,608 parameters, trained by [training.py](../training.py). Forward pass, gradients through time, and the Adam optimizer are written in NumPy |
 
 Both trackers share [angle.py](angle.py), which converts an uncertain angle to the mean and deviation of 64 beams.
 
@@ -29,6 +31,17 @@ p(u, \dot{s} \mid r_1 \dots r_N) \propto \prod_{n=1}^{N} \left[(1-\epsilon)\,p(r
 ```
 
 Here $`r_n`$ is a report, $`a_n`$ its age, $`u_n`$ the angle of the hypothesis at that time, $`\epsilon`$ = 0.05 the share of reports that fit to no angle, $`M`$ the number of possible reports, and $`\tau`$ = 0.25 s the memory. On a straight road at constant speed, $`s`$ changes evenly with time, and $`u`$ does not.
+
+## Training of the GRU
+
+```bash
+python -m secure_isac.training gru-seed-0 --seed 0 --reason "First full run"
+python -m secure_isac.forecast_study validation_primary --every 11 --weights results/gru-seed-0/gru.npz
+```
+
+Each run gets its own folder in `results/` and one row in `results/training_log.md`, also if it fails or is stopped. The same seed gives the same model on the same computer and version of NumPy.
+
+After each epoch, a checkpoint is stored. A stopped run continues with the same command and `--resume`, and gives the same model as without the interruption. It is refused if the code or the settings have changed.
 
 ## Results on validation data
 

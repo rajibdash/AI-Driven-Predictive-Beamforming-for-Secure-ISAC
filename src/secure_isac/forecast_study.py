@@ -43,9 +43,9 @@ class Study:
 
 
 def study(data: TrajectorySet, settings: config.Predictor, radio: config.Radio,
-          statistics: config.Statistics, every=1):
+          statistics: config.Statistics, every=1, weights=None):
     """Forecast all decisions of a data set, or every n-th one."""
-    predictor, period = create(settings, radio), radio.measurement.period_ms
+    predictor, period = create(settings, radio, weights), radio.measurement.period_ms
     owner, target, k = data.decisions(radio)[:, ::every]
     horizon = (k * INTERVAL_MS + settings.next_ms) / 1000
     truth = data.truth_dbm[data.start[owner] + target].astype(float)
@@ -74,8 +74,8 @@ def check_no_test_data(data: TrajectorySet, sets: config.DataSets):
 
 
 def _study(job):
-    path, settings, radio, statistics, every = job
-    return study(TrajectorySet.load(path), settings, radio, statistics, every)
+    path, settings, radio, statistics, every, weights = job
+    return study(TrajectorySet.load(path), settings, radio, statistics, every, weights)
 
 
 def table(studies, statistics: config.Statistics, reference="last_best"):
@@ -108,18 +108,21 @@ def main(arguments=None):
     parser.add_argument("--methods", nargs="+", default=list(METHODS))
     parser.add_argument("--periods", nargs="+", type=int, default=[20, 40, 80, 160])
     parser.add_argument("--every", type=int, default=1, help="use every n-th decision")
+    parser.add_argument("--weights", type=Path, help="trained GRU, which is then compared too")
     parser.add_argument("--workers", type=int)
     options = parser.parse_args(arguments)
     if options.every % 2 == 0:
         # An even step would meet only some of the decisions between two measurements
         parser.error("--every must be odd")
+    methods = options.methods + (["gru"] if options.weights else [])
     experiment = config.load_experiment(options.configs / "experiment" / "h1_prediction.yaml")
     path = options.data / f"{options.name}.npz"
     check_no_test_data(TrajectorySet.load(path),
                        config.load_datasets(options.configs / "dataset" / "road.yaml"))
     jobs = [(path, config.load_predictor(options.configs / "predictor" / f"{method}.yaml"),
-             with_period(experiment.radio, period), experiment.statistics, options.every)
-            for period in options.periods for method in options.methods]
+             with_period(experiment.radio, period), experiment.statistics, options.every,
+             options.weights)
+            for period in options.periods for method in methods]
     with ProcessPoolExecutor(options.workers or max(1, (os.cpu_count() or 2) - 1)) as pool:
         print(table(list(pool.map(_study, jobs)), experiment.statistics))
 

@@ -3,6 +3,7 @@
 from .. import config
 from .bayes import BayesTracker
 from .features import history_features, observation_features
+from .gru import GruPredictor, load_weights
 from .kalman import KalmanFilter
 from .last_best import LastBest
 
@@ -11,8 +12,10 @@ METHODS = {"last_best": LastBest, "kalman": KalmanFilter, "bayes": BayesTracker}
 __all__ = ["METHODS", "create", "history_features", "observation_features"]
 
 
-def create(settings: config.Predictor, radio: config.Radio):
-    """The predictor that is named in the settings."""
-    if settings.method not in METHODS:
-        raise ValueError(f"the predictor {settings.method} is not built yet")
+def create(settings: config.Predictor, radio: config.Radio, weights=None):
+    """The predictor that is named in the settings. Only the GRU needs a file of weights."""
+    if settings.method == "gru":
+        if weights is None:
+            raise ValueError("the predictor gru needs trained weights")
+        return GruPredictor(settings, radio, *load_weights(weights, settings))
     return METHODS[settings.method](settings, radio)

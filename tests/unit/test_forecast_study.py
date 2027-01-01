@@ -55,7 +55,7 @@ def test_perfect_and_wrong_forecast(data, experiment, last_best, monkeypatch):
             self.done += len(rsrp)
             return self.sign * own, np.ones_like(own)
 
-    monkeypatch.setattr(forecast_study, "create", lambda *_: Oracle())
+    monkeypatch.setattr(forecast_study, "create", lambda *_, **__: Oracle())
     s = study(data, last_best, radio, experiment.statistics)
     assert s.mean_regret == 0 and s.top_1 == s.top_4 == s.within_1_db == 1
     assert s.regret.keys() == set(data.trajectory_id)
@@ -78,7 +78,7 @@ def test_quality_of_an_imperfect_forecast(data, experiment, last_best, monkeypat
             horizons.append(horizon)
             return guess[first:first + len(rsrp)], np.full((len(rsrp), 64), 3.0)
 
-    monkeypatch.setattr(forecast_study, "create", lambda *_: Noisy())
+    monkeypatch.setattr(forecast_study, "create", lambda *_, **__: Noisy())
     s = study(data, last_best, radio, experiment.statistics)
     # The target is 14 ms after the decision, which is k x 20 ms after the measurement
     assert np.concatenate(horizons) == pytest.approx(0.02 * k + 0.014)
