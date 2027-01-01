@@ -1,18 +1,18 @@
 ## AI-Driven-Predictive-Beamforming-for-Secure-ISAC
 
-This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices under mobility while protecting communication confidentiality and limiting sensing-information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparison should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam-selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. Vendor work below informs the baseline, metrics, and test conditions; it does not demonstrate this combined system or establish its security.
+This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. Vendor work below informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish it's security.
 
 ## Objective
 
-To define a reproducible evaluation framework for **AI-driven predictive beamforming in secure Integrated Sensing and Communication (ISAC) networks**. The study compares conventional NR beam management, prediction from communication-side measurements, and prediction augmented with sensing-derived context—under matched latency, signaling, sensing-resource, and energy budgets.
+To define a reproducible evaluation framework for **AI-driven predictive beamforming in secure Integrated Sensing and Communication (ISAC) networks**. This study compares conventional NR beam management, future beam prediction from communication side measurements and also prediction augmented with sensing derived context under matched latency, deadline, signaling, sensing resource and energy budgets.
 
-It evaluates whether sensing context can improve **future-beam selection under mobility** while explicitly accounting for communication confidentiality and the risk of exposing sensitive information about sensed targets or environments. Performance is assessed across service quality, reliability, resource cost, sensing quality, and security—not prediction accuracy alone.
+It evaluates whether _sensing context_ can improve **future-beam selection under mobility** while explicitly accounting for communication confidentiality and the risk of exposing sensitive information about sensed targets or environments. Performance is assessed across service quality, reliability, radio resource cost, sensing quality and security — not prediction accuracy alone.
 
 ## Purpose
 
-This repository provides a disciplined foundation for investigating a promising but unproven combination of AI, beam management, ISAC, and physical-layer security. It frames the research questions, identifies relevant standards and prior work, and outlines the controls needed for a meaningful comparison.
+This repository provides a disciplined foundation for investigating a promising but unproven combination of AI, beam management, ISAC, and physical-layer security. It frames the research questions, identifies relevant 3GPP standards and prior work, and outlines the controls needed for a meaningful comparison.
 
-The purpose is to help researchers and network engineers distinguish genuine system-level gains from improvements that come at the cost of extra overhead, latency, energy, or information leakage. The framework encourages transparent assumptions, defined threat models, scenario-separated evaluation, feature ablations, and metrics such as throughput, beam-selection regret, outage, sensing error, secrecy, and leakage.
+The purpose is to help researchers and network engineers distinguish genuine system level gains from improvements that come at the cost of extra overhead, latency, energy, or information leakage. This framework encourages transparent assumptions, scope, defined threat models, scenario-separated evaluation, feature ablations, and metrics such as throughput, beam selection regret, outage, sensing error, secrecy, and leakage.
 
 ## Vision
 
@@ -85,9 +85,9 @@ Compare at least three policies under the same channel, mobility, antenna, and r
 
 For each, vary mobility, prediction horizon, sensing/CSI quality and age, feedback or probing budget, and eavesdropper/attacker assumptions. Use train/test splits that separate trajectories or scenarios to reduce leakage between training and evaluation. Include ablations for sensing inputs and security mechanisms, and report uncertainty across runs. Select a channel model, dataset or testbed, and threat model before claiming a quantitative advantage.
 
-### Priority literature and standards to verify
+### Refer Priority literature and standards to verify
 
-- **Potential direct prior work:** *AI-Driven Predictive Beamforming for Secure ISAC in 6G Vehicular Networks* appears in IEEE Xplore and UCL Discovery. Its title closely matches this repository's topic; inspect the full publication, authors, date, and methods first, then define the case study's distinct contribution.
+- **Potential direct prior work:** *AI-Driven Predictive Beamforming for Secure ISAC in 6G Vehicular Networks* appears in IEEE Xplore and UCL Discovery. Its title closely matches this repository's topic.
   - [IEEE Xplore record](https://ieeexplore.ieee.org/abstract/document/11717704)
   - [UCL Discovery record](https://discovery.ucl.ac.uk/id/eprint/10232064/)
 - **RAN / ISAC scope:** 3GPP [TR 22.837, Study on Integrated Sensing and Communication](https://portal.3gpp.org/desktopmodules/Specifications/SpecificationDetails.aspx?specificationId=4044).
@@ -105,4 +105,5 @@ For each, vary mobility, prediction horizon, sensing/CSI quality and age, feedba
 - Which adversary capabilities and security objective will be evaluated, and what baseline protection is assumed?
 - Which public data, simulator, channel model, or testbed can reproduce both the conventional and ISAC-assisted cases?
 
+### Disclaimer
 *Initial source scan: 2027-01-01. This is a starting bibliography, not an endorsement of results; verify bibliographic details, versions, and claims in the primary sources.*
