@@ -106,10 +106,47 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  cpp:
+    name: Build and test C++ beam core
+    needs: validation
+    if: needs.validation.outputs.has_code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - name: Build and test
+        run: |
+          cmake -S cpp -B build/cpp
+          cmake --build build/cpp --parallel
+          ctest --test-dir build/cpp --output-on-failure
+      - name: Test with address and undefined-behaviour checks
+        run: |
+          cmake -S cpp -B build/cpp-sanitize -DBC_SANITIZE=ON -DCMAKE_BUILD_TYPE=Debug
+          cmake --build build/cpp-sanitize --parallel
+          ctest --test-dir build/cpp-sanitize --output-on-failure
+      - name: Test with data-race checks
+        run: |
+          cmake -S cpp -B build/cpp-thread -DBC_SANITIZE_THREAD=ON -DCMAKE_BUILD_TYPE=RelWithDebInfo
+          cmake --build build/cpp-thread --parallel
+          # Some versions of this check fail at start if addresses are spread more widely
+          sudo sysctl vm.mmap_rnd_bits=28
+          ctest --test-dir build/cpp-thread --output-on-failure
+      - run: pip install --require-hashes -r requirements.txt
+      - name: Compare Python and C++
+        env:
+          BEAM_CORE_REQUIRED: "1"
+          PYTHONPATH: src
+        run: pytest tests/equal_results
+
   package:
     name: Package
-    needs: [validation, security, build, code]
-    # The code job may be skipped, but no job may fail.
+    needs: [validation, security, build, code, cpp]
+    # The code and cpp jobs may be skipped, but no job may fail.
     if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') && needs.build.result == 'success' && needs.security.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -1,6 +1,6 @@
 # Tests
 
-**Status:** M0.1 tests the configuration and the import rules, M0.2 the records and their storage, M0.3 the codebook, M0.4 the system budgets, M0.5 the road and the channel, M0.6 the slot timing, M0.7 the metrics and intervals, M1.1 the beam reports, P0, P0-SSB, and the closed loop, and M1.2 the data sets, the samples, and the DeepMIMO adapter. The other tests follow with their work items.
+**Status:** M0.1 tests the configuration and the import rules, M0.2 the records and their storage, M0.3 the codebook, M0.4 the system budgets, M0.5 the road and the channel, M0.6 the slot timing, M0.7 the metrics and intervals, M1.1 the beam reports, P0, P0-SSB, and the closed loop, and M1.2 the data sets, the samples, and the DeepMIMO adapter. M0.8 compares Python with the [C++ beam core](../cpp/README.md). The other tests follow with their work items.
 
 | Subfolder | What is tested | Source of the expected result |
 | --- | --- | --- |

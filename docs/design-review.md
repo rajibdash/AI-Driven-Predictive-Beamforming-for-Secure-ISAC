@@ -22,8 +22,8 @@ These limit what the study can claim.
 
 | ID | Gap | Why it matters | Planned in | Proposal |
 | --- | --- | --- | --- | --- |
-| **P6** | **No C++ code exists** | The deadlines cannot be shown with Python | M0.8, M1.7, M4.12 | Next work item after the training |
-| **P7** | **No inference in C++** | The 1 ms for inference is an assumption ([L10](limitations.md#list-of-limitations)) | M5.2, v3.0 | GRU forward pass in C++ with a time measurement, together with M1.7 |
+| **P6** | **The beam decision does not exist in C++** | The deadlines cannot be shown with Python | M0.8, M1.7, M4.12 | **Built in part:** slot rules, deadline rule, and [slot timer](../cpp/README.md#slot-timer). The decision follows in M1.7 |
+| **P7** | **Inference time is not shown on suitable hardware** | The 1 ms for inference is an assumption ([L10](limitations.md#list-of-limitations)) | M5.2, v3.0 | **Built:** GRU forward pass in C++. [Measured on a busy laptop](../cpp/README.md#measured-on-a-laptop): 0.13 ms at a 160 ms period, and 1.03 ms at 20 ms. To be repeated on an idle computer and in M5.2 |
 | **P8** | **A training run does not record which data it used** | The run stores code, settings, and seed, but no checksum of the data files. A model could not be traced to its data | M1.4 | **Built:** SHA-256 of both data files in `run.yaml`, and of the weights in `result.yaml`. A run is not continued with other data |
 | **P9** | **Which of the five trained models is used by P1 is not specified** | The [test procedure](ml-requirements.md) uses all five seeds, but an operating system needs one model | None | Report all five. For operation, use the one with the lowest validation loss |
 | **P10** | **KPIs and events are defined, but not produced** ([KPIs](kpis.md)) | Without them, a fault in operation is not visible | M1.6 in part | Event and counter output of the closed loop, with the names of that page |
