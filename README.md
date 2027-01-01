@@ -4,7 +4,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 **Status:** Architecture and study design. No implementation or results yet.
 
-**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Beam ID selection](#beam-prediction-and-beam-id-selection) · [Cross-layer design](#cross-layer-design) · [Open-source models](#getting-started-with-open-source-models) · [Operator benefits](#operator-benefits) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes) · [Citation](#citation)
+**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Beam ID selection](#beam-prediction-and-beam-id-selection) · [Cross-layer design](#cross-layer-design) · [Open-source models](#getting-started-with-open-source-models) · [Operator benefits](#operator-benefits) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes) · [Citation](#citation) · [License](#license)
 
 ## Objective
 
@@ -605,3 +605,11 @@ If you use the architecture, roadmap, or evaluation method described here, pleas
 ```
 
 This document changes over time, so include the access date or the commit hash of the version you used.
+
+## License
+
+This repository is released under the [MIT License](LICENSE). Copyright (c) 2026 Rajib Kumar Dash.
+
+You may use, modify, and distribute its content, including commercially, provided that the copyright and license notice are kept. It is provided without warranty.
+
+The license covers this repository only. The external models, datasets, tools, papers, and standards mentioned here remain under their own terms. See [Getting started with open-source models](#getting-started-with-open-source-models) for the license notes collected so far.
