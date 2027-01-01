@@ -27,7 +27,7 @@ If two pages disagree, stop and report it. Do not choose one silently.
 | `docs/decisions/` | Only to record a decision the owner has made | The same |
 | `src/`, `configs/`, `experiments/` | Descriptions only | For the current work item |
 | `tests/` | Descriptions only | Yes. Expected values come from the specification |
-| `AGENTS.md`, `LICENSE`, `.github/` | On request | On request |
+| `AGENTS.md`, `LICENSE`, `.github/`, `tools/` | On request | On request |
 
 ## Rules for honest results
 

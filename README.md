@@ -167,7 +167,7 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 
 ## Repository structure
 
-The folders exist, but they contain only descriptions and no code. Each one names its task, input, output, specification, and work items.
+The folders for the study contain only descriptions and no code. Each one names its task, input, output, specification, and work items. `tools/` holds the scripts of the [CI pipeline](tools/README.md).
 
 ```text
 configs/                 Settings for each run
@@ -191,6 +191,7 @@ src/secure_isac/
   policies/              P0 to P3 beam selection
   evaluation/            Comparison with the true channel
 tests/                   Unit, reference, and corner case tests
+tools/                   Repository checks and website build
 ```
 
 Start with [src](src/README.md) for the code layout, [CONTRIBUTING](CONTRIBUTING.md) for the way of working, and [AGENTS](AGENTS.md) for the rules for AI coding agents.
