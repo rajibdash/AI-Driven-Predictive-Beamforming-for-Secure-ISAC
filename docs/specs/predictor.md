@@ -42,7 +42,7 @@ The input must not contain true positions, the true channel, or any value measur
 | Dense | 128 to 128: mean and log variance for 64 beams |
 | **Parameters** | 132,608 for P1; 141,824 for P2 and P3 |
 
-The deviation is limited to between 0.5 and 15 dB. P1 and P2 are trained separately, with the same settings. P3 uses the P2 model. If the [trust gate](sensing.md#tracking-and-trust-gate) rejects sensing, both use the P1 model.
+The mean is −100 dBm + 15 dB × output, as for the input. The deviation is limited to between 0.5 and 15 dB. P1 and P2 are trained separately, with the same settings. P3 uses the P2 model. If the [trust gate](sensing.md#tracking-and-trust-gate) rejects sensing, both use the P1 model.
 
 ## Loss
 
@@ -67,13 +67,16 @@ The first part gives accurate values and deviations, and the second a correct ra
 | Sensing in training | For P2, only samples accepted by the trust gate |
 | Calibration | One scale factor for $`\sigma_b`$, set on validation data |
 | Seeds | 0 to 4 |
+| Start of the weights | Uniform within $`1/\sqrt{n}`$; $`n`$ is the number of units of the GRU, or of inputs of a dense layer. The stated deviation starts at about 8 dB |
+| Batches | All samples of a batch have the same measurement period |
 
 ## Simple predictors
 
 | Method | Definition |
 | --- | --- |
-| **Last-best beam** | RSRP stays at the last reported value |
+| **Last-best beam** | RSRP stays at the last reported value. A beam that is missing in the newest report is at most one reporting step (2 dB) below the weakest beam in it. A beam without any report starts from −125 dBm |
 | **Kalman on beam angle** | State: $`u_h`$ and its rate. The measurement is the power-weighted mean of $`u_h`$ over the reported beams in row 1. RSRP follows from the codebook gain |
+| **Bayesian tracker** | Probability of each pair of an angle and a speed, calculated from the complete reports of the last 1.28 s. Equations: [predictors](../../src/secure_isac/predictors/README.md#methods) |
 | **Geometric** (P2 only) | Tracked position, converted to the beam with the highest gain |
 
-The Kalman filter is expected to be strong here, because the strongest path follows the user. The GRU must be compared with it, and not only with P0.
+The noise values and the stated deviations of these methods are fitted on training data only, and are stored in `configs/predictor`. Trackers are expected to be strong here, because the strongest path follows the user. The GRU must be compared with the best of the first three methods ([ML11](../ml-requirements.md#requirements-for-a-valid-model)), and not only with P0.

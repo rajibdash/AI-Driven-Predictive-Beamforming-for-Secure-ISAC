@@ -118,8 +118,8 @@ class TrajectorySet:
         with np.load(path, allow_pickle=False) as data:
             return cls(**{f.name: data[f.name] for f in fields(cls)})
 
-    def draw(self, settings: config.Predictor, rng, per_trajectory: int):
-        """Random samples, grouped by measurement period.
+    def _plan(self, rng, per_trajectory: int):
+        """Period, trajectory, target row, and horizon of random samples, for each period.
 
         Each trajectory gives the same number, drawn with replacement. The period, and the
         horizon k from 0 to T_m / 20 ms, are drawn with equal probability.
@@ -135,8 +135,26 @@ class TrajectorySet:
         result = []
         for p in config.MEASUREMENT_PERIODS_MS:
             own = np.flatnonzero(period == p)
-            result.append(self._samples(settings, p, owner[own], target[own], horizon[own]))
+            result.append((p, owner[own], target[own], horizon[own]))
         return result
+
+    def draw(self, settings: config.Predictor, rng, per_trajectory: int):
+        """Random samples, grouped by measurement period."""
+        return [self._samples(settings, *group) for group in self._plan(rng, per_trajectory)]
+
+    def batches(self, settings: config.Predictor, rng, per_trajectory: int, size: int):
+        """The same samples in batches and in random order, built one after the other.
+
+        All samples of a batch have the same period, because their number of steps is equal.
+        One epoch at once would need several GB.
+        """
+        found = []
+        for period, *group in self._plan(rng, per_trajectory):
+            order = rng.permutation(len(group[0]))
+            found += [(period, *(a[order[i:i + size]] for a in group))
+                      for i in range(0, len(order), size)]
+        for i in rng.permutation(len(found)):
+            yield self._samples(settings, *found[i])
 
     def decisions(self, radio: config.Radio):
         """Every decision in the evaluated path, as in the closed loop.

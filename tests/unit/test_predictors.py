@@ -236,6 +236,6 @@ def test_samples_do_not_influence_each_other(make, radio, name):
             assert a[i] == pytest.approx(b[0], abs=1e-3)
 
 
-def test_unknown_method(radio, configs):
-    with pytest.raises(ValueError, match="gru"):
+def test_gru_needs_weights(radio, configs):
+    with pytest.raises(ValueError, match="weights"):
         create(load_predictor(configs / "predictor" / "gru.yaml"), radio)

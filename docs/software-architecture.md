@@ -133,7 +133,7 @@ A wrong input to the policy is part of the study and is handled by it. A wrong p
 | Python | 3.12, one package `secure_isac`, built from `pyproject.toml` |
 | C++ | C++17, no external library, built with CMake 3.20 or later |
 | Warnings | Treated as errors in C++. Tests also run with address and undefined-behaviour checks |
-| Python packages | NumPy, PyArrow, PyYAML, and pytest. Exact versions are locked in M0.1. PyTorch is added and locked in M1.4, the first work item that needs it ([D33](decisions/README.md)) |
+| Python packages | NumPy, PyArrow, PyYAML, and pytest. Exact versions are locked in M0.1. The GRU is trained in NumPy. PyTorch is decided again with the pretrained models of v1.1 ([D42](decisions/README.md)) |
 | Without a C++ compiler | The Python package works. The tests that compare both are skipped, and CI always runs them |
 | CI | Existing jobs, and one for C++: build, test, compare. CodeQL then also checks C++ |
 
