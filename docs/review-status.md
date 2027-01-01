@@ -29,6 +29,7 @@ Listed in the proposed order of review. All have passed the format check.
 | --- | --- | --- | --- |
 | [sensing.md](specs/sensing.md) | Recalculated | Not yet | **Receiver:** the angle accuracy assumes that 16 elements are received separately, while v1.0 assumes one analog beam. One of the two must change |
 | [predictor.md](specs/predictor.md) | Sizes recalculated | Not yet | Training settings are proposals |
+| [ML requirements](ml-requirements.md) | Checked against the specifications | Not yet | The limits for uncertainty are starting values without an external source |
 | [policy.md](specs/policy.md) | Recalculated | Not yet | Secrecy values assume a perfect user forecast |
 | [Architecture](architecture.md) | Not rechecked | Not yet | None known |
 | [Use cases](use-cases.md) | Not rechecked | Not yet | None known |

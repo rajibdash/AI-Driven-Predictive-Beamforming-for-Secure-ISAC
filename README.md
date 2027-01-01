@@ -155,6 +155,7 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 | **Plan** | |
 | [Implementation roadmap](docs/roadmap.md) | Releases, milestones, work breakdown, risks, and work packages |
 | [Evaluation plan](docs/evaluation.md) | Operating region, hypotheses, method, metrics, and graphs |
+| [ML requirements](docs/ml-requirements.md) | Objectives, limits, and tests for the models |
 | [Operator benefits](docs/operator-benefits.md) | Calculated gains, costs, and where to use which policy |
 | [Open-source models](docs/open-source-models.md) | Tools, datasets, predictor models, and three ways to start |
 | [Research notes](docs/research-notes.md) | Prior work, vendor activities, and open questions |
@@ -191,7 +192,7 @@ src/secure_isac/
 tests/                   Unit, reference, and corner case tests
 ```
 
-Start with [src](src/README.md) for the code layout, and [CONTRIBUTING](CONTRIBUTING.md) for the way of working.
+Start with [src](src/README.md) for the code layout, [CONTRIBUTING](CONTRIBUTING.md) for the way of working, and [AGENTS](AGENTS.md) for the rules for AI coding agents.
 
 ## Disclaimer
 

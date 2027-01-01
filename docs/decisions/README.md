@@ -14,5 +14,9 @@ This log records decisions that Rajib Kumar Dash has confirmed. Proposals that a
 | **D8** | Analog beamforming in v1.0, and 32 baseband ports in v2.0 | Keeps the first release simple | [Comparison](../system-budgets.md#variant-with-32-baseband-ports) | 2027-01-01 |
 | **D9** | The truck is ambiguous only if it fits the user's track, and a hidden user is predicted for up to 1.5 s | The first rules rejected sensing when it was needed | [Trust gate](../specs/sensing.md#tracking-and-trust-gate) | 2027-01-01 |
 | **D10** | The model receives the sensing state at decision time. Without accepted sensing, P2 and P3 use the P1 model | Newer data, and equal results without sensing | [Predictor](../specs/predictor.md) | 2027-01-01 |
+| **D11** | P1 uses the GRU only if it is clearly better than the Kalman filter on validation data | The simplest sufficient method is preferred | [ML11](../ml-requirements.md#requirements-for-a-valid-model) | 2027-01-01 |
+| **D12** | Limits for uncertainty: standard deviation of the normalized error from 0.9 to 1.1, and a Top-1 probability within 0.05 on average | The secrecy test relies on the stated deviation | [ML12, ML13](../ml-requirements.md#requirements-for-a-valid-model) | 2027-01-01 |
+| **D13** | 250 more validation trajectories for the primary and for the blockage condition | 20 are too few to choose between models | [Trajectories](../specs/scenario.md#trajectories) | 2027-01-01 |
+| **D14** | AI agents may build, train, and test models under fixed rules, with at most 20 training configurations per work item. They do not choose beams in operation | Limits cost and overfitting to validation data | [Agent rules](../../AGENTS.md) | 2027-01-01 |
 
 **To add a decision:** use the next ID, and give the reason and a link to the page that contains the value. A changed decision gets a new row that names the old one. Old rows stay.

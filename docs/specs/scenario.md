@@ -75,11 +75,15 @@ At 200 m NLOS, the mean user rate is 0.66 bit/s/Hz, below the 1 bit/s/Hz that th
 | Set | Number | Seeds |
 | --- | ---: | --- |
 | Training | 100 per condition, 4,600 in total | 0 to 4,599 |
-| Validation | 20 per condition, 920 in total | 100,000 and up |
+| Validation, all conditions | 20 per condition, 920 in total | 100,000 and up |
+| Validation, primary condition | 250 | 150,000 and up |
+| Validation, blockage condition | 250 | 160,000 and up |
 | Test, all conditions | 50 per condition, 2,300 in total | 200,000 and up |
 | Test, primary condition (H1, H4) | 1,000 | 300,000 and up |
 | Test, blockage condition (H3) | 1,000 | 400,000 and up |
 
 The 46 conditions combine 4 distances, 3 speeds, LOS or NLOS, and blockage or none, without the two blockage cases at 25 m and 120 km/h. Scatterers, walls, and shadowing are drawn again for each trajectory.
 
-**Why 1,000:** P0 regret varies by 3.1 percentage points between trajectories, which gives a 95% interval of about ±0.2 points. In the blockage condition, P0 regret during blockage varies by 13 points, which gives about ±0.8 points on a mean of 11.9%.
+**Why 250 more for validation:** 20 trajectories measure the regret of P0 only to ±1.4 points in the primary condition, and 250 to ±0.4 points. Models are chosen on these sets.
+
+**Why 1,000 for the test:** P0 regret varies by 3.1 percentage points between trajectories, which gives a 95% interval of about ±0.2 points. In the blockage condition, P0 regret during blockage varies by 13 points, which gives about ±0.8 points on a mean of 11.9%.
