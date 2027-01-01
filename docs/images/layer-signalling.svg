@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 716" width="900" height="716" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="13"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10203a"/><stop offset="1" stop-color="#0a1526"/></linearGradient><linearGradient id="g1c2d49" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#223759"/><stop offset="1" stop-color="#18263d"/></linearGradient><linearGradient id="g241c45" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c2254"/><stop offset="1" stop-color="#1e183a"/></linearGradient><linearGradient id="g8c4121" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ab4f28"/><stop offset="1" stop-color="#76371c"/></linearGradient><linearGradient id="g224067" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#294e7e"/><stop offset="1" stop-color="#1d3657"/></linearGradient><linearGradient id="g22673a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#297e47"/><stop offset="1" stop-color="#1d5731"/></linearGradient></defs>
+<title id="t">Signalling between the layers of the base station</title><desc id="d">RRC configures PDCP and the MAC scheduler. RLC reports waiting bytes to the scheduler. The scheduler exchanges reports and the beam table with the predictor and policy, and slot commands and reports with the PHY. Echo samples go to sensing processing, which sends tracks to the predictor.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
+<rect width="900" height="716" fill="url(#bg)"/>
+<text x="20" y="28" fill="#eef3f9" font-size="17" font-weight="700" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke">Signalling between the layers of the base station</text>
+<text x="20" y="48" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke">L3: RRC. L2: PDCP, RLC, and MAC with the scheduler. L1: PHY. The numbers refer to the table.</text>
+<rect x="20" y="70" width="180" height="64" rx="7" fill="url(#g1c2d49)" stroke="#33476a" stroke-width="1.5"/>
+<text x="110.0" y="94" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">RIC and O&amp;M</text>
+<text x="110.0" y="113" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">limits, models, counters</text>
+<rect x="330" y="70" width="240" height="64" rx="7" fill="url(#g241c45)" stroke="#985ff2" stroke-width="1.5"/>
+<text x="450.0" y="94" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">L3: RRC in the CU</text>
+<text x="450.0" y="113" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">connection and beam lists</text>
+<rect x="20" y="212" width="180" height="64" rx="7" fill="url(#g1c2d49)" stroke="#8fa3bf" stroke-width="1.5"/>
+<text x="110.0" y="236" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">L2: PDCP in the CU</text>
+<text x="110.0" y="255" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">ciphering</text>
+<rect x="20" y="340" width="180" height="64" rx="7" fill="url(#g1c2d49)" stroke="#8fa3bf" stroke-width="1.5"/>
+<text x="110.0" y="364" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">L2: RLC in the DU</text>
+<text x="110.0" y="383" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">queues, repetition</text>
+<rect x="330" y="300" width="240" height="104" rx="7" fill="url(#g8c4121)" stroke="#f29e5f" stroke-width="1.5"/>
+<text x="450.0" y="324" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">L2: MAC scheduler</text>
+<text x="450.0" y="343" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">beam, users, blocks, MCS</text>
+<text x="450.0" y="360" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">HARQ, active beams</text>
+<text x="450.0" y="377" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">one decision per slot</text>
+<rect x="700" y="300" width="180" height="104" rx="7" fill="url(#g224067)" stroke="#5f85f2" stroke-width="1.5"/>
+<text x="790.0" y="324" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">Trust gate, AI, policy</text>
+<text x="790.0" y="343" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">forecast of 64 beams</text>
+<text x="790.0" y="360" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">secrecy test</text>
+<text x="790.0" y="377" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">every 20 ms</text>
+<rect x="330" y="500" width="240" height="64" rx="7" fill="url(#g22673a)" stroke="#5ff296" stroke-width="1.5"/>
+<text x="450.0" y="524" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">L1: PHY in the DU</text>
+<text x="450.0" y="543" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">coding, reference signals</text>
+<rect x="700" y="500" width="180" height="64" rx="7" fill="url(#g224067)" stroke="#5f85f2" stroke-width="1.5"/>
+<text x="790.0" y="524" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">Sensing processing</text>
+<text x="790.0" y="543" fill="#b4c2d4" font-size="13" font-weight="400" text-anchor="middle">track of user and truck</text>
+<rect x="330" y="618" width="240" height="48" rx="7" fill="url(#g22673a)" stroke="#5ff296" stroke-width="1.5"/>
+<text x="450.0" y="642" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">Radio unit, two antennas</text>
+<rect x="20" y="618" width="180" height="48" rx="7" fill="url(#g1c2d49)" stroke="#8fa3bf" stroke-width="1.5"/>
+<text x="110.0" y="642" fill="#eef3f9" font-size="15" font-weight="700" text-anchor="middle">Device</text>
+<line x1="390" y1="134" x2="390" y2="298" stroke="#985ff2" stroke-width="2" marker-end="url(#a)"/>
+<text x="382" y="190" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="end" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b081f8">I1</tspan> bearer, QoS,</text>
+<text x="382" y="206" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="end" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke">device capability</text>
+<line x1="510" y1="298" x2="510" y2="136" stroke="#985ff2" stroke-width="2" marker-end="url(#a)"/>
+<text x="518" y="190" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b081f8">I2</tspan> TCI and CSI lists,</text>
+<text x="518" y="206" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke">load, link failure</text>
+<line x1="330" y1="118" x2="202" y2="222" stroke="#985ff2" stroke-width="2" marker-end="url(#a)"/>
+<text x="250" y="152" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="end" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b081f8">I3</tspan> keys, bearer</text>
+<line x1="70" y1="276" x2="70" y2="338" stroke="#8fa3bf" stroke-width="2" marker-end="url(#a)"/>
+<text x="78" y="312" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b4c2d4">I4</tspan> packets</text>
+<line x1="160" y1="338" x2="160" y2="278" stroke="#8fa3bf" stroke-width="2" marker-end="url(#a)"/>
+<text x="168" y="312" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b4c2d4"></tspan> status</text>
+<line x1="200" y1="360" x2="328" y2="360" stroke="#8fa3bf" stroke-width="2" marker-end="url(#a)"/>
+<text x="264" y="352" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="middle" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b4c2d4">I5</tspan> bytes waiting</text>
+<line x1="328" y1="388" x2="202" y2="388" stroke="#8fa3bf" stroke-width="2" marker-end="url(#a)"/>
+<text x="264" y="408" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="middle" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b4c2d4">I6</tspan> bytes to send</text>
+<line x1="570" y1="330" x2="698" y2="330" stroke="#5f85f2" stroke-width="2" marker-end="url(#a)"/>
+<text x="634" y="322" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="middle" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#81a0f8">I7</tspan> reports, ages</text>
+<line x1="698" y1="372" x2="572" y2="372" stroke="#f29e5f" stroke-width="2" marker-end="url(#a)"/>
+<text x="634" y="392" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="middle" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#f8b581">I8</tspan> beam table</text>
+<line x1="390" y1="404" x2="390" y2="498" stroke="#f29e5f" stroke-width="2" marker-end="url(#a)"/>
+<text x="382" y="440" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="end" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#f8b581">I9</tspan> slot command:</text>
+<text x="382" y="456" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="end" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke">beam ID, MCS, DCI</text>
+<line x1="510" y1="498" x2="510" y2="406" stroke="#5f85f2" stroke-width="2" marker-end="url(#a)"/>
+<text x="518" y="440" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#81a0f8">I10</tspan> L1-RSRP,</text>
+<text x="518" y="456" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke">ACK, SRS</text>
+<line x1="790" y1="498" x2="790" y2="406" stroke="#5f85f2" stroke-width="2" marker-end="url(#a)"/>
+<text x="798" y="456" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#81a0f8">I11</tspan> tracks</text>
+<line x1="450" y1="564" x2="450" y2="616" stroke="#f29e5f" stroke-width="2" marker-end="url(#a)"/>
+<text x="442" y="596" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="end" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#f8b581">I12</tspan> samples, beam ID</text>
+<line x1="570" y1="640" x2="740" y2="566" stroke="#f25f5f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="672" y="618" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#f88181">I13</tspan> echo samples</text>
+<line marker-start="url(#a)" x1="328" y1="642" x2="202" y2="642" stroke="#8fa3bf" stroke-width="2" marker-end="url(#a)"/>
+<text x="264" y="634" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="middle" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b4c2d4">I14</tspan> radio interface</text>
+<line x1="570" y1="92" x2="770" y2="298" stroke="#f25f5f" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#a)"/>
+<text x="700" y="206" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#f88181">I15</tspan> ciphering on or off</text>
+<path d="M110,70 V60 H860 V298" fill="none" stroke="#985ff2" stroke-width="2" marker-end="url(#a)"/>
+<text x="852" y="110" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="end" stroke="#0d1930" stroke-width="5" stroke-linejoin="round" paint-order="stroke"><tspan font-weight="700" fill="#b081f8">I16</tspan> limits, model</text>
+<line x1="20" y1="694" x2="46" y2="694" stroke="#985ff2" stroke-width="3"/>
+<text x="52" y="698" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start">Configuration, slow</text>
+<line x1="202" y1="694" x2="228" y2="694" stroke="#5f85f2" stroke-width="3"/>
+<text x="234" y="698" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start">Measurement</text>
+<line x1="339" y1="694" x2="365" y2="694" stroke="#f29e5f" stroke-width="3"/>
+<text x="371" y="698" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start">Decision and command</text>
+<line x1="536" y1="694" x2="562" y2="694" stroke="#8fa3bf" stroke-width="3"/>
+<text x="568" y="698" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start">Data and status</text>
+<line x1="688" y1="694" x2="714" y2="694" stroke="#f25f5f" stroke-width="3" stroke-dasharray="6 4"/>
+<text x="720" y="698" fill="#eef3f9" font-size="13" font-weight="400" text-anchor="start">New: no standard message</text>
+</svg>

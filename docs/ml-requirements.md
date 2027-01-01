@@ -77,7 +77,7 @@ A model that fails one of these is corrected before any hypothesis is tested.
 | ---: | ---: | ---: |
 | 20 | ±1.4 points | ±5.8 points |
 | **250** | **±0.4 points** | **±1.6 points** |
-| 1,000 (test) | ±0.2 points | ±0.8 points |
+| 1,000 (test) | ±0.2 points | ±0.9 points |
 
 The values are 95% intervals for P0. Comparing two methods on the same trajectories is more precise, but by how much is not known yet.
 

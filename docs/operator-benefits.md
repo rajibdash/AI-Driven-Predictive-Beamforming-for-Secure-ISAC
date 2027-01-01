@@ -46,9 +46,9 @@ Moving from 40 to 160 ms frees 9.4% of the uplink symbols and cuts device measur
 | 80 ms | 45 ms | 0.75% |
 | 160 ms | 85 ms | 1.42% |
 
-The [road scenario](specs/measurement.md#reference-values-for-p0) gives 50 ms at a 20 ms period and 89 ms at 160 ms at 100 m NLOS. It counts the time in which the direct path is fully blocked, a usable beam exists, and the selected beam is not usable.
+The [road scenario](specs/measurement.md#reference-values-for-p0) gives 66 ms at a 20 ms period and 101 ms at 160 ms at 100 m NLOS. It counts the time in which the direct path is fully blocked, a usable beam exists, and the selected beam is not usable.
 
-In LOS at 100 m, the connection is not interrupted, but the rate falls. With a 160 ms period, P0 loses 11.9% of the rate [during a blockage](specs/measurement.md#reference-values-for-blockage).
+In LOS at 100 m, the connection is not interrupted, but the rate falls. With a 160 ms period, P0 loses 13.1% of the rate [during a blockage](specs/measurement.md#reference-values-for-blockage).
 
 Prediction can avoid these losses only if it sees the blockage coming, which RSRP history often cannot. This is where sensing is expected to help. It needs line of sight to the vehicles, so M3 tests it in LOS.
 
@@ -60,7 +60,7 @@ Prediction can avoid these losses only if it sees the blockage coming, which RSR
 | --- | --- | --- | --- |
 | **Less measurement** | More uplink capacity, and lower device effort | Up to 9.4% of uplink symbols for 64 users on different beams, against P0 at 40 ms | M1, M2 |
 | **Narrow beams become practical** | 32 elements per row can be used for moving users | Up to 4.6% downlink rate at 100 m, 6.0% at 50 m | M1 |
-| **Less loss during blockage** | The beam changes before the direct path is blocked | Up to 11.9% of the rate during a blockage in LOS, at a 160 ms period | M3 |
+| **Less loss during blockage** | The beam changes before the direct path is blocked | Up to 13.1% of the rate during a blockage in LOS, at a 160 ms period | M3 |
 | **Added confidentiality** | Beams that expose a user are avoided, in addition to encryption | Secrecy outage at or below 5% where a secure beam exists | M4 |
 | **Sensing as a service** | The same sites can supply target position and motion | Angle error against throughput given up | M3, M4 |
 | **Lower rollout risk** | Conventional beam management takes over when prediction is unsure | Fallback rate, KPI change during fallback | M5 |

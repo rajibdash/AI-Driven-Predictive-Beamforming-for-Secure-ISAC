@@ -1,66 +1,66 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 426" width="900" height="426" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="15">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 426" width="900" height="426" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="15"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10203a"/><stop offset="1" stop-color="#0a1526"/></linearGradient><linearGradient id="g1c4529" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#225432"/><stop offset="1" stop-color="#183a22"/></linearGradient><linearGradient id="g1d4ed8" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#456fe6"/><stop offset="1" stop-color="#1842b5"/></linearGradient><linearGradient id="g20c55e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39df77"/><stop offset="1" stop-color="#1ba54f"/></linearGradient><linearGradient id="g6c25e4" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8f59ea"/><stop offset="1" stop-color="#5919c6"/></linearGradient><linearGradient id="gb91c1c" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#de2626"/><stop offset="1" stop-color="#9b1818"/></linearGradient><linearGradient id="g3c4f6e" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#496086"/><stop offset="1" stop-color="#32425c"/></linearGradient><linearGradient id="gc67619" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e48f2c"/><stop offset="1" stop-color="#a66315"/></linearGradient><linearGradient id="g20a2c5" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#39bcdf"/><stop offset="1" stop-color="#1b88a5"/></linearGradient><linearGradient id="g14233d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#182b4a"/><stop offset="1" stop-color="#111d33"/></linearGradient></defs>
 <title id="t">Release plan by story points</title><desc id="d">Six releases placed on a cumulative story point axis. The first release covers 112 of 243 points.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
-<rect width="900" height="426" fill="#ffffff"/>
-<text x="20" y="28" text-anchor="start" fill="#1f2937" font-size="17" font-weight="700">Release plan by story points (243 SP in total)</text>
-<rect x="230.0" y="52.0" width="296.8" height="268.0" rx="0" fill="#f0fdf4" stroke="#86efac"/>
-<text x="378.4" y="68" text-anchor="middle" fill="#15803d" font-size="14" font-weight="700">First release: 112 SP</text>
-<text x="699.05" y="68" text-anchor="middle" fill="#4b5563" font-size="14" font-weight="700">Later releases: 131 SP</text>
-<line x1="230.0" y1="78.0" x2="230.0" y2="320.0" stroke="#e5e7eb" stroke-width="1"/>
-<text x="230.0" y="338" text-anchor="middle" fill="#4b5563" font-size="13">0</text>
-<line x1="362.5" y1="78.0" x2="362.5" y2="320.0" stroke="#e5e7eb" stroke-width="1"/>
-<text x="362.5" y="338" text-anchor="middle" fill="#4b5563" font-size="13">50</text>
-<line x1="495.0" y1="78.0" x2="495.0" y2="320.0" stroke="#e5e7eb" stroke-width="1"/>
-<text x="495.0" y="338" text-anchor="middle" fill="#4b5563" font-size="13">100</text>
-<line x1="627.5" y1="78.0" x2="627.5" y2="320.0" stroke="#e5e7eb" stroke-width="1"/>
-<text x="627.5" y="338" text-anchor="middle" fill="#4b5563" font-size="13">150</text>
-<line x1="760.0" y1="78.0" x2="760.0" y2="320.0" stroke="#e5e7eb" stroke-width="1"/>
-<text x="760.0" y="338" text-anchor="middle" fill="#4b5563" font-size="13">200</text>
-<text x="534.75" y="358" text-anchor="middle" fill="#4b5563" font-size="13">Cumulative story points</text>
-<text x="20" y="100" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">v0.1</text>
-<text x="62" y="100" text-anchor="start" fill="#1f2937" font-size="13">Trusted evaluation</text>
-<rect x="230.0" y="86.0" width="90.1" height="26.0" rx="0" fill="#1d4ed8" stroke="#ffffff"/>
+<rect width="900" height="426" fill="url(#bg)"/>
+<text x="20" y="28" text-anchor="start" fill="#eef3f9" font-size="17" font-weight="700">Release plan by story points (243 SP in total)</text>
+<rect x="230.0" y="52.0" width="296.8" height="268.0" rx="0" fill="url(#g1c4529)" stroke="#5ff294"/>
+<text x="378.4" y="68" text-anchor="middle" fill="#81f8ae" font-size="14" font-weight="700">First release: 112 SP</text>
+<text x="699.05" y="68" text-anchor="middle" fill="#b4c2d4" font-size="14" font-weight="700">Later releases: 131 SP</text>
+<line x1="230.0" y1="78.0" x2="230.0" y2="320.0" stroke="#33476a" stroke-width="1"/>
+<text x="230.0" y="338" text-anchor="middle" fill="#b4c2d4" font-size="13">0</text>
+<line x1="362.5" y1="78.0" x2="362.5" y2="320.0" stroke="#33476a" stroke-width="1"/>
+<text x="362.5" y="338" text-anchor="middle" fill="#b4c2d4" font-size="13">50</text>
+<line x1="495.0" y1="78.0" x2="495.0" y2="320.0" stroke="#33476a" stroke-width="1"/>
+<text x="495.0" y="338" text-anchor="middle" fill="#b4c2d4" font-size="13">100</text>
+<line x1="627.5" y1="78.0" x2="627.5" y2="320.0" stroke="#33476a" stroke-width="1"/>
+<text x="627.5" y="338" text-anchor="middle" fill="#b4c2d4" font-size="13">150</text>
+<line x1="760.0" y1="78.0" x2="760.0" y2="320.0" stroke="#33476a" stroke-width="1"/>
+<text x="760.0" y="338" text-anchor="middle" fill="#b4c2d4" font-size="13">200</text>
+<text x="534.75" y="358" text-anchor="middle" fill="#b4c2d4" font-size="13">Cumulative story points</text>
+<text x="20" y="100" text-anchor="start" fill="#eef3f9" font-size="15" font-weight="700">v0.1</text>
+<text x="62" y="100" text-anchor="start" fill="#eef3f9" font-size="13">Trusted evaluation</text>
+<rect x="230.0" y="86.0" width="90.1" height="26.0" rx="0" fill="url(#g1d4ed8)" stroke="#0d1930"/>
 <text x="275.1" y="104" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">34</text>
-<text x="20" y="139" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">v0.2</text>
-<text x="62" y="139" text-anchor="start" fill="#1f2937" font-size="13">Prediction from history</text>
-<rect x="320.1" y="125.0" width="82.1" height="26.0" rx="0" fill="#15803d" stroke="#ffffff"/>
+<text x="20" y="139" text-anchor="start" fill="#eef3f9" font-size="15" font-weight="700">v0.2</text>
+<text x="62" y="139" text-anchor="start" fill="#eef3f9" font-size="13">Prediction from history</text>
+<rect x="320.1" y="125.0" width="82.1" height="26.0" rx="0" fill="url(#g20c55e)" stroke="#0d1930"/>
 <text x="361.2" y="143" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">31</text>
-<text x="20" y="178" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">v1.0</text>
-<text x="62" y="178" text-anchor="start" fill="#1f2937" font-size="13">Secure sensing-aided beam</text>
-<rect x="402.2" y="164.0" width="47.7" height="26.0" rx="0" fill="#7c3aed" stroke="#ffffff"/>
+<text x="20" y="178" text-anchor="start" fill="#eef3f9" font-size="15" font-weight="700">v1.0</text>
+<text x="62" y="178" text-anchor="start" fill="#eef3f9" font-size="13">Secure sensing-aided beam</text>
+<rect x="402.2" y="164.0" width="47.7" height="26.0" rx="0" fill="url(#g6c25e4)" stroke="#0d1930"/>
 <text x="426.1" y="182" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">18</text>
-<rect x="449.9" y="164.0" width="42.4" height="26.0" rx="0" fill="#b91c1c" stroke="#ffffff"/>
+<rect x="449.9" y="164.0" width="42.4" height="26.0" rx="0" fill="url(#gb91c1c)" stroke="#0d1930"/>
 <text x="471.1" y="182" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">16</text>
-<rect x="492.3" y="164.0" width="34.4" height="26.0" rx="0" fill="#4b5563" stroke="#ffffff"/>
+<rect x="492.3" y="164.0" width="34.4" height="26.0" rx="0" fill="url(#g3c4f6e)" stroke="#0d1930"/>
 <text x="509.6" y="182" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">13</text>
-<text x="20" y="217" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">v1.1</text>
-<text x="62" y="217" text-anchor="start" fill="#1f2937" font-size="13">Open models</text>
-<rect x="526.8" y="203.0" width="55.6" height="26.0" rx="0" fill="#d97706" stroke="#ffffff"/>
+<text x="20" y="217" text-anchor="start" fill="#eef3f9" font-size="15" font-weight="700">v1.1</text>
+<text x="62" y="217" text-anchor="start" fill="#eef3f9" font-size="13">Open models</text>
+<rect x="526.8" y="203.0" width="55.6" height="26.0" rx="0" fill="url(#gc67619)" stroke="#0d1930"/>
 <text x="554.6" y="221" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">21</text>
-<text x="20" y="256" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">v2.0</text>
-<text x="62" y="256" text-anchor="start" fill="#1f2937" font-size="13">Full sensing and security</text>
-<rect x="582.5" y="242.0" width="90.1" height="26.0" rx="0" fill="#7c3aed" stroke="#ffffff"/>
+<text x="20" y="256" text-anchor="start" fill="#eef3f9" font-size="15" font-weight="700">v2.0</text>
+<text x="62" y="256" text-anchor="start" fill="#eef3f9" font-size="13">Full sensing and security</text>
+<rect x="582.5" y="242.0" width="90.1" height="26.0" rx="0" fill="url(#g6c25e4)" stroke="#0d1930"/>
 <text x="627.5" y="260" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">34</text>
-<rect x="672.5" y="242.0" width="145.8" height="26.0" rx="0" fill="#b91c1c" stroke="#ffffff"/>
+<rect x="672.5" y="242.0" width="145.8" height="26.0" rx="0" fill="url(#gb91c1c)" stroke="#0d1930"/>
 <text x="745.4" y="260" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">55</text>
-<text x="20" y="295" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">v3.0</text>
-<text x="62" y="295" text-anchor="start" fill="#1f2937" font-size="13">Edge feasibility</text>
-<rect x="818.3" y="281.0" width="55.6" height="26.0" rx="0" fill="#0e7490" stroke="#ffffff"/>
+<text x="20" y="295" text-anchor="start" fill="#eef3f9" font-size="15" font-weight="700">v3.0</text>
+<text x="62" y="295" text-anchor="start" fill="#eef3f9" font-size="13">Edge feasibility</text>
+<rect x="818.3" y="281.0" width="55.6" height="26.0" rx="0" fill="url(#g20a2c5)" stroke="#0d1930"/>
 <text x="846.1" y="299" text-anchor="middle" fill="#ffffff" font-size="13" font-weight="700">21</text>
-<rect x="14.0" y="372.0" width="872.0" height="40.0" rx="8" fill="#f9fafb" stroke="#9ca3af"/>
-<text x="28" y="397" text-anchor="start" fill="#1f2937" font-size="15" font-weight="700">Legend</text>
-<rect x="95.0" y="385.0" width="16.0" height="14.0" rx="2" fill="#1d4ed8" stroke="#374151"/>
-<text x="116" y="397" text-anchor="start" fill="#1f2937" font-size="13">M0 Evaluation</text>
-<rect x="208.0" y="385.0" width="16.0" height="14.0" rx="2" fill="#15803d" stroke="#374151"/>
-<text x="229" y="397" text-anchor="start" fill="#1f2937" font-size="13">M1 History</text>
-<rect x="321.0" y="385.0" width="16.0" height="14.0" rx="2" fill="#d97706" stroke="#374151"/>
-<text x="342" y="397" text-anchor="start" fill="#1f2937" font-size="13">M2 Models</text>
-<rect x="434.0" y="385.0" width="16.0" height="14.0" rx="2" fill="#7c3aed" stroke="#374151"/>
-<text x="455" y="397" text-anchor="start" fill="#1f2937" font-size="13">M3 Sensing</text>
-<rect x="547.0" y="385.0" width="16.0" height="14.0" rx="2" fill="#b91c1c" stroke="#374151"/>
-<text x="568" y="397" text-anchor="start" fill="#1f2937" font-size="13">M4 Security</text>
-<rect x="660.0" y="385.0" width="16.0" height="14.0" rx="2" fill="#0e7490" stroke="#374151"/>
-<text x="681" y="397" text-anchor="start" fill="#1f2937" font-size="13">M5 Edge</text>
-<rect x="773.0" y="385.0" width="16.0" height="14.0" rx="2" fill="#4b5563" stroke="#374151"/>
-<text x="794" y="397" text-anchor="start" fill="#1f2937" font-size="13">Release</text>
+<rect x="14.0" y="372.0" width="872.0" height="40.0" rx="8" fill="url(#g14233d)" stroke="#33476a"/>
+<text x="28" y="397" text-anchor="start" fill="#eef3f9" font-size="15" font-weight="700">Legend</text>
+<rect x="95.0" y="385.0" width="16.0" height="14.0" rx="2" fill="url(#g1d4ed8)" stroke="#8fa3bf"/>
+<text x="116" y="397" text-anchor="start" fill="#eef3f9" font-size="13">M0 Evaluation</text>
+<rect x="208.0" y="385.0" width="16.0" height="14.0" rx="2" fill="url(#g20c55e)" stroke="#8fa3bf"/>
+<text x="229" y="397" text-anchor="start" fill="#eef3f9" font-size="13">M1 History</text>
+<rect x="321.0" y="385.0" width="16.0" height="14.0" rx="2" fill="url(#gc67619)" stroke="#8fa3bf"/>
+<text x="342" y="397" text-anchor="start" fill="#eef3f9" font-size="13">M2 Models</text>
+<rect x="434.0" y="385.0" width="16.0" height="14.0" rx="2" fill="url(#g6c25e4)" stroke="#8fa3bf"/>
+<text x="455" y="397" text-anchor="start" fill="#eef3f9" font-size="13">M3 Sensing</text>
+<rect x="547.0" y="385.0" width="16.0" height="14.0" rx="2" fill="url(#gb91c1c)" stroke="#8fa3bf"/>
+<text x="568" y="397" text-anchor="start" fill="#eef3f9" font-size="13">M4 Security</text>
+<rect x="660.0" y="385.0" width="16.0" height="14.0" rx="2" fill="url(#g20a2c5)" stroke="#8fa3bf"/>
+<text x="681" y="397" text-anchor="start" fill="#eef3f9" font-size="13">M5 Edge</text>
+<rect x="773.0" y="385.0" width="16.0" height="14.0" rx="2" fill="url(#g3c4f6e)" stroke="#8fa3bf"/>
+<text x="794" y="397" text-anchor="start" fill="#eef3f9" font-size="13">Release</text>
 </svg>

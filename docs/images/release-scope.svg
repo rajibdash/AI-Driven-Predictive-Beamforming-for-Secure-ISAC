@@ -1,87 +1,87 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 414" width="900" height="414" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="15">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 414" width="900" height="414" role="img" aria-labelledby="t d" font-family="Helvetica, Arial, sans-serif" font-size="15"><defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10203a"/><stop offset="1" stop-color="#0a1526"/></linearGradient><linearGradient id="g1c4529" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#225432"/><stop offset="1" stop-color="#183a22"/></linearGradient><linearGradient id="g5c430a" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#70520c"/><stop offset="1" stop-color="#4d3808"/></linearGradient><linearGradient id="g14233d" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#182b4a"/><stop offset="1" stop-color="#111d33"/></linearGradient></defs>
 <title id="t">Scope of the first release</title><desc id="d">Items in the first release, items planned for later releases, and items that are not planned.</desc>
 <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke"/></marker></defs>
-<rect width="900" height="414" fill="#ffffff"/>
-<text x="20" y="28" text-anchor="start" fill="#1f2937" font-size="17" font-weight="700">Scope of the first release (v1.0)</text>
-<rect x="14.0" y="44.0" width="284.0" height="356.0" rx="8" fill="#f0fdf4" stroke="#15803d"/>
-<path d="M14 78 v-26 a8 8 0 0 1 8 -8 h268 a8 8 0 0 1 8 8 v26z" fill="#15803d"/>
+<rect width="900" height="414" fill="url(#bg)"/>
+<text x="20" y="28" text-anchor="start" fill="#eef3f9" font-size="17" font-weight="700">Scope of the first release (v1.0)</text>
+<rect x="14.0" y="44.0" width="284.0" height="356.0" rx="8" fill="url(#g1c4529)" stroke="#5ff296"/>
+<path d="M14 78 v-26 a8 8 0 0 1 8 -8 h268 a8 8 0 0 1 8 8 v26z" fill="#20c55e"/>
 <text x="28" y="67" text-anchor="start" fill="#ffffff" font-size="15" font-weight="700">IN: first release</text>
-<text x="28" y="104" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="104" text-anchor="start" fill="#1f2937" font-size="14">One base station, one user</text>
-<text x="28" y="129" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="129" text-anchor="start" fill="#1f2937" font-size="14">User is also the sensed target</text>
-<text x="28" y="154" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="154" text-anchor="start" fill="#1f2937" font-size="14">Simulation at 28 GHz, 120 kHz</text>
-<text x="28" y="179" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="179" text-anchor="start" fill="#1f2937" font-size="14">DDDSU timing with 3GPP limits</text>
-<text x="28" y="204" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="204" text-anchor="start" fill="#1f2937" font-size="14">64 beam IDs, 16 × 4 array</text>
-<text x="28" y="229" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="229" text-anchor="start" fill="#1f2937" font-size="14">Policies P0, P1, P2, and P3</text>
-<text x="28" y="254" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="254" text-anchor="start" fill="#1f2937" font-size="14">Baselines and one GRU</text>
-<text x="28" y="279" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="279" text-anchor="start" fill="#1f2937" font-size="14">Sensing as angle with set error</text>
-<text x="28" y="304" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="304" text-anchor="start" fill="#1f2937" font-size="14">One passive eavesdropper</text>
-<text x="28" y="329" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="329" text-anchor="start" fill="#1f2937" font-size="14">PDCP fallback</text>
-<text x="28" y="354" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="354" text-anchor="start" fill="#1f2937" font-size="14">Use cases UC1 to UC4</text>
-<text x="28" y="379" text-anchor="start" fill="#15803d" font-size="14" font-weight="700">✓</text>
-<text x="48" y="379" text-anchor="start" fill="#1f2937" font-size="14">Corner cases marked v1.0</text>
-<rect x="308.0" y="44.0" width="284.0" height="356.0" rx="8" fill="#fffbeb" stroke="#d97706"/>
-<path d="M308 78 v-26 a8 8 0 0 1 8 -8 h268 a8 8 0 0 1 8 8 v26z" fill="#d97706"/>
+<text x="28" y="104" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="104" text-anchor="start" fill="#eef3f9" font-size="14">One base station, one user</text>
+<text x="28" y="129" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="129" text-anchor="start" fill="#eef3f9" font-size="14">User is also the sensed target</text>
+<text x="28" y="154" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="154" text-anchor="start" fill="#eef3f9" font-size="14">Simulation at 28 GHz, 120 kHz</text>
+<text x="28" y="179" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="179" text-anchor="start" fill="#eef3f9" font-size="14">DDDSU timing with 3GPP limits</text>
+<text x="28" y="204" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="204" text-anchor="start" fill="#eef3f9" font-size="14">64 beam IDs, 16 × 4 array</text>
+<text x="28" y="229" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="229" text-anchor="start" fill="#eef3f9" font-size="14">Policies P0, P1, P2, and P3</text>
+<text x="28" y="254" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="254" text-anchor="start" fill="#eef3f9" font-size="14">Baselines and one GRU</text>
+<text x="28" y="279" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="279" text-anchor="start" fill="#eef3f9" font-size="14">Sensing as angle with set error</text>
+<text x="28" y="304" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="304" text-anchor="start" fill="#eef3f9" font-size="14">One passive eavesdropper</text>
+<text x="28" y="329" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="329" text-anchor="start" fill="#eef3f9" font-size="14">PDCP fallback</text>
+<text x="28" y="354" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="354" text-anchor="start" fill="#eef3f9" font-size="14">Use cases UC1 to UC4</text>
+<text x="28" y="379" text-anchor="start" fill="#81f8ae" font-size="14" font-weight="700">✓</text>
+<text x="48" y="379" text-anchor="start" fill="#eef3f9" font-size="14">Corner cases marked v1.0</text>
+<rect x="308.0" y="44.0" width="284.0" height="356.0" rx="8" fill="url(#g5c430a)" stroke="#f2ae5f"/>
+<path d="M308 78 v-26 a8 8 0 0 1 8 -8 h268 a8 8 0 0 1 8 8 v26z" fill="#c67619"/>
 <text x="322" y="67" text-anchor="start" fill="#ffffff" font-size="15" font-weight="700">LATER: planned release</text>
-<text x="322" y="104" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="104" text-anchor="start" fill="#1f2937" font-size="14">v1.1  Granite TTM, Chronos-2</text>
-<text x="322" y="129" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="129" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Ray-traced echoes, mode A</text>
-<text x="322" y="154" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="154" text-anchor="start" fill="#1f2937" font-size="14">v2.0  SRS sensing, mode D</text>
-<text x="322" y="179" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="179" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Measured data check</text>
-<text x="322" y="204" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="204" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Joint and null weights, 32 ports</text>
-<text x="322" y="229" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="229" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Separate sensed target</text>
-<text x="322" y="254" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="254" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Spoofing and jamming</text>
-<text x="322" y="279" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="279" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Multi-user RRM, several cells</text>
-<text x="322" y="304" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="304" text-anchor="start" fill="#1f2937" font-size="14">v2.0  Sensing privacy</text>
-<text x="322" y="329" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="329" text-anchor="start" fill="#1f2937" font-size="14">v3.0  Latency on named hardware</text>
-<text x="322" y="354" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="354" text-anchor="start" fill="#1f2937" font-size="14">v3.0  Energy measurement</text>
-<text x="322" y="379" text-anchor="start" fill="#d97706" font-size="14" font-weight="700">→</text>
-<text x="342" y="379" text-anchor="start" fill="#1f2937" font-size="14">v3.0  Load test with many users</text>
-<rect x="602.0" y="44.0" width="284.0" height="356.0" rx="8" fill="#f9fafb" stroke="#6b7280"/>
-<path d="M602 78 v-26 a8 8 0 0 1 8 -8 h268 a8 8 0 0 1 8 8 v26z" fill="#6b7280"/>
+<text x="322" y="104" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="104" text-anchor="start" fill="#eef3f9" font-size="14">v1.1  Granite TTM, Chronos-2</text>
+<text x="322" y="129" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="129" text-anchor="start" fill="#eef3f9" font-size="14">v2.0  Ray-traced echoes, mode A</text>
+<text x="322" y="154" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="154" text-anchor="start" fill="#eef3f9" font-size="14">v2.0  SRS sensing, mode D</text>
+<text x="322" y="179" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="179" text-anchor="start" fill="#eef3f9" font-size="14">v2.0  Measured data check</text>
+<text x="322" y="204" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="204" text-anchor="start" fill="#eef3f9" font-size="14">v2.0  Joint and null weights, 32 ports</text>
+<text x="322" y="229" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="229" text-anchor="start" fill="#eef3f9" font-size="14">v2.0  Separate sensed target</text>
+<text x="322" y="254" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="254" text-anchor="start" fill="#eef3f9" font-size="14">v2.0  Spoofing and jamming</text>
+<text x="322" y="279" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="279" text-anchor="start" fill="#eef3f9" font-size="14">v2.0  Multi-user RRM, several cells</text>
+<text x="322" y="304" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="304" text-anchor="start" fill="#eef3f9" font-size="14">v2.0  Sensing privacy</text>
+<text x="322" y="329" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="329" text-anchor="start" fill="#eef3f9" font-size="14">v3.0  Latency on named hardware</text>
+<text x="322" y="354" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="354" text-anchor="start" fill="#eef3f9" font-size="14">v3.0  Energy measurement</text>
+<text x="322" y="379" text-anchor="start" fill="#f8c181" font-size="14" font-weight="700">→</text>
+<text x="342" y="379" text-anchor="start" fill="#eef3f9" font-size="14">v3.0  Load test with many users</text>
+<rect x="602.0" y="44.0" width="284.0" height="356.0" rx="8" fill="url(#g14233d)" stroke="#8fa3bf"/>
+<path d="M602 78 v-26 a8 8 0 0 1 8 -8 h268 a8 8 0 0 1 8 8 v26z" fill="#4a5f80"/>
 <text x="616" y="67" text-anchor="start" fill="#ffffff" font-size="15" font-weight="700">OUT: not planned</text>
-<text x="616" y="104" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="104" text-anchor="start" fill="#1f2937" font-size="14">Live radio transmission</text>
-<text x="616" y="129" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="129" text-anchor="start" fill="#1f2937" font-size="14">Commercial RAN product</text>
-<text x="616" y="154" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="154" text-anchor="start" fill="#1f2937" font-size="14">New 3GPP messages</text>
-<text x="616" y="179" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="179" text-anchor="start" fill="#1f2937" font-size="14">Sensing modes E and F</text>
-<text x="616" y="204" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="204" text-anchor="start" fill="#1f2937" font-size="14">Full-duplex radio design</text>
-<text x="616" y="229" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="229" text-anchor="start" fill="#1f2937" font-size="14">60 kHz data</text>
-<text x="616" y="254" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="254" text-anchor="start" fill="#1f2937" font-size="14">FR1 and FR2-2 bands</text>
-<text x="616" y="279" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="279" text-anchor="start" fill="#1f2937" font-size="14">Tracking of identified people</text>
-<text x="616" y="304" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="304" text-anchor="start" fill="#1f2937" font-size="14">Formal security certification</text>
-<text x="616" y="329" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="329" text-anchor="start" fill="#1f2937" font-size="14">Guaranteed deadlines</text>
-<text x="616" y="354" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="354" text-anchor="start" fill="#1f2937" font-size="14">Cloud inference in the loop</text>
-<text x="616" y="379" text-anchor="start" fill="#6b7280" font-size="14" font-weight="700">×</text>
-<text x="636" y="379" text-anchor="start" fill="#1f2937" font-size="14">Attacks on real networks</text>
+<text x="616" y="104" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="104" text-anchor="start" fill="#eef3f9" font-size="14">Live radio transmission</text>
+<text x="616" y="129" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="129" text-anchor="start" fill="#eef3f9" font-size="14">Commercial RAN product</text>
+<text x="616" y="154" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="154" text-anchor="start" fill="#eef3f9" font-size="14">New 3GPP messages</text>
+<text x="616" y="179" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="179" text-anchor="start" fill="#eef3f9" font-size="14">Sensing modes E and F</text>
+<text x="616" y="204" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="204" text-anchor="start" fill="#eef3f9" font-size="14">Full-duplex radio design</text>
+<text x="616" y="229" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="229" text-anchor="start" fill="#eef3f9" font-size="14">60 kHz data</text>
+<text x="616" y="254" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="254" text-anchor="start" fill="#eef3f9" font-size="14">FR1 and FR2-2 bands</text>
+<text x="616" y="279" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="279" text-anchor="start" fill="#eef3f9" font-size="14">Tracking of identified people</text>
+<text x="616" y="304" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="304" text-anchor="start" fill="#eef3f9" font-size="14">Formal security certification</text>
+<text x="616" y="329" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="329" text-anchor="start" fill="#eef3f9" font-size="14">Guaranteed deadlines</text>
+<text x="616" y="354" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="354" text-anchor="start" fill="#eef3f9" font-size="14">Cloud inference in the loop</text>
+<text x="616" y="379" text-anchor="start" fill="#b4c2d4" font-size="14" font-weight="700">×</text>
+<text x="636" y="379" text-anchor="start" fill="#eef3f9" font-size="14">Attacks on real networks</text>
 </svg>

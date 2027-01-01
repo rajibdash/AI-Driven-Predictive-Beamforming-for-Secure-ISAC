@@ -1,5 +1,7 @@
 # Review status
 
+This page tracks the approval of each page. All other work is tracked in the [work breakdown](roadmap.md#work-breakdown).
+
 Implementation starts only when every page needed for v0.1 is marked **Approved**. No page has this status yet.
 
 | Level | Meaning |
@@ -20,7 +22,7 @@ Listed in the proposed order of review. All have passed the format check.
 | 4 | [records.md](specs/records.md) | Checked against the other specifications | Not yet | None known |
 | 5 | [System budgets](system-budgets.md) | Main link values confirmed, others calculated once | Not yet | The isolation of 110 dB and the clutter values are assumptions |
 | 6 | [Signalling](signalling.md) | Uplink limits checked in Release 17 | Not yet | Most of the signalling record S1 to S25 is from general knowledge and not yet checked |
-| 7 | [Evaluation plan](evaluation.md) | Simple model calculated once | Not yet | The horizon is given as up to 3.4 ms after the period, while predictor.md defines it for the middle of the interval |
+| 7 | [Evaluation plan](evaluation.md) | Simple model calculated once | Not yet | The horizon is given as up to 4.0 ms after the period, while predictor.md defines it for the middle of the interval |
 | 8 | [Roadmap](roadmap.md) | Totals checked | Not yet | Story points are first estimates |
 
 ## Pages needed later
@@ -40,26 +42,28 @@ Listed in the proposed order of review. All have passed the format check.
 | [Scheduler](scheduler.md) | Calculated once | Not yet | Task times are planning values |
 | [Operator benefits](operator-benefits.md) | Interruption times recalculated, others calculated once | Not yet | Gains use the simple model, and not the road scenario |
 | [Open-source models](open-source-models.md) | Licences checked on 2027-01-01 | Not yet | Licences of DeepSense 6G and LWM are unclear |
+| [AI safety](ai-safety.md) | Collected from the other pages | Not yet | New page. The window of SG11 is a starting value |
+| [Limitations](limitations.md) | Collected from the other pages | Not yet | New page |
+| [Vendors](vendors.md) | Public pages opened on 2027-01-01, except Ericsson | Not yet | New page. Vendor figures are not reproduced |
 | [Research notes](research-notes.md) | Sources not read in full | Not yet | **Novelty** against IEEE paper 11717704 is not resolved |
-
 | [KPIs and events](kpis.md) | 3GPP counter names checked in two releases | Not yet | Limits for a correct warning (200 ms) and correct sensing (1.6°) are proposals |
-| [End to end](end-to-end.md) | Slot times calculated | Not yet | Uses the times proposed in F1 |
+| [End to end](end-to-end.md) | Slot times calculated | Not yet | Layers left out of v1.0 are listed on the page |
 
 "None known" means that no problem has been found so far. It does not mean that the page is correct.
 
 ## Findings of the cross-check
 
-All pages were compared with each other and with the Release 17 texts on 2027-01-01. **No specified value has been changed.** Each finding needs a decision by the owner.
+All pages were compared with each other and with the Release 17 texts on 2027-01-01. F1 to F5 were decided by the owner on 2027-01-01, and the specifications were changed. F6 to F11 are open.
 
-**Must be decided before code**
+**Decided (D16 to D20)**
 
-| ID | Finding | Evidence | Proposal |
+| ID | Finding | Evidence | Decision |
 | --- | --- | --- | --- |
-| **F1** | **Every new forecast would be late.** The [policy](specs/policy.md) rejects a decision later than 1.625 ms before use. With use at 3.375 ms the limit is 1.75 ms, but the forecast is ready at 2.6 ms. The two slots of advance scheduling are also missing | Calculated from the slot table | Use the new beam at **4.0 ms** for P1 to P3 and **2.75 ms** for P0. Set T2 to 1.0 ms before use. The forecast is then made for t + 14 ms and t + 34 ms. The user moves only 2 cm more |
+| **F1** | **Every new forecast would be late.** The [policy](specs/policy.md) rejects a decision later than 1.625 ms before use (earlier value). With use at 3.375 ms the limit is 1.75 ms, but the forecast is ready at 2.6 ms. The two slots of advance scheduling are also missing | Calculated from the slot table | Use the new beam at **4.0 ms** for P1 to P3 and **2.75 ms** for P0. Set T2 to 1.0 ms before use. The forecast is then made for t + 14 ms and t + 34 ms. The user moves only 2 cm more |
 | **F2** | **A predicted beam may be unknown to the device.** It can switch quickly only to a beam it has reported | TS 38.133, 8.15.2. Simulated for a perfect predictor at 160 ms, 100 m NLOS: regret is 4.8% if only reported narrow beams are allowed. This already equals the limit of H1a | Link each narrow beam to its wide SSB beam, and report 4 wide beams in each round. Regret of the perfect predictor is then 0.2%. Record `beam_usable` in each decision |
-| **F3** | **Only 8 beams are active at a time.** Another beam needs about 26 ms | TS 38.214, 5.1.5; TS 38.133, 8.15.3 | Keep the 8 most likely beams active, and charge the delay for others. P2 must warn at least 26 ms before a blockage |
-| **F4** | **The secrecy test does not fit its time.** 0.1 ms is planned | 1.0 ms measured for one user, 53 ms for 64 users, with unoptimized code | Calculate limits per beam in advance, see [computing load](scheduler.md#computing-load) |
-| **F5** | **The fallback search contradicts decision D7.** [CC2](use-cases.md#corner-cases) and the [scheduler](scheduler.md#how-missed-deadlines-are-avoided) start a P0 search, but the main setting allows none | Comparison of pages | Main setting: keep the beam until the next measurement. Search only in the extended setting |
+| **F3** | **Only 8 beams are active at a time.** Another beam needs up to 24.75 ms more | TS 38.214, 5.1.5; TS 38.133, 8.15.3 | Keep the 8 most likely beams active, and charge the delay for others. A beam outside this set is usable after 28.75 ms. P0 regret during blockage rises from 12.0% to 13.1% |
+| **F4** | **The secrecy test does not fit its time.** 0.1 ms is planned | 1.0 ms measured for one user, 53 ms for 64 users, with unoptimized code | Calculate limits per beam in advance, see the [secrecy test](specs/policy.md#secrecy-test) |
+| **F5** | **The fallback search contradicts decision D7.** [CC2](use-cases.md#corner-cases) and the [scheduler](scheduler.md#how-missed-deadlines-are-avoided) start a P0 search, but the main setting allows none | Comparison of pages | Main setting: best active beam until the next measurement. Search only in the extended setting |
 
 **Must be decided before the work item that uses it**
 
@@ -71,7 +75,8 @@ All pages were compared with each other and with the Release 17 texts on 2027-01
 | **F9** | Cost of SSB (1.9% of downlink symbols) and of TRS (0.2% to 1.9% for 8 active beams) is not stated | Equal for all policies, so the order does not change. State it next to the net rate | M0.7 |
 | **F10** | "Blockage is predicted" is used in the [trust gate](specs/sensing.md#tracking-and-trust-gate), but has no definition | A warning is given if the tracked shadow of the truck reaches the user's predicted position within 1.5 s | M3.2 |
 | **F11** | CC8 (shorter horizon for a close user) and CC10 (missing HARQ-ACK) have no rule in the specifications | Add both rules, or move them to v2.0 | R1.1 |
-| **F12** | [Architecture](architecture.md#components-and-interfaces) lists an interference forecast, which [records](specs/records.md) leave out | Correct the architecture page | M0.2 |
+| **F12** | The architecture page listed an interference forecast, which [records](specs/records.md) leave out | **Closed:** the repeated field list was removed, and the page links to the specification | M0.2 |
+| **F13** | Three [AI guardrails](ai-safety.md#guardrails-in-operation) were missing | **Closed:** decided in D21 | R1.1 |
 
 **Checked without a finding**
 
@@ -80,7 +85,7 @@ All pages were compared with each other and with the Release 17 texts on 2027-01
 - Number of HARQ processes
 - Beam recovery in the device: with SSB every 20 ms in FR2, the required evaluation time is 800 ms (TS 38.133, 8.5.2.2). It is slower than the next measurement of P0, so leaving it out does not weaken the P0 reference
 
-**Left out of v1.0 on purpose:** DRX, QoS and traffic models, RLC and packet delay, handover, and radio link failure. The [end-to-end page](end-to-end.md#what-each-layer-provides) lists what each layer provides.
+What v1.0 leaves out on purpose is listed in the [limitations](limitations.md).
 
 ## Questions for each review
 

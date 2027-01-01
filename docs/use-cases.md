@@ -35,7 +35,7 @@ Corner cases test the policy where its assumptions fail. Each one becomes an aut
 | ID | Condition | Expected reaction | Passes when | Release |
 | --- | --- | --- | --- | --- |
 | **CC1** | No beam ID meets the secrecy limit | P0 beam with PDCP ciphering | Interval is counted as a secrecy outage | v1.0 |
-| **CC2** | Sudden blockage | P0 search | Search starts at the next decision, and recovery time is reported | v1.0 |
+| **CC2** | Sudden blockage | Best active beam now, other beams after the next measurement | No extra search in the main setting, and recovery time is reported | v1.0 |
 | **CC3** | Sensed target is not the user | Trust gate rejects sensing | Output equals P1 | v1.0 |
 | **CC4** | Two targets fit the user equally well | Sensing is masked | Output equals P1 | v1.0 |
 | **CC5** | Sensing data is too old | Sensing is masked | Output equals P1, with the age in the reason code | v1.0 |
@@ -50,3 +50,6 @@ Corner cases test the policy where its assumptions fail. Each one becomes an aut
 | **CC14** | Cell radius above 570 m, or SSB in uplink symbols | Configuration is rejected | Error names the 3GPP limit | v1.0 |
 | **CC15** | PDCP ciphering is inactive and no beam is secure | User data is paused | No user data is sent | v1.0 |
 | **CC16** | Device is turned or covered by a hand | Level drops on all beams, so the beam ID is kept | No false beam change | v2.0 |
+| **CC17** | Forecast contains a missing number, or a deviation outside 0.5 to 15 dB | Forecast is rejected, and the older one or the best active beam is used | Reason code is `INVALID`, and no slot decision is lost | v1.0 |
+| **CC18** | Forecast errors are larger than stated, in two windows in a row | Return to P0 at the next measurement | Reason code is `MODEL_CHECK`, and the model stays off until a person switches it on | v1.0 |
+| **CC19** | A person switches the AI off | Return to P0 at the next measurement | Output equals P0, with reason code `AI_OFF` | v1.0 |

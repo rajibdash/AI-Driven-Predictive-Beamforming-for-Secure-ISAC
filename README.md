@@ -1,6 +1,8 @@
 # AI-Driven Predictive Beamforming for Secure ISAC
 
-This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. [Vendor work](docs/research-notes.md#industry-perspectives-what-vendors-are-building-and-testing) informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish its security.
+![Poster: a base station predicts that a moving car will be in beam 18 and avoids beam 19, where an eavesdropper listens. One decision passes through RIC, CU, DU, and RU in six steps](docs/images/poster.svg)
+
+This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. [Vendor work](docs/vendors.md#public-work-of-vendors) informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish its security.
 
 **Status:** Architecture, study design, and [implementation specifications](docs/specs/README.md) for the first release, in [review](docs/review-status.md). No implementation or results yet.
 
@@ -72,7 +74,9 @@ One decision runs from beam measurement to transmission in six steps:
 | **3. Predict** | The model forecasts the RSRP of all 64 beam IDs at application time `t + Δ`, with a deviation for each | [Predictor](docs/specs/predictor.md) |
 | **4. Secure** | Beam IDs with a predicted secrecy outage above 5% are removed | [Secrecy test](docs/specs/policy.md#secrecy-test) |
 | **5. Select** | The current beam is kept if the best allowed beam is less than 1 dB better. Otherwise the policy selects directly, measures four candidates, or starts a search, depending on its confidence | [Policy](docs/specs/policy.md) |
-| **6. Transmit** | The new beam is indicated by DCI and used 3.375 ms after the narrow-beam measurement starts | [Timing](docs/specs/measurement.md#timing) |
+| **6. Transmit** | The new beam is indicated by DCI and used 4.0 ms after the narrow-beam measurement starts | [Timing](docs/specs/measurement.md#timing) |
+
+**AI safety:** the model only forecasts, and fixed rules choose the beam. Every failure has a defined [fallback](docs/ai-safety.md).
 
 If no beam ID is secure, the policy uses the conventional beam with PDCP ciphering, and the interval counts as a secrecy outage ([reasons](docs/beam-selection.md#why-transmission-continues-when-no-beam-id-is-secure)). The [beam selection flowcharts](docs/beam-selection.md) show every branch.
 
@@ -136,7 +140,7 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 
 Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists each work item with its dependencies and completion test, and the [evaluation plan](docs/evaluation.md) gives the hypotheses, metrics, and graphs.
 
-**To follow or join the work:** there is no code to run yet. The documents are being reviewed page by page ([review status](docs/review-status.md)). After approval, implementation starts with work items M0.1 to M0.4 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
+**To follow or join the work:** there is no code to run yet. The documents are being reviewed page by page ([review status](docs/review-status.md)). One table shows the [status of all work](docs/roadmap.md#work-breakdown). After approval, implementation starts with work items M0.1 to M0.4 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
 
 ## Documentation
 
@@ -144,24 +148,27 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 | --- | --- |
 | **Design** | |
 | [Architecture](docs/architecture.md) | Design principles, components, decision rule, threats, and starting assumptions |
-| [Use cases and corner cases](docs/use-cases.md) | UC1 to UC8, and CC1 to CC16 with their expected reactions |
+| [Use cases and corner cases](docs/use-cases.md) | UC1 to UC8, and CC1 to CC19 with their expected reactions |
 | [Sensing modes, beams, and antennas](docs/sensing-and-antennas.md) | Seven sensing modes, four beamforming modes, array layouts, and the role of SRS |
 | [Beam prediction and beam ID selection](docs/beam-selection.md) | Flowcharts from measurement to beam switch, and a worked example |
 | **Analysis** | |
 | [System budgets and SINR evaluation](docs/system-budgets.md) | Link, sensing, secrecy, pointing, radio resource, and energy budgets, and SINR per beam ID |
 | [Cross-layer design and mathematical model](docs/cross-layer-model.md) | Impact and equations for each layer, from channel to security |
 | [End to end](docs/end-to-end.md) | One decision through all layers, layer services, and steps of the implementation (draft) |
-| [Signalling and interface impact](docs/signalling.md) | Message sequences, interfaces, TDD pattern, numerology, and 3GPP uplink limits |
+| [Signalling and interface impact](docs/signalling.md) | Signals between all layers and the scheduler, interfaces, TDD pattern, and 3GPP uplink limits |
 | [Scheduler deadlines and multi-user operation](docs/scheduler.md) | Deadlines T1 to T4, RRM algorithms, and timing profiles |
 | **Plan** | |
-| [Implementation roadmap](docs/roadmap.md) | Releases, milestones, work breakdown, risks, and work packages |
+| [Implementation roadmap](docs/roadmap.md) | Releases, milestones, and risks, and **one table with the status of all work** |
+| [AI safety and guardrails](docs/ai-safety.md) | What limits the model when it is wrong, late, or attacked |
+| [Limitations](docs/limitations.md) | What the study cannot show, and how each limit affects the results |
 | [KPIs, counters, and events](docs/kpis.md) | Affected 3GPP counters, true and false decisions, and new KPIs (draft) |
 | [Evaluation plan](docs/evaluation.md) | Operating region, hypotheses, method, metrics, and graphs |
 | [Datasets and final testing](docs/datasets.md) | Own simulation, DeepMIMO, and DeepSense 6G, with fit, limits, and licences (draft) |
 | [ML requirements](docs/ml-requirements.md) | Objectives, limits, and tests for the models |
 | [Operator benefits](docs/operator-benefits.md) | Calculated gains, costs, and where to use which policy |
+| [Vendors](docs/vendors.md) | Objectives, scope, and limits for each vendor role, and public vendor work |
 | [Open-source models](docs/open-source-models.md) | Tools, datasets, predictor models, and three ways to start |
-| [Research notes](docs/research-notes.md) | Prior work, vendor activities, and open questions |
+| [Research notes](docs/research-notes.md) | Prior work and open questions |
 | **Specifications** | |
 | [Implementation specifications](docs/specs/README.md) | Exact values for v1.0. If another page differs, the specifications apply to v1.0 |
 | [Design decisions](docs/decisions/README.md) | Confirmed decisions with reasons |

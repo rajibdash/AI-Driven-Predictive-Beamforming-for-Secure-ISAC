@@ -25,10 +25,10 @@ Each object has 9 values: the position deviation is given for $`x`$ and $`y`$. H
 - The horizon $`\Delta`$ in seconds.
 - For P2 and P3, the 18 sensing values at decision time. The GRU receives sensing only at beam measurements. With $`T_m`$ = 160 ms, that data is 108 ms old on average, against 38 ms at decision time.
 
-**Time of the forecast.** A beam chosen at decision time $`t`$ is used from $`t`$ + 3.375 ms for 20 ms. The forecast is made for the middle of this interval, $`t`$ + 13.375 ms. Each run also forecasts the following interval, $`t`$ + 33.375 ms, as a reserve for a late decision. The horizon is counted from the last measurement:
+**Time of the forecast.** A beam chosen at decision time $`t`$ is used from $`t`$ + 4 ms for 20 ms. The forecast is made for the middle of this interval, $`t`$ + 14 ms. Each run also forecasts the following interval, $`t`$ + 34 ms, as a reserve for a late decision. The horizon is counted from the last measurement:
 
 ```math
-\Delta = 20\,k + 13.375\ \text{ms}, \qquad k = 0, \dots, T_m / 20\ \text{ms}
+\Delta = 20\,k + 14\ \text{ms}, \qquad k = 0, \dots, T_m / 20\ \text{ms}
 ```
 
 The input must not contain true positions, the true channel, or any value measured after time $`t`$.

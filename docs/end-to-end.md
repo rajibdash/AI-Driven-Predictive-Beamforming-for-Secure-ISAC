@@ -2,7 +2,7 @@
 
 [Back to the main README](../README.md)
 
-**Status:** draft for review. This page joins the separate pages into one chain, from configuration to evaluation. Times follow the correction proposed in [finding F1](review-status.md#findings-of-the-cross-check), which is not decided yet.
+**Status:** draft for review. This page shows the order of messages between the network nodes, from configuration to evaluation. The [layers inside the base station](signalling.md#signalling-between-the-layers) are shown on the signalling page. Times follow [decision D16](decisions/README.md).
 
 **Contents**
 
@@ -22,6 +22,8 @@ sequenceDiagram
     participant DU as DU: PHY, MAC, RLC
     participant CU as CU: PDCP, SDAP, RRC
     participant CN as 5G core
+    participant RIC as RIC and SMO
+    RIC->>DU: O1: model and version, E2: limits
     UE->>CU: RRC: UE capability (beams, TCI states, timing)
     CN->>CU: NGAP: PDU session, QoS flows, security policy
     CU->>UE: RRC: security mode command, ciphering on
@@ -69,7 +71,7 @@ sequenceDiagram
         Note over UE,DU: 28 symbols of beam application time
     else New beam is not active
         DU->>UE: MAC CE: activate TCI state, then DCI
-        Note over UE,DU: Takes up to about 26 ms
+        Note over UE,DU: In use 28.75 ms after the measurement
     end
     CU->>DU: Ciphered packets
     DU->>DU: RLC segments, MCS with margin
@@ -87,14 +89,7 @@ The comparison with the true channel exists only in simulation.
 
 ![Time line of one beam decision over 4 ms with one row per layer, from the CSI-RS measurement to data on the new beam](images/end-to-end-layers.svg)
 
-| Slot | Time | Event | Limit it follows |
-| ---: | ---: | --- | --- |
-| 0 | 0 | Narrow CSI-RS beams | Downlink slot |
-| 9 | 1.125 ms | L1-RSRP report | Device needs up to 56 symbols |
-| 10 to 20 | 1.25 to 2.6 ms | Alignment, inference, and policy | Planned 1.35 ms |
-| 23 | 2.875 ms | DCI with the new TCI state | Scheduler works two slots ahead |
-| 29 | 3.625 ms | HARQ-ACK | Uplink slot, after decoding |
-| 32 | **4.0 ms** | New beam in use | 28 symbols after the ACK |
+The slots are listed in the [measurement specification](specs/measurement.md#timing), and the 3GPP limits behind them under [uplink timing](signalling.md#uplink-timing-and-3gpp-limits).
 
 The DCI can also be sent in slot 25 or 26 without changing the result, as the ACK is sent in slot 29 in every case. This leaves a reserve of 0.4 ms for inference.
 
@@ -106,12 +101,12 @@ The DCI can also be sent in slot 25 or 26 without changing the result, as the AC
 | **PDCP** | Ciphering, integrity, order of packets | Protection when no beam is secure | Its state is read by the policy | One flag: on or off |
 | **RLC** | Segments, and repeats lost data | Repair after a wrong beam | None | Not modelled |
 | **RRC** | Configuration of the connection | CSI-RS, TRS, TCI states, reports, DRX | Beam lists and links between beams | Fixed configuration |
-| **MAC beam control** | Activates up to 8 TCI states, and starts recovery | Makes predicted beams usable in time | Driven by the forecast | Modelled, if F3 is accepted |
+| **MAC beam control** | Activates up to 8 TCI states, and starts recovery | Makes predicted beams usable in time | Driven by the forecast | Modelled |
 | **MAC scheduler** | Resource blocks, MCS, HARQ | Uses the beam table and the forecast deviation | New input, same slot timing | One user |
 | **PHY** | Reference signals, L1-RSRP, control and data | Predictor input, and data on the new beam | MCS for a future time | Rate formula, and no single bits |
 | **RF and RU** | Forms the beam, and receives echoes | Beam ID, and sensing | Added sensing receiver | Gain formula, and sensing errors |
 
-**Assumptions that follow for v1.0:** the device is always active (no DRX), always has data, stays in one cell, and keeps its connection. Packet delay, RLC repetition, and handover therefore give no results in v1.0.
+The effect of the parts that are not modelled is listed in the [limitations](limitations.md).
 
 ## Steps of the implementation
 
@@ -123,7 +118,7 @@ Each step starts only when the gate of the step before it has passed. Story poin
 | **1** | Project setup, tests, and records | M0.1, M0.2 | Schema tests pass, including the fields for true and false decisions |
 | **2** | Array, 64 beams, link, and secrecy functions | M0.3, M0.4 | Five test values of the codebook within 0.05 dB |
 | **3** | Road, channel, and blockage | M0.5 | Path loss and blockage durations match the specification |
-| **4** | Slots, deadlines, and usable beams | M0.6 | Slot table of this page is reproduced |
+| **4** | Slots, deadlines, and usable beams | M0.6 | [Slot table](specs/measurement.md#timing) is reproduced |
 | **5** | Metrics and decision classes | M0.7 | Hand-made cases give each of the five switch classes |
 | **6** | P0 | M1.1 | Regret within 0.5 points of the reference. **Release v0.1 and v0.2 depend on it** |
 | **7** | Data sets, Kalman filter, and GRU | M1.2 to M1.4 | No shared trajectories, and ML7 to ML13 |

@@ -25,7 +25,7 @@ M3 can start after M1 with the best simple predictor, and take in the M2 model l
 
 ## Release strategy
 
-The first release is a **thin but complete version** of the whole idea: from measured beams to a secure beam decision, for one user in simulation. Later releases add depth to sensing, models, and security. This shows early whether the approach works before effort goes into ray tracing and hardware.
+The first release is a **thin but complete version** of the whole idea: from measured beams to a secure beam decision, for one user in simulation. Later releases add depth to sensing, models, and security. The [limitations](limitations.md) state what the first release cannot show. This shows early whether the approach works before effort goes into ray tracing and hardware.
 
 ![Scope of the first release: items included, items planned for later releases, and items not planned](images/release-scope.svg)
 
@@ -69,61 +69,86 @@ v1.0 gives first results for H3 and H4 with modelled sensing. Final conclusions 
 
 Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An item of 3 SP is one well-understood component with tests. They are first estimates, to be revised after v0.1.
 
-**First release: 112 SP**
+**This table is the only place where the status of work is kept.** It covers all work of the repository, from the design review to v3.0. The approval of single pages is part of DR4, and is recorded in the [review status](review-status.md).
 
-| ID | Work item | SP | Needs | Done when |
-| --- | --- | ---: | --- | --- |
-| **M0.1** | Repository setup, configuration, automated tests | 3 | None | Tests run on every change |
-| **M0.2** | `Observation`, `BeamForecast`, `BeamDecision`, and `Evaluation` records | 3 | M0.1 | Schema tests pass |
-| **M0.3** | Array and 64-beam codebook for 8 × 8 and 16 × 4 | 5 | M0.1 | Gain and beamwidth match theory |
-| **M0.4** | Link, SINR, secrecy, and energy functions | 5 | M0.3 | Values of the [system budgets](system-budgets.md#system-budgets) are reproduced |
-| **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | M0.3 | Path loss follows TR 38.901 |
-| **M0.6** | Slot timing with DDDSU and uplink limits | 5 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) |
-| **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | M0.4, M0.5 | Single-path test matches the analytical result |
-| | **v0.1 subtotal** | **34** | | |
-| **M1.1** | P0 with exhaustive and hierarchical search | 5 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) |
-| **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | M0.5 | No trajectory is shared between splits |
-| **M1.3** | Last-best beam and Kalman filter | 3 | M1.2 | Reference regret is reported |
-| **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | M1.2 | Trains from a fixed seed, calibration is reported |
-| **M1.5** | Selection: Top-1, Top-K probing, search, switching margin | 5 | M1.1, M1.4 | CC7, CC11, and CC12 pass |
-| **M1.6** | H1 experiment and graphs | 5 | M1.3, M1.5 | Regret and net throughput by measurement period, and P0 at its best period |
-| | **v0.2 subtotal** | **31** | | |
-| **M3.1** | Sensed position of user and blocker, with error, age, and loss | 5 | M0.5 | Error statistics match the configuration |
-| **M3.2** | Target matching and trust gate | 5 | M3.1 | CC3, CC4, and CC5 pass |
-| **M3.3** | P2 and the geometric baseline | 5 | M1.5, M3.2 | P2 without sensing equals P1 |
-| **M3.4** | Masked, delayed, and shuffled sensing tests | 3 | M3.3 | First H3 result |
-| **M4.1** | Passive eavesdropper with uncertain position | 3 | M0.4 | SINR gap matches the [eavesdropper table](system-budgets.md#eavesdropper-sinr-and-the-allowed-beam-ids) |
-| **M4.2** | Secrecy outage and allowed beam IDs | 5 | M4.1, M1.4 | Limits match the table with forecast error |
-| **M4.3** | P3 with PDCP fallback | 5 | M4.2, M3.3 | CC1 and CC15 pass |
-| **M4.4** | Secrecy and throughput experiment | 3 | M4.3 | First H4 result |
-| **R1.1** | Corner case and deadline tests | 5 | M4.3 | All v1.0 corner cases pass |
-| **R1.2** | Graphs, report, model and data descriptions | 5 | M3.4, M4.4 | Each claim links to a result file |
-| **R1.3** | Clean rebuild, licence check, tag | 3 | R1.1, R1.2 | A second person reproduces the results |
-| | **v1.0 subtotal** | **47** | | |
+| ID | Work item | SP | Release | Needs | Done when | Status |
+| --- | --- | ---: | --- | --- | --- | --- |
+| **DR1** | Decide F1 to F5 and F13, and change the specifications | – | Review | None | Decisions are logged, and all pages agree | Done |
+| **DR2** | Check the [signalling record](signalling.md#signalling-record) in Release 17 | – | Review | None | S1 to S25 and I1 to I16 name a checked clause, or are marked as new | In progress |
+| **DR3** | Decide the open [findings](review-status.md#findings-of-the-cross-check) F6 to F11 | – | Review | None | Each has a decision before the work item that needs it | Waiting for owner |
+| **DR4** | Approve the [pages for v0.1](review-status.md#pages-needed-for-v01) | – | Review | DR1, DR2 | All eight pages are approved | Waiting for owner |
+| **DR5** | Compare with the direct prior work in the [research notes](research-notes.md#refer-priority-literature-and-standards-to-verify) | – | Review | None | Novelty is stated in one paragraph | Waiting for owner |
+| **DR6** | Choose the external [datasets](datasets.md#open-points), and ask for their licences | – | Review | None | Licence answers are recorded | Waiting for owner |
+| **DR7** | CI pipeline for documents | – | Review | None | Checks run on every change | Done |
+| **M0.1** | Repository setup, configuration, automated tests | 3 | v0.1 | DR4 | Tests run on every change | Planned |
+| **M0.2** | `Observation`, `BeamForecast`, `BeamDecision`, and `Evaluation` records | 3 | v0.1 | M0.1 | Schema tests pass | Planned |
+| **M0.3** | Array and 64-beam codebook for 8 × 8 and 16 × 4 | 5 | v0.1 | M0.1 | Gain and beamwidth match theory | Planned |
+| **M0.4** | Link, SINR, secrecy, and energy functions | 5 | v0.1 | M0.3 | Values of the [system budgets](system-budgets.md#system-budgets) are reproduced | Planned |
+| **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | v0.1 | M0.3 | Path loss follows TR 38.901 | Planned |
+| **M0.6** | Slot timing with DDDSU and uplink limits | 5 | v0.1 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) | Planned |
+| **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | v0.1 | M0.4, M0.5 | Single-path test matches the analytical result | Planned |
+| **M1.1** | P0 with exhaustive and hierarchical search | 5 | v0.2 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) | Planned |
+| **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | v0.2 | M0.5 | No trajectory is shared between splits | Planned |
+| **M1.3** | Last-best beam and Kalman filter | 3 | v0.2 | M1.2 | Reference regret is reported | Planned |
+| **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | v0.2 | M1.2 | Trains from a fixed seed, calibration is reported | Planned |
+| **M1.5** | Selection: Top-1, Top-K probing, search, switching margin | 5 | v0.2 | M1.1, M1.4 | CC7, CC11, and CC12 pass | Planned |
+| **M1.6** | H1 experiment and graphs | 5 | v0.2 | M1.3, M1.5 | Regret and net throughput by measurement period, and P0 at its best period | Planned |
+| **M3.1** | Sensed position of user and blocker, with error, age, and loss | 5 | v1.0 | M0.5 | Error statistics match the configuration | Planned |
+| **M3.2** | Target matching and trust gate | 5 | v1.0 | M3.1 | CC3, CC4, and CC5 pass | Planned |
+| **M3.3** | P2 and the geometric baseline | 5 | v1.0 | M1.5, M3.2 | P2 without sensing equals P1 | Planned |
+| **M3.4** | Masked, delayed, and shuffled sensing tests | 3 | v1.0 | M3.3 | First H3 result | Planned |
+| **M4.1** | Passive eavesdropper with uncertain position | 3 | v1.0 | M0.4 | SINR gap matches the [eavesdropper table](system-budgets.md#eavesdropper-sinr-and-the-allowed-beam-ids) | Planned |
+| **M4.2** | Secrecy outage and allowed beam IDs | 5 | v1.0 | M4.1, M1.4 | Limits match the table with forecast error | Planned |
+| **M4.3** | P3 with PDCP fallback | 5 | v1.0 | M4.2, M3.3 | CC1 and CC15 pass | Planned |
+| **M4.4** | Secrecy and throughput experiment | 3 | v1.0 | M4.3 | First H4 result | Planned |
+| **R1.1** | Corner case and deadline tests | 5 | v1.0 | M4.3 | All v1.0 corner cases pass | Planned |
+| **R1.2** | Graphs, report, model and data descriptions | 5 | v1.0 | M3.4, M4.4 | Each claim links to a result file | Planned |
+| **R1.3** | Clean rebuild, licence check, tag | 3 | v1.0 | R1.1, R1.2 | A second person reproduces the results | Planned |
+| **M2.1** | Granite TTM adapter | 5 | v1.1 | M1.6 | Adapter returns a valid `BeamForecast` for 64 beam IDs | Planned |
+| **M2.2** | Chronos-2 adapter | 5 | v1.1 | M1.6 | Adapter returns a valid `BeamForecast` for 64 beam IDs | Planned |
+| **M2.3** | Fine-tuning with 1%, 10%, and 100% of the data; CC13 | 8 | v1.1 | M2.1, M2.2 | All three shares are compared with a randomly initialized copy, and CC13 passes | Planned |
+| **M2.4** | H2 experiment at equal latency | 3 | v1.1 | M2.3 | H2 result at equal latency | Planned |
+| **M3.5** | Mode A echoes in Sionna RT | 13 | v2.0 | R1.3 | Echo SINR is compared with the [sensing specification](specs/sensing.md) | Planned |
+| **M3.6** | Mode D sensing with SRS | 8 | v2.0 | R1.3 | Angle error and uplink cost are reported next to mode A | Planned |
+| **M3.7** | Check against measured data | 8 | v2.0 | M3.5 | Results on measured data are reported with the differences to the simulation | Planned |
+| **M3.8** | H3 over speed, horizon, and angle error | 5 | v2.0 | M3.5, M3.6 | H3 result for all planned conditions | Planned |
+| **M4.5** | Joint and secure-null weights | 8 | v2.0 | R1.3 | Rate and secrecy are compared with codebook beams | Planned |
+| **M4.6** | Separate target and beam pair (UC5) | 8 | v2.0 | M3.5, M4.5 | Question of UC5 is answered | Planned |
+| **M4.7** | Spoofing, jamming, and false SRS (CC6) | 8 | v2.0 | M3.5, M3.6 | CC6 passes, and the detection rate is reported | Planned |
+| **M4.8** | Multi-user scheduler with [RRM algorithms](scheduler.md#rrm-algorithms-in-the-scheduler) and secrecy limits (UC6) | 13 | v2.0 | R1.3 | One user gives the v1.0 result, and the UC6 measures are reported | Planned |
+| **M4.9** | Neighbouring-cell beams and device rotation (UC7, CC16) | 5 | v2.0 | R1.3 | UC7 is reported, and CC16 passes | Planned |
+| **M4.10** | Sensing privacy (UC8) and full H4 experiment | 5 | v2.0 | M4.5 to M4.9 | UC8 is reported, and H4 result for all planned conditions | Planned |
+| **M4.11** | Variant with [32 baseband ports](system-budgets.md#variant-with-32-baseband-ports): measurement, P0 reference, and null weights | 8 | v2.0 | R1.3 | P0 reference is calculated for 32 ports, and null weights are compared | Planned |
+| **M5.1** | Model export and beam ID comparison | 5 | v3.0 | R1.3 | Changed beam IDs after export are counted | Planned |
+| **M5.2** | Latency and energy measurement | 5 | v3.0 | M5.1 | Every term of the timing budget is measured, with the 99th percentile | Planned |
+| **M5.3** | Scheduler timing and load test with many users | 8 | v3.0 | M4.8, M5.2 | T2 misses are reported against the number of users | Planned |
+| **M5.4** | H5 result and field-trial recommendation | 3 | v3.0 | M5.3 | H5 result | Planned |
 
-**Later releases: 131 SP**
+**Totals:** v0.1 has 34 SP, v0.2 has 31, and v1.0 has 47, or 112 SP for the first release. v1.1 has 21, v2.0 has 89, and v3.0 has 21, or 131 SP for later releases. Design review items have no story points. "Needs" and "Done when" of the later releases are proposals.
 
-| ID | Work item | SP | Release |
-| --- | --- | ---: | --- |
-| **M2.1** | Granite TTM adapter | 5 | v1.1 |
-| **M2.2** | Chronos-2 adapter | 5 | v1.1 |
-| **M2.3** | Fine-tuning with 1%, 10%, and 100% of the data; CC13 | 8 | v1.1 |
-| **M2.4** | H2 experiment at equal latency | 3 | v1.1 |
-| **M3.5** | Mode A echoes in Sionna RT | 13 | v2.0 |
-| **M3.6** | Mode D sensing with SRS | 8 | v2.0 |
-| **M3.7** | Check against measured data | 8 | v2.0 |
-| **M3.8** | H3 over speed, horizon, and angle error | 5 | v2.0 |
-| **M4.5** | Joint and secure-null weights | 8 | v2.0 |
-| **M4.6** | Separate target and beam pair (UC5) | 8 | v2.0 |
-| **M4.7** | Spoofing, jamming, and false SRS (CC6) | 8 | v2.0 |
-| **M4.8** | Multi-user scheduler with [RRM algorithms](scheduler.md#rrm-algorithms-in-the-scheduler) and secrecy limits (UC6) | 13 | v2.0 |
-| **M4.9** | Neighbouring-cell beams and device rotation (UC7, CC16) | 5 | v2.0 |
-| **M4.10** | Sensing privacy (UC8) and full H4 experiment | 5 | v2.0 |
-| **M4.11** | Variant with [32 baseband ports](system-budgets.md#variant-with-32-baseband-ports): measurement, P0 reference, and null weights | 8 | v2.0 |
-| **M5.1** | Model export and beam ID comparison | 5 | v3.0 |
-| **M5.2** | Latency and energy measurement | 5 | v3.0 |
-| **M5.3** | Scheduler timing and load test with many users | 8 | v3.0 |
-| **M5.4** | H5 result and field-trial recommendation | 3 | v3.0 |
+### How the status is kept
+
+| Status | Meaning | Who sets it |
+| --- | --- | --- |
+| **Planned** | At least one item under "Needs" is not done | Starting value |
+| **Ready** | It can start, see below | Owner |
+| **In progress** | A branch with the ID of the item exists | Person or agent doing the work |
+| **Waiting for owner** | A decision or approval is missing | Person or agent doing the work |
+| **In review** | A pull request is open, or the result is with the owner | Person or agent doing the work |
+| **Done** | All points below are met | Owner, by merging |
+
+**An item is ready when** everything it needs is done, its specification pages are approved, and no open finding names it.
+
+**An item is done when:**
+
+1. Its "Done when" condition is met, and the evidence is named in the pull request.
+2. All tests and CI checks pass, and no test was weakened.
+3. Expected values come from the specification, and every new number is calculated, measured, or marked as assumed.
+4. Affected pages, the [decision log](decisions/README.md), and the [limitations](limitations.md) are updated.
+5. Training runs are logged, including failed ones.
+6. The owner has merged the change, and it contains the new status.
+
+The status changes in the same pull request as the work, so the Git history of this table shows the progress. Dates and percentages are not added by hand.
 
 **Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 6 sprints for v1.0 and 13 for the full plan. The real rate is measured during v0.1.
 
@@ -142,7 +167,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 
 ### M0. Evaluation method
 
-- **Method:** fix the [signalling decisions](signalling.md#decisions-to-fix-before-implementation), codebook, beam IDs, and time reference. Compute the best beam ID at `t + Δ` for every sample, and verify regret and secrecy rate against an analytical single-path channel.
+- **Method:** fix the [common constants](specs/README.md#common-constants), codebook, beam IDs, and time reference. Compute the best beam ID at `t + Δ` for every sample, and verify regret and secrecy rate against an analytical single-path channel.
 - **Beam selection:** establishes the reference beam ID used to assess all policies.
 - **Layer impact (RF, beamforming, and PHY):** array size, weights $`\mathbf{w}_b`$ for each beam ID, SSB and CSI-RS periods, numerology, and beam application delay are fixed and recorded.
 - **Budget impact:** reproduce the link, pointing, resource, and energy values of the [system budgets](system-budgets.md#system-budgets) in the simulator.

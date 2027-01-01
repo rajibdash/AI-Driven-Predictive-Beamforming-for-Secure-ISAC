@@ -13,7 +13,7 @@ The project is in the **design review** phase. Corrections to the documents are 
 1. Take one work item from the [roadmap](docs/roadmap.md#work-breakdown), and name the branch after it, for example `m0.3-codebook`.
 2. Follow the folder rules in [src](src/README.md).
 3. Add tests with expected values from the specification.
-4. The work item is complete when its "Done when" condition is met.
+4. Change the status of the item in the same pull request. The roadmap defines when an item is [ready and done](docs/roadmap.md#how-the-status-is-kept).
 
 ## Writing
 

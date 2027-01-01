@@ -20,16 +20,16 @@ The scheduler decides every slot, or every 0.125 ms. Inference takes about 1 ms,
 | ID | Deadline | Limit | If it is missed |
 | --- | --- | --- | --- |
 | **T1** | Slot decision | Every 0.125 ms, completed 2 slots (0.25 ms) before transmission | Not affected by inference, as it only reads the table |
-| **T2** | Beam table entry for `t + Δ` | At least 1.625 ms before `t + Δ` | The previous forecast for the same time is used |
-| **T3** | Beam indication (DCI) | At least 1.375 ms before `t + Δ` | Current beam is kept |
-| **T4** | Current beam expires | When its predicted SINR falls below the limit, or it breaks the secrecy limit | P0 search, and the interval is counted as a fallback |
+| **T2** | Beam table entry for `t + Δ` | At least 1.0 ms before `t + Δ` | The previous forecast for the same time is used |
+| **T3** | Beam indication (DCI) | At least 0.75 ms before `t + Δ` | Current beam is kept |
+| **T4** | Current beam expires | When its predicted SINR falls below the limit, or it breaks the secrecy limit | Best active beam until the next measurement. P0 search only in the extended setting |
 
-T3 includes the DCI slot, 0.25 ms of device processing, up to 0.625 ms waiting for an uplink slot, the HARQ-ACK slot, and 0.25 ms of beam application. T2 adds the 0.25 ms of advance scheduling. The exact slot positions give at most 1.25 ms from DCI to new beam, so T3 keeps one slot in reserve.
+With DDDSU, the HARQ-ACK always falls in an uplink slot, so a new beam always starts in the third slot after one. The last DCI for it is sent six slots earlier, which gives T3. T2 adds the two slots of advance scheduling. An earlier DCI is possible and does not change the start of the beam.
 
 Measurement, reporting, and alignment take up to 2.0 ms. The time left for inference and policy is therefore:
 
 ```math
-T_{\text{window}} = \Delta - T_{\text{front}} - T_{\text{back}} = 20 - 2.0 - 1.625 = 16.375\ \text{ms}
+T_{\text{window}} = \Delta - T_{\text{front}} - T_{\text{back}} = 20 - 2.0 - 1.0 = 17.0\ \text{ms}
 ```
 
 ## Condition for several users
@@ -68,7 +68,7 @@ flowchart TB
     F -->|yes| G["Use new entry"]
     F -->|no| H{{"Older forecast still valid for t + Δ?"}}
     H -->|yes| I["Use older entry with larger MCS margin"]
-    H -->|no| J["Keep current beam, start P0 search"]
+    H -->|no| J["Keep best active beam until next measurement"]
     G --> K["Step 7: Scheduler groups users by beam ID"]
     I --> K
     J --> K
@@ -187,7 +187,7 @@ The second profile covers a 20 ms cycle with 256 users in four batches:
 
 ![Scheduler and predictor cycle of 20 ms: four batches on time, and a late batch replaced by an older forecast](images/mac-scheduler-cycle.svg)
 
-In the normal cycle, all entries are ready after 6.4 ms, 12 ms before T2. In the late case, batch B4 misses T2, and its 64 users use the forecast made one cycle earlier for the same time. The scheduler still makes all 160 slot decisions.
+In the normal cycle, all entries are ready after 6.4 ms, more than 12 ms before T2. In the late case, batch B4 misses T2, and its 64 users use the forecast made one cycle earlier for the same time. The scheduler still makes all 160 slot decisions.
 
 ## Computing load
 
@@ -205,11 +205,11 @@ In the normal cycle, all entries are ready after 6.4 ms, 12 ms before T2. In the
 
 | Method | 1 user | 64 users |
 | --- | ---: | ---: |
-| New samples, 64 beams, as specified | 1.0 ms | 53 ms |
+| New samples, 64 beams, first version of the specification | 1.0 ms | 53 ms |
 | Stored samples, 16 beams in the row of the road | 0.2 ms | 11 ms |
 | **Plan in the timing budget** | **0.1 ms** | **0.1 ms per batch** |
 
-**Consequence:** the specified method does not fit its time budget. *Proposal (finding F4):* the eavesdropper is fixed, so the lowest mean SINR that passes the test can be calculated in advance, for each beam and each step of the forecast deviation. The test is then one comparison per beam, or 64 per user.
+**Consequence:** this method does not fit its time budget. The secrecy test therefore uses a [table calculated in advance](specs/policy.md#secrecy-test), with one comparison per beam. The Top-1 probability is not needed for the decision in the main setting, and is calculated afterwards.
 
 **HARQ.** Data of slot 2 is acknowledged in slot 9 and can be repeated from slot 15, with two slots for decoding and two for scheduling. Up to 10 downlink slots are then waiting for an answer. This fits the 16 HARQ processes of Release 15. A repeated transmission after a beam switch uses the new beam.
 

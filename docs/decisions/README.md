@@ -19,5 +19,11 @@ This log records decisions that Rajib Kumar Dash has confirmed. Proposals that a
 | **D13** | 250 more validation trajectories for the primary and for the blockage condition | 20 are too few to choose between models | [Trajectories](../specs/scenario.md#trajectories) | 2027-01-01 |
 | **D14** | AI agents may build, train, and test models under fixed rules, with at most 20 training configurations per work item. They do not choose beams in operation | Limits cost and overfitting to validation data | [Agent rules](../../AGENTS.md) | 2027-01-01 |
 | **D15** | Separate sensing receiver with 16 channels at the base station. Transmission stays analog | Receives while the base station sends, and measures the angle in one update | [Receiver](../specs/sensing.md#receiver) | 2027-01-01 |
+| **D16** | A new beam is in use 4.0 ms after the measurement for P1 to P3, and 2.75 ms for P0. T2 is 1.0 ms before use | The earlier limits marked every new forecast as late | [Timing](../specs/measurement.md#timing) | 2027-01-01 |
+| **D17** | Each narrow beam is linked to its wide SSB beam, and 4 wide beams are reported | Otherwise even a perfect predictor has 4.8% regret at 160 ms | [Beams that can be used](../specs/measurement.md#beams-that-can-be-used) | 2027-01-01 |
+| **D18** | At most 8 beams are active, and the delay for other beams is charged to every policy | Limit of the TCI field in the DCI | [Beams that can be used](../specs/measurement.md#beams-that-can-be-used) | 2027-01-01 |
+| **D19** | The secrecy test uses a table calculated in advance | Drawing samples at run time took 1.0 ms, and 0.1 ms is planned | [Secrecy test](../specs/policy.md#secrecy-test) | 2027-01-01 |
+| **D20** | No fallback search in the main setting | It would contradict D7 | [Settings](../specs/policy.md#main-and-extended-setting) | 2027-01-01 |
+| **D21** | Reject invalid forecasts, check the model during operation, and allow a person to switch the AI off | A wrong model must not control beams unnoticed | [Model guardrails](../specs/policy.md#model-guardrails) | 2027-01-01 |
 
 **To add a decision:** use the next ID, and give the reason and a link to the page that contains the value. A changed decision gets a new row that names the old one. Old rows stay.

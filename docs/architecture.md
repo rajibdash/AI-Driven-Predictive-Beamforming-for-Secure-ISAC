@@ -25,7 +25,7 @@ Each principle follows from a property of predictive beamforming for secure ISAC
 | **3. Use sensing only when it improves the beam decision** | Sensing with 56 symbols takes 6.7% of downlink symbols if repeated every 10 ms, and 0.84% every 80 ms. A 3° angle error costs 0.6 dB with 8 elements and 14.6 dB with 32 | Sensing enters the predictor only if it is fresh, consistent with the track, and matched to the user. A geometric beam ID also needs line of sight and an angle error below a quarter of the beamwidth | M3 |
 | **4. Apply secrecy as a limit on each beam ID** | At 100 m NLOS, 5% secrecy outage at 1 bit/s/Hz requires the eavesdropper's mean SINR to be 8.5 dB below the user's with a perfect forecast, and 11.7 dB with a 3 dB forecast error | Beam IDs with $`P_{\text{out},b} > \epsilon`$ are removed before the rate is maximized, so a higher rate cannot compensate for lost secrecy | M4 |
 | **5. Share power and beam direction between functions explicitly** | With $`\alpha = 0.8`$, a separate sensing stream towards the user limits user SINR to 6 dB. Sensing with the user's own signal avoids this. Illuminating a target that is also the eavesdropper raises its SINR | The data signal is reused for sensing when the user is the target. Otherwise $`\alpha`$ is chosen subject to the user SINR, sensing error, and secrecy limits together | M3, M4 |
-| **6. Finish the decision before the beam is needed** | Measurement, transport, inference, policy, and switching must all fit within `Δ` | The policy checks the remaining time before TCI indication. If it is too short, the current beam is kept and the P0 search starts | M5 |
+| **6. Finish the decision before the beam is needed** | Measurement, transport, inference, policy, and switching must all fit within `Δ` | The policy checks the remaining time before TCI indication. If it is too short, the best active beam is kept until the next measurement | M5 |
 | **7. Compare methods at equal radio time and energy** | Hierarchical search needs only 16 measurements. Single-user inference at 10 mJ exceeds the 2.3 mJ saved by measuring 12 beams in place of 64 | Gains are reported as net throughput and delivered bits per joule, against P0 at its best measurement period | M1 to M5 |
 
 All predictors, from the Kalman filter and GRU to Granite TTM and Chronos-2, receive the same `Observation` record, with no data newer than time `t`, and return the same `BeamForecast` record. Differences in regret can then be attributed to the predictor.
@@ -63,13 +63,7 @@ flowchart TB
 | Beam policy | Choose the beam or a small probing set under the configured limits | `BeamForecast`, security and resource limits | `BeamDecision` |
 | Evaluator | Replay each decision against the true channel at `t + Δ` | `BeamDecision`, ground truth | Metrics by scenario, speed, and horizon |
 
-The three records passed between components are:
-
-| Record | Minimum fields |
-| --- | --- |
-| `Observation` | Timestamp, beam-measurement history, optional CSI, optional sensing state, age of each input, validity mask |
-| `BeamForecast` | Target time, predicted RSRP for every beam ID, predicted interference level, uncertainty of each, model version, inference time |
-| `BeamDecision` | Selected communication beam ID, optional sensing beam ID, Top-K shortlist, probing set, fallback level used, reason code, predicted secrecy margin |
+The fields of the three records are defined in the [records specification](specs/records.md).
 
 ## Timing budget
 

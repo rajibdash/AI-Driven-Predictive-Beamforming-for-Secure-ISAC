@@ -21,10 +21,10 @@ The value of prediction depends on how often beams are measured. If P0 measures 
 
 ![Mean regret of P0 against measurement period at 100 m NLOS, for 8, 16, and 32 elements per row](images/measurement-period.svg)
 
-Just before the next measurement, the last one is $`T_m`$ old, plus the 3.4 ms of the decision path. The horizon needed from the predictor is therefore:
+Just before the next measurement, the last one is $`T_m`$ old, plus the 4.0 ms of the decision path. The horizon needed from the predictor is therefore:
 
 ```math
-\Delta_{\max} = T_m + T_{\text{path}}, \qquad T_{\text{path}} = 3.4\ \text{ms}
+\Delta_{\max} = T_m + T_{\text{path}}, \qquad T_{\text{path}} = 4.0\ \text{ms}
 ```
 
 Mean regret of P0 at 120 km/h in NLOS:
@@ -66,7 +66,7 @@ H1, H2, and H4 are decided in the [primary condition](#operating-region), and H3
 
 For H4, some positions have no secure beam, for example when the eavesdropper is directly behind the user. With the [secrecy test of v1.0](specs/policy.md#how-secrecy-is-reported), this is calculated for about 54% of positions, so the outage cannot stay below 5% over all decisions. Three values are reported: the outage where P3 claims a secure beam (limit 5%), the share of time without a secure beam, and the total. A fallback to P0 with PDCP ciphering always counts as an outage in the total.
 
-For H3, sensing needs line of sight. At 100 m NLOS the echo loses 41 dB, the car is not detected, and P2 equals P1. H4 is decided there, so it measures the cost of the secrecy limit alone. In the blockage condition, P0 has a regret of 11.9% during blockage at a 160 ms period ([reference values](specs/measurement.md#reference-values-for-blockage)).
+For H3, sensing needs line of sight. At 100 m NLOS the echo loses 41 dB, the car is not detected, and P2 equals P1. H4 is decided there, so it measures the cost of the secrecy limit alone. In the blockage condition, P0 has a regret of 13.1% during blockage at a 160 ms period ([reference values](specs/measurement.md#reference-values-for-blockage)).
 
 The thresholds are proposed effect sizes, and are fixed after M0, before any model is trained.
 
@@ -82,7 +82,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 | --- | --- |
 | User speed | 30, 60, and 120 km/h |
 | Measurement period $`T_m`$ | 20, 40, 80, and 160 ms; decisions every 20 ms in between |
-| Prediction horizon `Δ` | Up to $`T_m`$ + 3.4 ms in simulation; set by the sampling rate for measured data |
+| Prediction horizon `Δ` | Up to $`T_m`$ + 4.0 ms in simulation; set by the sampling rate for measured data |
 | Sensing period | 10, 20, 40, and 80 ms |
 | Distance and propagation | 25, 50, 100, and 200 m; LOS, NLOS, and blockage |
 | Array | 64 elements as 8 × 8, 16 × 4, and 32 × 2 |

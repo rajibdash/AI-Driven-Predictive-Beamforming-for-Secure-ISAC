@@ -86,4 +86,4 @@ The 46 conditions combine 4 distances, 3 speeds, LOS or NLOS, and blockage or no
 
 **Why 250 more for validation:** 20 trajectories measure the regret of P0 only to ±1.4 points in the primary condition, and 250 to ±0.4 points. Models are chosen on these sets.
 
-**Why 1,000 for the test:** P0 regret varies by 3.1 percentage points between trajectories, which gives a 95% interval of about ±0.2 points. In the blockage condition, P0 regret during blockage varies by 13 points, which gives about ±0.8 points on a mean of 11.9%.
+**Why 1,000 for the test:** P0 regret varies by 3.1 percentage points between trajectories, which gives a 95% interval of about ±0.2 points. In the blockage condition, P0 regret during blockage varies by 14 points, which gives about ±0.9 points on a mean of 13.1%.

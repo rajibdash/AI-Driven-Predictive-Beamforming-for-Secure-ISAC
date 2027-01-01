@@ -29,7 +29,7 @@ Sensing history is rebuilt from earlier records of the same trajectory.
 | --- | --- | --- | --- |
 | `trajectory_id` | integer | | |
 | `created_slot` | integer | slot | `t_slot` of the input |
-| `target_slot` | integer | slot | `created_slot` + 107, or + 267 for the reserve |
+| `target_slot` | integer | slot | `created_slot` + 112, or + 272 for the reserve |
 | `mean_dbm` | `[64]` | dBm | |
 | `std_db` | `[64]` | dB | 0.5 to 15 |
 | `model_id` | text | | Name, version, and training seed. Shows the P1 model if sensing was rejected |
@@ -47,11 +47,12 @@ Interference is not forecast in v1.0.
 | `decided_slot` | integer | slot | |
 | `apply_slot` | integer | slot | First slot with the chosen beam |
 | `beam_id` | integer | beam ID | 0 to 63 |
+| `active_beams` | integer `[8]` | beam ID | Beams that a DCI can select, current beam first; −1 if fewer |
 | `allowed` | boolean `[64]` | | Result of the secrecy test; all `true` for P0 to P2 |
 | `shortlist` | integer `[4]` | beam ID | Highest mean first; −1 if fewer than four are allowed |
 | `symbols_used` | integer | symbols | Measurement and probing charged to this decision |
 | `top1_prob`, `top4_prob` | number | | 0 to 1 |
-| `secrecy_outage` | number | | Predicted for `beam_id`; 1 if `NOT_SECURE` |
+| `secrecy_outage` | number | | Predicted for `beam_id`; 1 if the reason of P3 is `NOT_SECURE`, `MODEL_CHECK`, or `AI_OFF` |
 | `data_sent` | boolean | | `false` if user data is paused |
 | `blockage_warning_slot` | integer | slot | Predicted start of a blockage; −1 without a warning. Proposed, for K5 and K6 |
 | `reason` | text | | Code from [policy.md](policy.md) |
@@ -69,7 +70,7 @@ The evaluator writes one record per decision, with the true channel. It is never
 | `blocked_share` | number | | Share of steps with full blockage |
 | `regret_blocked` | number | | Mean over steps with full blockage; 0 if there are none |
 | `interrupted_ms` | number | ms | Definition in [measurement.md](measurement.md#reference-values-for-blockage) |
-| `secure_claimed` | boolean | | `false` if the reason is `NOT_SECURE`; always `false` for P0 to P2 |
+| `secure_claimed` | boolean | | `false` if the reason is `NOT_SECURE`, `MODEL_CHECK`, or `AI_OFF`; always `false` for P0 to P2 |
 | `secrecy_outage_true` | number | | Outage probability with the true mean SINR of user and eavesdropper, before the accounting rule for a fallback |
 | `symbols_used` | integer | symbols | Copied from `BeamDecision`, plus sensing symbols |
 | `beam_before` | integer | beam ID | Beam in use just before this interval |
@@ -91,7 +92,7 @@ Records are stored as Parquet files, with one file per policy, condition, and se
 | --- | --- |
 | No future data | `rsrp_slot` and `sensing_slot` are at most `t_slot` |
 | Time order | `created_slot` < `target_slot`, and `decided_slot` < `apply_slot` |
-| Valid beam | `beam_id` is 0 to 63, and is allowed unless `reason` is `NOT_SECURE` or `LATE` |
+| Valid beam | `beam_id` is 0 to 63, and is allowed unless `reason` is `NOT_SECURE`, `LATE`, `INVALID`, `MODEL_CHECK`, or `AI_OFF` |
 | No data leak | No `trajectory_id` appears in two data sets |
 | Rejected sensing | If `sensing_valid` of the user is `false`, the forecasts of P2 and P3 equal that of P1 |
-| Honest fallback | `NOT_SECURE` has `secrecy_outage` = 1 |
+| Honest fallback | For P3, `NOT_SECURE`, `MODEL_CHECK`, and `AI_OFF` have `secrecy_outage` = 1 |

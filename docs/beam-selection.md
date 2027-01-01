@@ -58,7 +58,7 @@ flowchart TB
     D7 -->|yes| D8{{"Step 11: Time left for TCI and switching?"}}
     D6 -->|no| D8
     D8 -->|yes| S12["Step 12: Indicate TCI state, switch beam"]
-    D8 -->|no| F2["Keep current beam, start P0 search"]
+    D8 -->|no| F2["Keep best active beam until next measurement"]
     K1 --> S13["Step 13: Record regret, secrecy margin, reason code"]
     S12 --> S13
     F2 --> S13
@@ -152,7 +152,7 @@ The flowcharts above use these definitions. The numeric values are proposed and 
 | **Secrecy limit** | Secrecy outage $`P_{\text{out},b}`$ for each beam ID | At most 5% |
 | **Switching margin** | Predicted RSRP gain required to leave a beam that is still allowed | 1 dB |
 | **Secrecy infeasible** | No beam ID meets the limits, so physical-layer secrecy is not claimed for that interval | P0 beam with PDCP ciphering; counted as a secrecy outage |
-| **Deadline missed** | Remaining time is shorter than TCI indication plus beam switching | Keep current beam and start P0; counted as a fallback, and as a secrecy outage if the current beam breaks the limit |
+| **Deadline missed** | Remaining time is shorter than TCI indication plus beam switching | Keep the best active beam until the next measurement; counted as a fallback, and as a secrecy outage if the current beam breaks the limit |
 
 A current beam that breaks a limit is replaced even when the RSRP gain is below the margin.
 

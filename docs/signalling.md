@@ -5,9 +5,8 @@
 **Contents**
 
 - [Where each function runs](#where-each-function-runs)
-- [Sequence 1: configuration](#sequence-1-configuration)
-- [Sequence 2: prediction and beam switch](#sequence-2-prediction-and-beam-switch)
-- [Sequence 3: failure handling](#sequence-3-failure-handling)
+- [Signalling between the layers](#signalling-between-the-layers)
+- [Failure handling](#failure-handling)
 - [Signalling record](#signalling-record)
 - [Interface load](#interface-load)
 - [Signalling delay and prediction horizon](#signalling-delay-and-prediction-horizon)
@@ -15,9 +14,10 @@
 - [Single and multi-numerology](#single-and-multi-numerology)
 - [Uplink timing and 3GPP limits](#uplink-timing-and-3gpp-limits)
 - [Exposure of beam signalling](#exposure-of-beam-signalling)
-- [Decisions to fix before implementation](#decisions-to-fix-before-implementation)
 
-This section records which messages and interfaces the design touches, before any code is written. Each entry is marked **existing** (used as specified), **configured** (an existing message with settings chosen for this study), or **new** (no standard message identified). Entries are based on general knowledge of the specifications named, and each must be checked against the chosen release in M0.
+This page owns the messages and interfaces of the study. The [end-to-end page](end-to-end.md) shows the order of messages between device, base station, and core. Exact times are in the [measurement specification](specs/measurement.md#timing).
+
+The starting point is Release 17 with unified TCI. This section records which messages and interfaces the design touches, before any code is written. Each entry is marked **existing** (used as specified), **configured** (an existing message with settings chosen for this study), or **new** (no standard message identified). Entries are based on general knowledge of the specifications named unless stated otherwise, and each must be checked against Release 17 before the page is approved.
 
 ![Network functions and interface impact: user device, radio unit, distributed unit, central unit, RAN controllers, core, and neighbouring base station](images/network-interfaces.svg)
 
@@ -26,54 +26,74 @@ This section records which messages and interfaces the design touches, before an
 | Function | Location | Reason |
 | --- | --- | --- |
 | Sensing processing | DU, next to the fronthaul | Echo samples from the 16 receive channels need 9.1 Gbit/s at one update every 10 ms, while the resulting target track needs 64 kbit/s |
-| Trust gate, predictor, beam policy | DU | The DCI-based decision path takes about 3.4 ms, below the 10 ms lower limit of a near-RT RIC loop |
+| Trust gate, predictor, beam policy | DU | The DCI-based decision path takes about 4 ms, below the 10 ms lower limit of a near-RT RIC loop |
 | Secrecy limit, energy limit, K | Near-RT RIC or configuration | These change slowly, over 10 ms to 1 s or longer |
 | Training and model versions | Non-RT RIC and SMO | No real-time limit |
 | Beam weights | RU, stored per beam ID | Sending a 15-bit beam ID needs about 137 times less data than sending 64 weights |
 
-## Sequence 1: configuration
+## Signalling between the layers
+
+The scheduler is the meeting point of all layers. RRC (L3) sets what is possible, RLC (L2) says what is waiting, the predictor says which beam will be good, and PHY (L1) carries out the slot.
+
+![Signalling between RRC, PDCP, RLC, the MAC scheduler, the predictor, PHY, radio unit, and sensing, numbered I1 to I16](images/layer-signalling.svg)
+
+| ID | From → to | Content | When | Carried by | Change made by this study |
+| --- | --- | --- | --- | --- | --- |
+| | **L3 and scheduler** | | | | |
+| **I1** | RRC → MAC | Bearers, QoS, device capability | Connection setup | F1AP UE context setup (S8) | None |
+| **I2** | MAC → RRC | Lists of 64 TCI states, CSI-RS sets, and reports; cell load; link failure | Setup, and when a list changes | F1AP (S8) | Each narrow beam is linked to its wide beam (S17) |
+| **I15** | RRC → policy | Ciphering on or off | Setup | **None identified** | New. Without it, the policy must treat ciphering as off |
+| | **L3 and L2** | | | | |
+| **I3** | RRC → PDCP | Keys, algorithm, bearer | Setup | E1AP (S23) | None |
+| **I4** | PDCP ↔ RLC | Ciphered packets down, delivery status up | Per packet | F1-U, TS 38.425 | None |
+| | **L2 and scheduler** | | | | |
+| **I5** | RLC → MAC | Bytes waiting per bearer | Every slot | Inside the DU | None |
+| **I6** | MAC → RLC | Bytes that may be sent | Every slot with data | Inside the DU | The size follows the MCS margin of the forecast |
+| | **Predictor and scheduler** | | | | |
+| **I7** | MAC → trust gate, predictor | L1-RSRP reports with their age, active beams | Every report | `Observation` (S16) | New, internal |
+| **I8** | Policy → MAC | Beam ID, MCS margin, active set, reason | Every 20 ms, before T2 | `BeamDecision` in the beam table (S16) | New, internal |
+| | **L1 and scheduler** | | | | |
+| **I9** | MAC → PHY | Beam ID, resource blocks, MCS, DCI, data | Every slot, two slots ahead | FAPI `DL_TTI.request`, `UL_TTI.request`, `UL_DCI.request`, `TX_Data.request` (S20) | Beam ID comes from the forecast |
+| **I10** | PHY → MAC | Slot tick, HARQ-ACK, L1-RSRP, SRS, decoding result | Every slot, or on arrival | FAPI `SLOT`, `UCI`, `SRS`, `CRC`, and `RX_Data` indications (S20) | None |
+| | **L1, radio, and sensing** | | | | |
+| **I11** | Sensing → trust gate | Angle, range, and speed of user and truck | Every 80 ms | `Observation` (S16) | New, internal |
+| **I12** | PHY → RU | Samples and beam ID | Every symbol | Open fronthaul (S9) | None |
+| **I13** | RU → sensing | Echo samples of 16 channels | Every 80 ms | **None identified** (S11) | New |
+| **I14** | RU ↔ device | Downlink and uplink signals | Every slot | Uu (S1 to S7, S15, S17 to S19) | See the [record](#signalling-record) |
+| | **Management** | | | | |
+| **I16** | RIC, O&M → policy | Secrecy and energy limits, model version; counters in return | Over 10 ms to hours | E2, O1 (S12, S13, S25) | New content |
+
+Only **I13 and I15** cross an interface between separate units without a known message. I7, I8, and I11 stay inside the DU. The FAPI, F1, and E1 entries are from general knowledge and not yet checked against the documents.
+
+**One beam switch, seen from the scheduler.** Slots are counted from the narrow-beam measurement:
 
 ```mermaid
-%%{init: {"sequence": {"mirrorActors": false, "width": 120, "actorMargin": 25, "messageMargin": 26, "wrap": true}}}%%
+%%{init: {"sequence": {"mirrorActors": false, "width": 110, "actorMargin": 25, "messageMargin": 26, "wrap": true}}}%%
 sequenceDiagram
-    participant UE as User device
-    participant DU as DU
-    participant CU as CU-CP
-    participant RIC as RIC and SMO
-    UE->>CU: UE capability: reported beams, TCI timing, L1-SINR
-    RIC->>DU: O1: predictor model and version
-    RIC->>DU: E2: secrecy, sensing, and energy limits
-    CU->>DU: F1-C: UE context setup
-    DU->>CU: F1-C: cell group and CSI measurement configuration
-    CU->>UE: RRC reconfiguration: CSI-RS sets, reports, TCI states
-    UE->>CU: RRC reconfiguration complete
+    participant RRC as L3: RRC
+    participant RLC as L2: RLC
+    participant MAC as L2: MAC scheduler
+    participant AI as Predictor, policy
+    participant PHY as L1: PHY
+    RRC->>MAC: I1: bearer, QoS, device capability
+    MAC->>RRC: I2: TCI and CSI lists for the device
+    Note over RRC,PHY: Connection is set up. Measurement starts in slot 0
+    PHY->>MAC: I10, slot 9: L1-RSRP report
+    MAC->>AI: I7, slot 10: report and age
+    AI->>MAC: I8, slot 20: new beam in the beam table
+    MAC->>PHY: I9, slot 21: DCI for slot 23, on the old beam
+    PHY->>MAC: I10, slot 29: HARQ-ACK
+    RLC->>MAC: I5, slot 30: bytes waiting
+    MAC->>RLC: I6, slot 30: bytes to send
+    MAC->>PHY: I9, slot 30: data for slot 32, on the new beam
+    opt Beam is not in the active set
+        MAC->>PHY: I9: MAC CE first, in use after 28.75 ms
+    end
 ```
 
-## Sequence 2: prediction and beam switch
+Data on the old beam continues in all slots before slot 32. RRC takes no part in a beam switch. It is needed again only if the list of TCI states changes or the connection fails.
 
-```mermaid
-%%{init: {"sequence": {"mirrorActors": false, "width": 120, "actorMargin": 25, "messageMargin": 26, "wrap": true}}}%%
-sequenceDiagram
-    participant UE as User device
-    participant RU as RU
-    participant DU as DU scheduler
-    participant AI as DU predictor and policy
-    DU->>RU: Fronthaul: CSI-RS symbols with beam IDs
-    RU->>UE: CSI-RS on 8 measured beams
-    RU->>DU: Echo samples
-    UE->>DU: Two reports with 4 beams each: L1-RSRP
-    UE->>DU: Interference: L1-SINR, if supported
-    DU->>AI: Observation: RSRP history, track, ages
-    AI->>AI: Predict 64 beam IDs, apply limits
-    AI->>DU: BeamDecision: beam ID, MCS margin, reason
-    DU->>UE: DCI with TCI state
-    UE->>DU: HARQ-ACK
-    Note over UE,DU: Beam application time
-    DU->>RU: Data with the new beam ID
-    RU->>UE: Data on the new beam at t + Δ
-```
-
-## Sequence 3: failure handling
+## Failure handling
 
 ```mermaid
 %%{init: {"sequence": {"mirrorActors": false, "width": 120, "actorMargin": 25, "messageMargin": 26, "wrap": true}}}%%
@@ -84,7 +104,7 @@ sequenceDiagram
     participant CU as CU
     alt Deadline missed
         AI->>DU: No decision in time
-        DU->>UE: Keep current beam, start P0 search
+        DU->>UE: Best active beam until the next measurement
     else No allowed beam ID
         AI->>DU: Secrecy infeasible
         DU->>CU: Is PDCP ciphering active?
@@ -96,7 +116,7 @@ sequenceDiagram
     end
 ```
 
-The ciphering state is read once, when the bearer is set up, and stored in the DU. The query is drawn here to show the dependency and adds no delay to the decision.
+The ciphering state (I15) is read once, when the bearer is set up, and stored in the DU. The query is drawn here to show the dependency and adds no delay to the decision.
 
 ## Signalling record
 
@@ -136,7 +156,7 @@ S17 was checked against the Release 17 text. S18 to S25 are from general knowled
 - The switch command arrives within 1,280 ms of the last measurement.
 - The beam and its SSB stay detectable, with an SNR of at least −3 dB.
 
-A beam that is known but not active needs a MAC CE first. That takes the HARQ-ACK, 3 ms, the wait for the next SSB of up to 20 ms, and 2 ms of processing, or about 26 ms.
+A beam that is known but not active needs a MAC CE first. After the HARQ-ACK, that takes 3 ms, the wait for the next SSB of up to 20 ms, and 2 ms of processing.
 
 ## Interface load
 
@@ -155,25 +175,27 @@ Echo sizes assume 264 resource blocks, 56 symbols, and 32 bits per complex sampl
 
 ## Signalling delay and prediction horizon
 
-| Step | DCI-based switch | MAC CE-based switch |
+| Step | Beam is active: DCI | Beam is not active: MAC CE |
 | --- | ---: | ---: |
 | CSI-RS measurement | 0.125 ms | 0.125 ms |
-| Device processing and report | 1.0 ms | 1.0 ms |
+| Device processing and report | 1.125 ms | 1.125 ms |
 | Alignment with sensing | 0.25 ms | 0.25 ms |
 | Inference | 1.0 ms | 1.0 ms |
 | Beam policy | 0.1 ms | 0.1 ms |
+| Advance scheduling and next downlink slot | 0.275 ms | 0.275 ms |
 | Beam indication | 0.125 ms | 0.125 ms |
-| HARQ-ACK | 0.5 ms | 0.5 ms |
+| HARQ-ACK | 0.75 ms | 0.75 ms |
 | Beam application | 0.25 ms | 3.0 ms |
-| **Total** | **3.35 ms** | **6.1 ms** |
+| Next SSB and its processing | None | Up to 22 ms |
+| **Total** | **4.0 ms** | **28.75 ms** |
 
-**Consequence:** both paths fit a 20 ms horizon. The dominant delay is the age of the last measurement, up to 20 ms, and not inference. A DCI can only select a TCI state that is already active, so the predictor's Top-K list is also used to activate states in advance (S5).
+**Consequence:** a switch to an active beam fits a 20 ms horizon, but a switch to another beam does not. The [active set](specs/measurement.md#beams-that-can-be-used) is therefore chosen from the forecast, before a beam is needed (S5). For active beams, the dominant delay is the age of the last measurement, and not inference.
 
 ## TDD pattern and slot timing
 
 The study uses the pattern **DDDSU** at 120 kHz subcarrier spacing: three downlink slots, one special slot, and one uplink slot, repeating every 0.625 ms. The special slot has 10 downlink, 2 guard, and 2 uplink symbols. This is a proposed starting pattern.
 
-![DDDSU pattern with a legend, showing control, CSI-RS, sensing, SRS, and report positions, and one beam decision placed on the slots](images/tdd-pattern.svg)
+![DDDSU pattern with a legend, showing control, CSI-RS, sensing, SRS, and report positions](images/tdd-pattern.svg)
 
 | Property | Value | Effect on the design |
 | --- | --- | --- |
@@ -246,7 +268,7 @@ Two guard symbols therefore cover the 400 m inter-site distance. One would not w
 | **Beam report** | 14, 28, or 56 symbols after the CSI-RS, by device capability | CSI-RS in slot 0 is reported in slot 4 at 14 or 28 symbols, and in slot 9 at 56. The budget uses slot 9 | TS 38.306; TS 38.331 |
 | **HARQ-ACK** | 20 or 24 symbols of decoding at 120 kHz | Data in slots 0 and 1 is acknowledged in slot 4, and data in slots 2 and 3 in slot 9 | TS 38.214, 5.3 |
 | **Uplink grant** | 36 symbols of preparation at 120 kHz | Only grants in slots 0 and 1 reach slot 4 | TS 38.214, 6.4 |
-| **New beam** | First slot at least the configured number of symbols after the ACK; 28 assumed | Worst case 1.25 ms after the DCI, within the 1.375 ms of T3 | TS 38.214, 5.1.5 |
+| **New beam** | First slot at least the configured number of symbols after the ACK; 28 assumed | 0.75 ms after the last possible DCI (T3), and at most 1.25 ms after an earlier one | TS 38.214, 5.1.5 |
 | **Random access** | Occasions must lie within uplink symbols, or follow downlink with a gap | Every second uplink slot matches the standard PRACH slots for 120 kHz | TS 38.213, 8.1; TS 38.211, 6.3.3.2 |
 | **Uplink duty cycle** | A device may limit full-power uplink to 15% or more of the time | One user given the full 23% uplink share may have to reduce power | TS 38.306; TS 38.101-2 |
 
@@ -269,23 +291,4 @@ SRS can use 256 of the 512 symbols, or 208 when random access takes its slots. T
 
 ## Exposure of beam signalling
 
-DCI and MAC CE are not protected by PDCP ciphering. An attacker who can decode them may learn the selected TCI state, and with it the user's approximate direction. This is the signalling path behind the beam ID leakage question, and M4 measures it. Possible controls are fewer switches, a changing mapping between TCI states and beam IDs, and limits on stored logs.
-
-## Decisions to fix before implementation
-
-| Topic | Proposed starting value | Needed by |
-| --- | --- | --- |
-| Release and TCI framework | Release 17 unified TCI, DCI-based | M0 |
-| Numerology and beams | 120 kHz for all signals; 8 wide SSB beams and 64 narrow CSI-RS beams | M0 |
-| Duplex pattern | DDDSU at 120 kHz, special slot with 10 downlink, 2 guard, and 2 uplink symbols | M0 |
-| Measurement period | SSB 20 ms; CSI-RS at 20, 40, 80, and 160 ms compared | M0 |
-| Sensing period | 80 ms with tracking; 10 to 40 ms compared | M3 |
-| Predictor location | DU | M0 |
-| Device beam | Fixed wide beam first, then device beam tracking | M1 |
-| Time reference | Common slot counter; every record stores measurement and target time | M0 |
-| Record format | Versioned schema for the three records | M0 |
-| Sensing mode | A with 110 dB isolation assumed, and D with SRS | M3 |
-| SRS use | Averaged quality per beam ID; weights only at low speed | M1, M4 |
-| Antenna layout | 16 × 4 as the main case | M0 |
-| Neighbour information | None in M1 to M3; planned beam IDs in M4 | M4 |
-| Log retention | Beam IDs and tracks deleted after evaluation | M4 |
+DCI and MAC CE are not protected by PDCP ciphering. An attacker who can decode them may learn the selected TCI state, and with it the user's approximate direction. This is the signalling path behind the beam ID leakage question, and M4 measures it. Possible controls are fewer switches, a changing mapping between TCI states and beam IDs, and limits on stored logs. It is proposed to delete beam IDs and tracks after the evaluation.
