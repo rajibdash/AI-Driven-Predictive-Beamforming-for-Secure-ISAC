@@ -66,3 +66,20 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Generated data and results, kept out of Git
+/data/*
+!/data/README.md
+/results/*
+!/results/README.md
+
+# macOS
+.DS_Store

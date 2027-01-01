@@ -2,7 +2,7 @@
 
 This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. [Vendor work](docs/research-notes.md#industry-perspectives-what-vendors-are-building-and-testing) informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish its security.
 
-**Status:** Architecture, study design, and [implementation specifications](docs/specs/README.md) for the first release. No implementation or results yet.
+**Status:** Architecture, study design, and [implementation specifications](docs/specs/README.md) for the first release, in [review](docs/review-status.md). No implementation or results yet.
 
 ## Table of Contents
 
@@ -14,7 +14,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 - [Benefit for the operator](#benefit-for-the-operator)
 - [Releases](#releases)
 - [Documentation](#documentation)
-- [Planned repository structure](#planned-repository-structure)
+- [Repository structure](#repository-structure)
 - [Disclaimer](#disclaimer)
 - [Citation](#citation)
 - [License](#license)
@@ -136,7 +136,7 @@ These are upper limits that assume perfect prediction. [Operator benefits](docs/
 
 Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists each work item with its dependencies and completion test, and the [evaluation plan](docs/evaluation.md) gives the hypotheses, metrics, and graphs.
 
-**To follow or join the work:** there is no code to run yet. Implementation starts with work items M0.1 to M0.4 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
+**To follow or join the work:** there is no code to run yet. The documents are being reviewed page by page ([review status](docs/review-status.md)). After approval, implementation starts with work items M0.1 to M0.4 of the [work breakdown](docs/roadmap.md#work-breakdown). The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
 
 ## Documentation
 
@@ -160,26 +160,38 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 | [Research notes](docs/research-notes.md) | Prior work, vendor activities, and open questions |
 | **Specifications** | |
 | [Implementation specifications](docs/specs/README.md) | Exact values for v1.0. If another page differs, the specifications apply to v1.0 |
+| [Design decisions](docs/decisions/README.md) | Confirmed decisions with reasons |
+| [Review status](docs/review-status.md) | What has been checked, what is approved, and known open points |
 
-## Planned repository structure
+## Repository structure
 
-Of these folders, only `docs/` with `docs/images/` and `docs/specs/` exists today.
+The folders exist, but they contain only descriptions and no code. Each one names its task, input, output, specification, and work items.
 
 ```text
-configs/            Scenario, model, and policy settings
-src/
-  scenarios/        Sionna, DeepMIMO, and DeepSense adapters
-  observations/     Features, time alignment, and sensing noise
-  trust/            Sensing checks and fallback rules
-  predictors/       Baselines and open-model adapters
-  policies/         P0 to P3 beam selection
-  evaluation/       Metrics, ablations, and reports
-tests/              Interface, metric, and data-leakage tests
-docs/               Design, analysis, and plan, one file per topic
-docs/images/        Illustrations
-docs/specs/         Implementation specifications for v1.0
-docs/decisions/     Architecture decision records
+configs/                 Settings for each run
+data/                    Generated and downloaded data, not in Git
+docs/                    Design, analysis, and plan
+  decisions/             Log of confirmed decisions
+  images/                Illustrations
+  specs/                 Exact values for v1.0
+  review-status.md       What has been checked and approved
+experiments/             One experiment per hypothesis
+reports/                 Graphs and text for each release
+results/                 Output of each run, not in Git
+src/secure_isac/
+  records/               Data formats passed between the parts
+  radio/                 Codebook, link, SINR, secrecy, and energy
+  timing/                Slots, TDD pattern, and deadlines
+  scenarios/             Road, movement, channel, and eavesdropper
+  observations/          Beam reports and sensing with errors
+  trust/                 Tracking and acceptance of sensing
+  predictors/            Baselines, GRU, and later open models
+  policies/              P0 to P3 beam selection
+  evaluation/            Comparison with the true channel
+tests/                   Unit, reference, and corner case tests
 ```
+
+Start with [src](src/README.md) for the code layout, and [CONTRIBUTING](CONTRIBUTING.md) for the way of working.
 
 ## Disclaimer
 
@@ -197,7 +209,7 @@ Corrections and suggestions are welcome through [GitHub issues](https://github.c
 
 If you use the architecture, roadmap, or evaluation method described here, please cite this repository:
 
-> R. K. Dash, "AI-Driven Predictive Beamforming for Secure ISAC: Architecture and Study Design," GitHub repository, 2027. [Online]. Available: https://github.com/rajibdash/AI-Driven-Predictive-Beamforming-for-Secure-ISAC
+> Rajib Ku. Dash, "AI-Driven Predictive Beamforming for Secure ISAC: Architecture and Study Design," GitHub repository, 2027. [Online]. Available: https://github.com/rajibdash/AI-Driven-Predictive-Beamforming-for-Secure-ISAC
 
 ```bibtex
 @misc{dash2027secureisac,

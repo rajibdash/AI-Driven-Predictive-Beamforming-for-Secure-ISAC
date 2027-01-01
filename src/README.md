@@ -1,0 +1,29 @@
+# Source code
+
+**Status:** planned. This folder contains no code yet.
+
+All code goes into one Python package, `secure_isac`. Each subfolder has one task and passes [records](../docs/specs/records.md) to the next:
+
+```text
+scenarios -> observations -> trust -> predictors -> policies -> evaluation
+                 uses: radio, timing, records
+```
+
+| Folder | Task | Work items |
+| --- | --- | --- |
+| [records](secure_isac/records/README.md) | Data formats passed between the parts | M0.2 |
+| [radio](secure_isac/radio/README.md) | Codebook, link, SINR, secrecy, and energy functions | M0.3, M0.4 |
+| [timing](secure_isac/timing/README.md) | Slots, TDD pattern, and deadlines | M0.6 |
+| [scenarios](secure_isac/scenarios/README.md) | Road, movement, channel, blockage, and eavesdropper | M0.5, M1.2, M4.1 |
+| [observations](secure_isac/observations/README.md) | What the network can measure, with errors | M3.1 |
+| [trust](secure_isac/trust/README.md) | Tracking and acceptance of sensing | M3.2 |
+| [predictors](secure_isac/predictors/README.md) | Forecast of RSRP for 64 beam IDs | M1.3, M1.4, M3.3 |
+| [policies](secure_isac/policies/README.md) | P0 to P3 | M1.1, M1.5, M4.2, M4.3 |
+| [evaluation](secure_isac/evaluation/README.md) | Comparison with the true channel | M0.7 |
+
+## Rules
+
+1. **No access to the truth.** `trust`, `predictors`, and `policies` must not import `scenarios` or `evaluation`. They see only an `Observation`.
+2. **One direction.** A part uses only the parts before it, and `radio`, `timing`, and `records`.
+3. **No hidden values.** Numbers come from [configs](../configs/README.md), which follow the [specifications](../docs/specs/README.md).
+4. **Fixed seeds.** Every random value comes from a generator that is passed in.

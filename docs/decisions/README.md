@@ -1,0 +1,18 @@
+# Design decisions
+
+This log records decisions that Rajib Kumar Dash has confirmed. Proposals that are still open are listed in the [review status](../review-status.md).
+
+| ID | Decision | Reason | Details | Date |
+| --- | --- | --- | --- | --- |
+| **D1** | If no beam is secure, use the P0 beam with PDCP ciphering, and count a secrecy outage | The two protections are independent, and a stop would be a certain outage | [Reasons](../beam-selection.md#why-transmission-continues-when-no-beam-id-is-secure) | 2027-01-01 |
+| **D2** | The 5% secrecy limit applies where a secure beam exists. The remaining share is reported | No policy can meet the limit where no beam is secure | [Policy](../specs/policy.md#how-secrecy-is-reported) | 2027-01-01 |
+| **D3** | Straight road, with the base station at 10 m height | Simplest case for the first release | [Scenario](../specs/scenario.md) | 2027-01-01 |
+| **D4** | One fixed eavesdropper, 5 m behind the road | Simplest case that tests the policy | [Scenario](../specs/scenario.md#eavesdropper) | 2027-01-01 |
+| **D5** | Test sensing (H3) in LOS with blockage, by regret during blockage | The echo is too weak in NLOS | [Evaluation](../evaluation.md#research-questions-and-hypotheses) | 2027-01-01 |
+| **D6** | The eavesdropper has its own shadowing, and the policy adds a reflection allowance tuned on validation data | Without it, the real outage exceeds the limit | [Secrecy test](../specs/policy.md#secrecy-test) | 2027-01-01 |
+| **D7** | No probing or search between measurements when H1 is decided | A search every 20 ms costs as much as P0 at its shortest period | [Settings](../specs/policy.md#main-and-extended-setting) | 2027-01-01 |
+| **D8** | Analog beamforming in v1.0, and 32 baseband ports in v2.0 | Keeps the first release simple | [Comparison](../system-budgets.md#variant-with-32-baseband-ports) | 2027-01-01 |
+| **D9** | The truck is ambiguous only if it fits the user's track, and a hidden user is predicted for up to 1.5 s | The first rules rejected sensing when it was needed | [Trust gate](../specs/sensing.md#tracking-and-trust-gate) | 2027-01-01 |
+| **D10** | The model receives the sensing state at decision time. Without accepted sensing, P2 and P3 use the P1 model | Newer data, and equal results without sensing | [Predictor](../specs/predictor.md) | 2027-01-01 |
+
+**To add a decision:** use the next ID, and give the reason and a link to the page that contains the value. A changed decision gets a new row that names the old one. Old rows stay.
