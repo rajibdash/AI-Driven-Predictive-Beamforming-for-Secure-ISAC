@@ -2,13 +2,14 @@
 
 This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. Vendor work below informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish its security.
 
-**Status:** Architecture and study design. No implementation or results yet.
+**Status:** Architecture, study design, and [implementation specifications](docs/specs/README.md) for the first release. No implementation or results yet.
 
 ## Table of Contents
 
 - [Research problem and objectives](#research-problem-and-objectives)
   - [Operating region](#operating-region)
 - [Use cases and corner cases](#use-cases-and-corner-cases)
+- [Implementation specifications (separate files)](docs/specs/README.md)
 - [Architecture](#architecture)
   - [ISAC sensing modes](#isac-sensing-modes)
   - [ISAC beamforming modes](#isac-beamforming-modes)
@@ -59,7 +60,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 | Measure beams less often without losing rate | P1 against P0 | At a 160 ms measurement period: at least 50% lower mean regret than P0 at the same period, and net throughput above P0 at its best period | M1 |
 | Identify a suitable open model | Granite TTM and Chronos-2 against a GRU | At least 10% and 0.5 percentage points lower mean regret at equal latency | M2 |
 | Determine when sensing repays its cost | P2 against P1 | At least 25% shorter interruptions under blockage, with no loss of net throughput after sensing is charged | M3 |
-| Keep communication confidential | P3 against P2 | Secrecy outage at or below 5% with forecast error included, and at most 10% throughput loss | M4 |
+| Keep communication confidential | P3 against P2 | Secrecy outage at or below 5% where a secure beam exists, with forecast error included, and at most 10% throughput loss. The share of time without a secure beam is reported separately | M4 |
 | Limit what others learn from sensing | P3 against P2 | Adversary's target-position error, reported with the legitimate sensing error | M4 |
 | Act before the beam is needed | Full decision path | 99th percentile time below `Δ`, with energy per decision reported | M5 |
 
@@ -90,7 +91,7 @@ Mean regret of P0 at 120 km/h in NLOS:
 | 200 m | 16 | 0.0% | 0.3% | 1.2% | 4.1% |
 | 200 m | 32 | 0.1% | 1.3% | 4.3% | 12.6% |
 
-These values are calculated for a user moving across the beams, with one path and no noise or blockage.
+These values are calculated for a user moving across the beams, with one path and no noise or blockage. They show the trend. The [specified road scenario](docs/specs/measurement.md#reference-values-for-p0) adds reflections, measurement errors, and search errors, and gives 9.6% for the primary condition.
 
 | Role in the study | Conditions |
 | --- | --- |
@@ -135,7 +136,7 @@ Corner cases test the policy where its assumptions fail. Each one becomes an aut
 | **CC4** | Two targets fit the user equally well | Sensing is masked | Output equals P1 | v1.0 |
 | **CC5** | Sensing data is too old | Sensing is masked | Output equals P1, with the age in the reason code | v1.0 |
 | **CC6** | False SRS or spoofed sensing | Input is rejected when angle and track disagree | False beam ID is not selected; detection rate is reported | v2.0 |
-| **CC7** | User lies between two beams | Current beam is kept below a 3 dB gain | No repeated switching | v1.0 |
+| **CC7** | User lies between two beams | Current beam is kept below a 1 dB gain | No repeated switching | v1.0 |
 | **CC8** | Very close user: at 20 m and 120 km/h, a beam of the 16 × 4 array lasts 66 ms | Horizon is shortened | No forecast is used beyond the beam's life | v1.0 |
 | **CC9** | Prediction misses T2 | Older valid forecast, otherwise current beam | No slot decision is lost | v1.0 |
 | **CC10** | HARQ-ACK for the beam switch is missing | DCI is sent again on the old beam, then on the new one, then P0 | Contact is restored whether the DCI or the ACK was lost | v1.0 |
@@ -158,7 +159,7 @@ Each principle follows from a property of predictive beamforming for secure ISAC
 | --- | --- | --- | --- |
 | **1. Predict averaged RSRP per beam ID, not instantaneous CSI** | At 120 km/h the channel phase changes within 0.14 ms, but at 100 m a beam stays valid for 664 ms with 8 elements and 166 ms with 32 | The predictor outputs the mean and deviation of L1-RSRP at `t + Δ`, for `Δ` up to the measurement period plus the decision path | M1 |
 | **2. Forecast all 64 beam IDs, then select** | The strongest beam may fail the secrecy limit, as beam 19 does in the [worked example](#how-the-beam-id-is-chosen) | The predictor never selects a beam. The policy ranks the 64 forecasts, applies the limits, and picks the best allowed ID | M1, M4 |
-| **3. Use sensing only when it improves the beam decision** | Sensing for 0.5 ms takes 6.7% of downlink symbols if repeated every 10 ms, and 0.84% every 80 ms. A 3° angle error costs 0.6 dB with 8 elements and 14.6 dB with 32 | Sensing enters the predictor only if it is fresh, consistent with the track, and matched to the user. A geometric beam ID also needs line of sight and an angle error below a quarter of the beamwidth | M3 |
+| **3. Use sensing only when it improves the beam decision** | Sensing with 56 symbols takes 6.7% of downlink symbols if repeated every 10 ms, and 0.84% every 80 ms. A 3° angle error costs 0.6 dB with 8 elements and 14.6 dB with 32 | Sensing enters the predictor only if it is fresh, consistent with the track, and matched to the user. A geometric beam ID also needs line of sight and an angle error below a quarter of the beamwidth | M3 |
 | **4. Apply secrecy as a limit on each beam ID** | At 100 m NLOS, 5% secrecy outage at 1 bit/s/Hz requires the eavesdropper's mean SINR to be 8.5 dB below the user's with a perfect forecast, and 11.7 dB with a 3 dB forecast error | Beam IDs with $`P_{\text{out},b} > \epsilon`$ are removed before the rate is maximized, so a higher rate cannot compensate for lost secrecy | M4 |
 | **5. Share power and beam direction between functions explicitly** | With $`\alpha = 0.8`$, a separate sensing stream towards the user limits user SINR to 6 dB. Sensing with the user's own signal avoids this. Illuminating a target that is also the eavesdropper raises its SINR | The data signal is reused for sensing when the user is the target. Otherwise $`\alpha`$ is chosen subject to the user SINR, sensing error, and secrecy limits together | M3, M4 |
 | **6. Finish the decision before the beam is needed** | Measurement, transport, inference, policy, and switching must all fit within `Δ` | The policy checks the remaining time before TCI indication. If it is too short, the current beam is kept and the P0 search starts | M5 |
@@ -450,7 +451,7 @@ The flowcharts above use these definitions. The numeric values are proposed and 
 | **Top-1 probability** | Probability that the top allowed beam ID is the best allowed ID at `t + Δ`, from the forecast mean and deviation | Select directly at 0.9 or above |
 | **Top-K probability** | Probability that the shortlist contains the best ID | Probe the shortlist at 0.9 or above, otherwise search |
 | **Secrecy limit** | Secrecy outage $`P_{\text{out},b}`$ for each beam ID | At most 5% |
-| **Switching margin** | Predicted RSRP gain required to leave a beam that is still allowed | 3 dB |
+| **Switching margin** | Predicted RSRP gain required to leave a beam that is still allowed | 1 dB |
 | **Secrecy infeasible** | No beam ID meets the limits, so physical-layer secrecy is not claimed for that interval | P0 beam with PDCP ciphering; counted as a secrecy outage |
 | **Deadline missed** | Remaining time is shorter than TCI indication plus beam switching | Keep current beam and start P0; counted as a fallback, and as a secrecy outage if the current beam breaks the limit |
 
@@ -483,7 +484,7 @@ When secrecy is infeasible, the policy transmits on the P0 beam with PDCP cipher
 | 19 | −86 dBm | −79 dBm | 680 Mbps | 9% | Highest rate, but breaks the secrecy limit |
 | 20 | −91 dBm | −84 dBm | 540 Mbps | 4% | Allowed backup |
 
-P0 stays on beam 17, because it is the strongest when measured. Its predicted RSRP is 7 dB below beam 18, so the 3 dB switching margin is met. P1 or P2 would choose beam 19 if their forecast matched this table. P3 chooses beam 18 and gives up 60 Mbps to meet the secrecy limit. The example shows three separate effects to measure: prediction gain, sensing gain, and security cost.
+P0 stays on beam 17, because it is the strongest when measured. Its predicted RSRP is 7 dB below beam 18, so the 1 dB switching margin is met. P1 or P2 would choose beam 19 if their forecast matched this table. P3 chooses beam 18 and gives up 60 Mbps to meet the secrecy limit. The example shows three separate effects to measure: prediction gain, sensing gain, and security cost.
 
 ### Cross-layer design
 
@@ -600,7 +601,7 @@ For monostatic sensing with target cross-section $`\sigma`$, the received echo p
 P_{\text{echo}} = \frac{P_{\text{tx}}\, G_{\text{tx}}\, G_{\text{rx}}\, \lambda^2\, \sigma}{(4\pi)^3\, R^4\, L}
 ```
 
-With $`\sigma`$ = 10 dBsm (vehicle) and base-station array gain on transmit and receive, the echo is −64.2 dBm at 50 m, −76.3 dBm at 100 m, and −88.3 dBm at 200 m. Coherent processing over $`T_s`$ = 0.5 ms adds 53 dB against noise. A beam error is counted twice, because it reduces both transmit and receive gain. The resulting echo SINR, with self-interference and clutter, is given in the [SINR evaluation](#sinr-evaluation-for-beam-id-selection).
+With $`\sigma`$ = 10 dBsm (vehicle) and base-station array gain on transmit and receive, the echo is −64.2 dBm at 50 m, −76.3 dBm at 100 m, and −88.3 dBm at 200 m. Coherent processing of 56 symbols, or $`T_s`$ = 0.5 ms in total, adds 53 dB against noise. A beam error is counted twice, because it reduces both transmit and receive gain. The resulting echo SINR, with self-interference and clutter, is given in the [SINR evaluation](#sinr-evaluation-for-beam-id-selection).
 
 #### Secrecy link budget
 
@@ -643,7 +644,7 @@ One beam measurement occupies one OFDM symbol (8.93 µs including the average cy
 | 12 (8 measured + Top-4) | 0.5% | 2.1% |
 | 8 (direct selection) | 0.4% | 1.4% |
 
-**Design consequence:** moving from 16 to 12 beams saves less than 1% of radio time in both cases. The saving comes from measuring less often: a 64-beam sweep takes 3.85% of downlink symbols every 20 ms, and 0.48% every 160 ms. Sensing for 0.5 ms every 10 ms takes 6.7%, which exceeds that saving, while sensing every 80 ms takes 0.84%. The sensing period is therefore studied together with the measurement period.
+**Design consequence:** moving from 16 to 12 beams saves less than 1% of radio time in both cases. The saving comes from measuring less often: a 64-beam sweep takes 3.85% of downlink symbols every 20 ms, and 0.48% every 160 ms. Sensing with 56 symbols every 10 ms takes 6.7%, which exceeds that saving, while sensing every 80 ms takes 0.84%. The sensing period is therefore studied together with the measurement period.
 
 #### Energy budget
 
@@ -662,7 +663,7 @@ With 1 W transmit power and 20% amplifier efficiency, the amplifier draws 5 W:
 | One beam measurement | 0.045 mJ |
 | Saving, 64 to 12 beams | 2.3 mJ |
 | Saving, 16 to 12 beams | 0.18 mJ |
-| Dedicated sensing, 0.5 ms | 2.5 mJ |
+| Dedicated sensing, 56 symbols | 2.5 mJ |
 | Inference on a 10 W processor for 1 ms, one user | 10 mJ |
 | The same inference, if a batch of 64 users takes the same time | 0.16 mJ per user |
 
@@ -732,7 +733,11 @@ Assumptions: 110 dB isolation, and clutter residue 30 dB below the echo (clutter
 | 100 m | 1.2 dB | 54.2 dB | 30.0 dB | 0.18° |
 | 200 m | −10.8 dB | 42.2 dB | 29.7 dB | 0.18° |
 
-**Consequence:** up to 200 m, clutter suppression limits sensing, not transmit power. The 0.18° bound is far below the quarter-beamwidth limit of 3.2°, so a longer sensing period can be tested to reduce the overhead. Low-speed targets are harder, because Doppler suppression is weaker for them.
+**Consequence:** up to 200 m, clutter suppression limits sensing, not transmit power. The 0.18° bound is far below the quarter-beamwidth limit of 3.2°, so a longer sensing period can be tested to reduce the overhead. Targets with little movement towards or away from the base station are harder, because they cannot be separated from static clutter.
+
+**Sensing signal:** the 56 symbols are spread over 14 TDD periods, or 8.75 ms. If they were sent together in 0.5 ms, a car passing at 120 km/h would be hidden in clutter for 59% of its path. Spreading reduces this to 3%, with the same number of symbols.
+
+**Detection classes:** after processing, an echo SINR of 20 dB or more is good, 13 to 20 dB is poor, and below 13 dB is bad. The [sensing specification](docs/specs/sensing.md#echo-sinr-classes-at-the-base-station) gives the detection probability for each class, and the effect of rain, foliage, clutter, and blocked view.
 
 #### Eavesdropper SINR and the allowed beam IDs
 
@@ -761,7 +766,7 @@ The columns give the highest allowed mean eavesdropper SINR. At 200 m NLOS the u
 | Package | SINR quantity evaluated | Proposed criterion |
 | --- | --- | --- |
 | **M0** | Simulated against calculated user, echo, and eavesdropper SINR | Within 0.5 dB on a single-path channel |
-| **M1** | SINR loss: best beam ID minus selected beam ID at `t + Δ` | Mean at most 0.25 dB in the primary condition, equal to about 2.4% rate loss |
+| **M1** | SINR loss: best beam ID minus selected beam ID at `t + Δ` | Mean at most 0.3 dB in the primary condition, equal to about 2.8% rate loss |
 | **M2** | Error deviation $`\sigma_\gamma`$ of forecast SINR, with and without interference input | At most 3 dB, which needs a 3.8 dB MCS back-off |
 | **M3** | User SINR during blockage; echo SINR against clutter level | Interruption time at least 25% shorter with P2 than with P1 |
 | **M4** | User-to-eavesdropper SINR gap for every selected beam ID; effect of $`\alpha`$, $`\kappa_e`$, and power control | Gap meets the table above in at least 95% of decisions |
@@ -897,7 +902,7 @@ A longer period lowers $`O_{\text{BM}}`$ and raises $`\bar\rho`$. For 16 element
 | 80 ms | 0.96% | 3.1% | 96.0% | 99.0% |
 | 160 ms | 0.48% | 10.2% | 89.4% | **99.5%** |
 
-- **Consequence:** P0 is best at 40 ms. Prediction at 160 ms can add at most 2.4%, and only if its regret stays below 2.4%. These two numbers set the target of H1.
+- **Consequence:** P0 is best at 40 ms. Prediction at 160 ms can add at most 2.4%, and only if its regret stays below 2.4%. The road scenario gives a similar limit of 2.8%, which is the target of H1b.
 
 #### RLC and PDCP: effect of an outage
 
@@ -924,11 +929,11 @@ Above peak MCS, $`1+\gamma`$ is replaced by $`2^{7.4}`$. The policy knows only a
 P_{\text{out},b} = \int p\left(10^{(\hat\gamma_{u,b} + \sigma_\gamma z)/10}\right) \frac{e^{-z^2/2}}{\sqrt{2\pi}}\, dz \;\le\; \epsilon
 ```
 
-The integral is solved once, and stored as a table of the highest allowed $`\bar\gamma_{e,b}`$ for each pair of $`\hat\gamma`$ and $`\sigma_\gamma`$. At run time the test is a table lookup per beam ID.
+The integral is solved once, and stored as a table of the highest allowed $`\bar\gamma_{e,b}`$ for each pair of $`\hat\gamma`$ and $`\sigma_\gamma`$. At run time the test is a table lookup per beam ID. When the eavesdropper's position is also uncertain, as in v1.0, the average is taken over both errors with [random samples](docs/specs/policy.md#secrecy-test).
 
 - **Example:** at 100 m NLOS the user SINR is 8.2 dB. For $`r_{\min}`$ = 1 bit/s/Hz and $`\epsilon`$ = 5%, the eavesdropper's mean SINR must be at most −0.3 dB with a perfect forecast, and −3.5 dB with a 3 dB error.
 - **If the error is ignored,** the real outage at a 3 dB error is 13.3% and not 5%.
-- **Consequence:** a longer measurement period raises $`\sigma_\gamma`$, which removes more beam IDs. Better prediction therefore improves secrecy as well as rate. An uncertain eavesdropper position is a second error, added in the same way in M4.
+- **Consequence:** a longer measurement period raises $`\sigma_\gamma`$, which removes more beam IDs. Better prediction therefore improves secrecy as well as rate. An uncertain eavesdropper position is a second error, and is added in the same way.
 
 ### Signalling and interface impact
 
@@ -1411,7 +1416,7 @@ These are starting assumptions, open to change as evidence arrives.
 | Deployment | Vehicular, one base station, one served user who is also the sensed target | Strong mobility effect, and the closest match to prior work and public data |
 | Prediction target | Per-beam RSRP or rate, then rank the beams | Supports regret and Top-K metrics, and suits forecasting models better than raw beam indices |
 | Sensing input | Target range, angle, and velocity, before raw echoes | Easier to audit, and noise can be controlled |
-| First eavesdropper | One passive eavesdropper with a statistical location | Simplest case that still tests the policy |
+| First eavesdropper | One passive, fixed eavesdropper 5 m behind the road, known to within 3 m | Simplest case that still tests the policy |
 | Inference location | RAN edge | Keeps transport delay out of the critical path |
 | Model order | Simple baselines first, foundation models later | A large model has to justify its latency and energy cost |
 
@@ -1511,7 +1516,7 @@ Prediction can avoid an interruption only if it sees the blockage coming, which 
 | **Less measurement** | More uplink capacity, and lower device effort | Up to 9.4% of uplink symbols for 64 users on different beams, against P0 at 40 ms | M1, M2 |
 | **Narrow beams become practical** | 32 elements per row can be used for moving users | Up to 4.6% downlink rate at 100 m, 6.0% at 50 m | M1 |
 | **Shorter interruptions** | The beam changes before a blocked path fails | Up to 85 ms per blockage at a 160 ms period | M3 |
-| **Added confidentiality** | Beams that expose a user are avoided, in addition to encryption | Secrecy outage at or below 5% | M4 |
+| **Added confidentiality** | Beams that expose a user are avoided, in addition to encryption | Secrecy outage at or below 5% where a secure beam exists | M4 |
 | **Sensing as a service** | The same sites can supply target position and motion | Angle error against throughput given up | M3, M4 |
 | **Lower rollout risk** | Conventional beam management takes over when prediction is unsure | Fallback rate, KPI change during fallback | M5 |
 
@@ -1588,7 +1593,7 @@ The first release is a **thin but complete version** of the whole idea: from mea
 
 | Milestone | Objective | What is delivered | Complete when | Decision that follows |
 | --- | --- | --- | --- | --- |
-| **v0.1 Trusted evaluation** (M0) | Calculate the true best beam at `t + Δ` and score any policy | Codebook, channel, slot timing, metrics, tests | Budget functions match the README within 0.1 dB, the simulated channel matches them within 0.5 dB, the P0 table of the operating region is reproduced, and CC14 passes | Is the simulator correct enough to compare policies? |
+| **v0.1 Trusted evaluation** (M0) | Calculate the true best beam at `t + Δ` and score any policy | Codebook, channel, slot timing, metrics, tests | Budget functions match the README within 0.1 dB, the simulated channel matches them within 0.5 dB, the [P0 reference values](docs/specs/measurement.md#reference-values-for-p0) are reproduced within 0.5 points, and CC14 passes | Is the simulator correct enough to compare policies? |
 | **v0.2 Prediction from history** (M1) | Find out how much RSRP history alone improves the beam choice | P0, P1, baselines, GRU, selection logic | H1 is tested with five seeds and 95% intervals on unseen trajectories | Which predictor and measurement period go into v1.0? |
 | **v1.0 Secure sensing-aided beam** (M3 and M4, first part) | Show the gain from sensing and the cost of secrecy in one scenario | P2, P3, trust gate, eavesdropper model, report | P0 to P3 are compared on UC1 to UC4, and all v1.0 corner cases pass | At which angle error and sensing period does sensing stop helping? |
 | **v1.1 Open models** (M2) | Find out whether pretraining beats the GRU | Granite TTM and Chronos-2 adapters | H2 is tested at equal latency | Keep the GRU or change the model? |
@@ -1613,7 +1618,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M0.6** | Slot timing with DDDSU and uplink limits | 5 | M0.2 | Slot assignments match the [uplink table](#uplink-timing-and-3gpp-limits) |
 | **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | M0.4, M0.5 | Single-path test matches the analytical result |
 | | **v0.1 subtotal** | **34** | | |
-| **M1.1** | P0 with exhaustive and hierarchical search | 5 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the operating region table |
+| **M1.1** | P0 with exhaustive and hierarchical search | 5 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the [P0 reference values](docs/specs/measurement.md#reference-values-for-p0) |
 | **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | M0.5 | No trajectory is shared between splits |
 | **M1.3** | Last-best beam and Kalman filter | 3 | M1.2 | Reference regret is reported |
 | **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | M1.2 | Trains from a fixed seed, calibration is reported |
@@ -1679,10 +1684,14 @@ The weight shows how much each package contributes to the [working question](#wo
 | **M1** | How well can future beam quality be predicted from communication history? | H1: at a 160 ms period, P1 has at least 50% lower mean regret than P0 (H1a), and higher net throughput than P0 at its best period (H1b) | 20% |
 | **M2** | Does pretraining improve prediction at equal latency? | H2: a pretrained open model has at least 10%, and at least 0.5 percentage points, lower mean regret than a GRU at a 160 ms period | 10% |
 | **M3** | When does sensing improve beam ID selection? | H3: under blockage at a 160 ms period, P2 has at least 25% shorter mean interruptions than P1, with no lower net throughput after sensing is charged | 25% |
-| **M4** | What is the trade-off between secrecy, throughput, and sensing quality? | H4: P3 keeps secrecy outage at or below 5%, with forecast error included, at no more than 10% throughput loss against P2 | 20% |
+| **M4** | What is the trade-off between secrecy, throughput, and sensing quality? | H4: where a secure beam exists, P3 keeps secrecy outage at or below 5%, with forecast error included, at no more than 10% throughput loss against P2 | 20% |
 | **M5** | Can the selected method run within the beam-application deadline? | H5: the 99th percentile end-to-end time is shorter than the prediction horizon | 10% |
 
-H1 to H4 are decided in the [primary condition](#operating-region), with blockage added for H3. H5 is decided on the named hardware. Other conditions are reported, but do not change the verdict. For H1, a 50% reduction means going from 10.2% to 5.1% regret, and H1b needs at most 2.4%. H1a shows that prediction works, and H1b that it is worth using. The thresholds are proposed effect sizes, and are fixed after M0, before any model is trained.
+H1 to H4 are decided in the [primary condition](#operating-region), with blockage added for H3. H5 is decided on the named hardware. Other conditions are reported, but do not change the verdict. For H1, a 50% reduction means going from 9.6% to 4.8% regret, and H1b needs at most 2.8%. H1a shows that prediction works, and H1b that it is worth using.
+
+For H4, some positions have no secure beam, for example when the eavesdropper is directly behind the user. This is the case in 17% of positions with the 16 × 4 array and 8% with 32 × 2, so no policy could keep the outage below 5% over all decisions. Three values are reported: the outage where P3 claims a secure beam (limit 5%), the share of time without a secure beam, and the total. A fallback to P0 with PDCP ciphering always counts as an outage in the total.
+
+The thresholds are proposed effect sizes, and are fixed after M0, before any model is trained.
 
 ### Common experimental method
 
@@ -1791,6 +1800,7 @@ src/
   evaluation/       Metrics, ablations, and reports
 tests/              Interface, metric, and data-leakage tests
 docs/images/        Illustrations used in this README
+docs/specs/         Implementation specifications for v1.0
 docs/decisions/     Architecture decision records
 ```
 
