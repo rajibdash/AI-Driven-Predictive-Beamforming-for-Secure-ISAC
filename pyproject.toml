@@ -28,3 +28,25 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "NPY"]
+
+[tool.mypy]
+files = ["src"]
+python_version = "3.12"
+check_untyped_defs = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+strict_equality = true
+
+[[tool.mypy.overrides]]
+# These packages have no type information
+module = ["pyarrow.*", "yaml.*"]
+ignore_missing_imports = true
+
+[tool.coverage.run]
+branch = true
+source_pkgs = ["secure_isac"]
+
+[tool.coverage.report]
+show_missing = true
+skip_covered = true
+exclude_also = ["raise NotImplementedError", "if __name__ == .__main__.:"]

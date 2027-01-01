@@ -83,3 +83,8 @@ __pycache__/
 
 # macOS
 .DS_Store
+
+# Type check and coverage
+.mypy_cache/
+.coverage
+coverage.xml

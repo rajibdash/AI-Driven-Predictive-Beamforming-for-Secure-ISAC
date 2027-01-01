@@ -34,8 +34,8 @@ def user_movement(scenario: config.Scenario, rng):
         x.append(x[-1] + (speed[-2] + speed[-1]) / 2 * dt)
         acceleration = keep * acceleration + renew * rng.normal()
     # The loop ends one step behind the evaluated path.
-    x, speed = np.array(x[:-1]), np.array(speed[:-1])
-    return x - x[first_step] - length / 2, speed, first_step
+    position = np.array(x[:-1])
+    return position - position[first_step] - length / 2, np.array(speed[:-1]), first_step
 
 
 def shadow(blocker: config.Blocker, distance_m):

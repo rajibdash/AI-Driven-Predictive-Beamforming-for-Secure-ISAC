@@ -79,6 +79,11 @@ The core is a library with a plain C interface. Python calls it through `ctypes`
 
 | Function | Input | Output | Called |
 | --- | --- | --- | --- |
+| Slot rules: `bc_slot_kind`, `bc_report_slot`, `bc_ack_slot`, `bc_uplink_data_slot`, `bc_use_slot`, `bc_derive_switch`, `bc_apply_slot` | Slot settings, slot number | Slot of the report, HARQ-ACK, uplink data, or beam change | Every beam change |
+| `bc_is_late` | Slot settings, margin, slot of the decision, slot of the use | Late or not | Every decision |
+| [Slot timer](../cpp/README.md#slot-timer): `bc_slot_timer_start`, `bc_slot_timer_wait`, `bc_slot_timer_tick`, `bc_slot_timer_finish` | Time now, state of the timer | Slot and frame number, missed slots, decision time, work over budget | Every slot |
+| `bc_unwrap_slot` | Expected slot, frame and slot number of the PHY | Slot count | Every slot indication |
+| `bc_gru_forecast`, `bc_gru_work_size` | Weights, report history, time to the forecast | 64 means, 64 deviations | Every forecast |
 | `bc_check_forecast` | 64 means, 64 deviations, target slot, expected slot | Valid or not | Every forecast |
 | `bc_model_check_update` | Normalized error, state of the window | New state: pass or fail | Every measurement |
 | `bc_secrecy_table` | Eavesdropper SINR for 64 beams × 256 positions, 256 normal values, limits | 64 × 59 table | New eavesdropper position |
@@ -86,8 +91,8 @@ The core is a library with a plain C interface. Python calls it through `ctypes`
 
 **Rules for the core**
 
-1. `bc_decide` allocates no memory, takes no lock, reads no file or clock, and has a fixed upper number of steps. The current slot is an input.
-2. It keeps no state of its own. Several users can be handled by several threads, each with its own state.
+1. Every function that is called during operation allocates no memory, takes no lock, reads no file or clock, and has a fixed upper number of steps. The current slot and the time are inputs.
+2. It keeps no state of its own. Several users can be handled by several threads, each with its own state. The state of the slot timer belongs to the caller.
 3. Random values for the Top-1 and Top-4 probabilities are an input. Python and C++ therefore use the same ones.
 4. No exception leaves the library. Every function returns 0, or a negative error code.
 5. Limits are an input, filled from the same YAML files. The core contains no value from a specification, except array sizes.
@@ -97,6 +102,8 @@ The core is a library with a plain C interface. Python calls it through `ctypes`
 | Quantity | Allowed difference |
 | --- | --- |
 | Beam ID, active beams, reason code, allowed beams | None |
+| Slots, late or not, slot timer | None |
+| Mean and deviation of the GRU forecast | 0.01 dB |
 | Entries of the secrecy table | 0.01 dB, and the same entries are "never" |
 | Probabilities and outage | $`10^{-6}`$ |
 

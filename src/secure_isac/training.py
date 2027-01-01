@@ -20,7 +20,7 @@ from .evaluation import quality
 from .forecast_study import check_no_test_data
 from .predictors.gru import save_weights
 from .predictors.network import Adam, Network
-from .records import save_run
+from .records import checksum, save_run
 from .training_data import TrajectorySet
 
 VALIDATION_SEED = 0  # the same validation samples in every epoch and run
@@ -30,7 +30,7 @@ VALIDATION_SEED = 0  # the same validation samples in every epoch and run
 class Result:
     """A trained network, and how it got there."""
 
-    network: Network
+    network: Network | None
     scale: float = 1.0
     losses: list = field(default_factory=list)   # training and validation loss of each epoch
     best_epoch: int = 0
@@ -39,10 +39,10 @@ class Result:
 
 def validation_loss(network: Network, batches):
     """Mean loss over all samples."""
-    total = number = 0
+    total, number = 0.0, 0
     for s in batches:
-        value, _, _ = network.loss(*network.forward(s.history, s.horizon_s),
-                                   s.target_dbm, s.best_beam)
+        mean, log_variance = network.forward(s.history, s.horizon_s)
+        value, _, _ = network.loss(mean, log_variance, s.target_dbm, s.best_beam)
         total, number = total + float(value.sum()), number + len(value)
     return total / number
 
@@ -55,7 +55,8 @@ def calibrate(network: Network, batches, statistics: config.Statistics):
         mean.append(m)
         std.append(network.std(log_variance))
         truth.append(s.target_dbm)
-    return quality.normalized_error_std(*map(np.concatenate, (mean, std, truth)), statistics)
+    return quality.normalized_error_std(np.concatenate(mean), np.concatenate(std),
+                                        np.concatenate(truth), statistics)
 
 
 def save_checkpoint(path, network: Network, adam: Adam, best, rng, result: Result):
@@ -143,20 +144,32 @@ def train(training: TrajectorySet, validation: TrajectorySet, settings: config.P
 
 @dataclass(frozen=True)
 class Run:
-    """Everything that decides the result of a run, apart from the code and the data."""
+    """Everything that decides the result of a run, apart from the code."""
 
     seed: int
     settings: config.Predictor
+    data: dict  # SHA-256 of each data file
 
 
-def check_same_run(folder: Path, settings: config.Predictor, commit: str, seed: int):
-    """Refuse to continue a finished run, or one with other code or settings."""
+def check_same_run(folder: Path, run: Run, commit: str):
+    """Refuse to continue a finished run, or one with other code, settings, or data."""
     if (folder / "gru.npz").exists():
         raise FileExistsError(f"{folder} is finished")
     old = yaml.safe_load((folder / "run.yaml").read_text("utf-8"))
-    new = json.loads(json.dumps(asdict(Run(seed, settings))))  # lists in place of tuples
+    new = json.loads(json.dumps(asdict(run)))  # lists in place of tuples
     if old["git_commit"] != commit or old["configuration"] != new:
-        raise ValueError(f"{folder} was started with other code or settings")
+        raise ValueError(f"{folder} was started with other code, settings, or data")
+
+
+def save_result(folder: Path, result: Result):
+    """Losses of all epochs, and the checksum that links them to the weights."""
+    data = {"weights_sha256": checksum(folder / "gru.npz"), "best_epoch": result.best_epoch,
+            "calibration": float(result.scale),
+            "error_std_before_calibration": float(result.error_std),
+            "training_loss": [float(a) for a, _ in result.losses],
+            "validation_loss": [float(b) for _, b in result.losses]}
+    with (folder / "result.yaml").open("x", encoding="utf-8") as file:
+        yaml.safe_dump(data, file, sort_keys=False)
 
 
 def log_row(path, run, commit, reason, change, seed, result, outcome):
@@ -191,8 +204,9 @@ def main(arguments=None):
     sets = config.load_datasets(options.configs / "dataset" / "road.yaml")
     if options.seed not in settings.training.seeds:
         parser.error(f"--seed must be one of {settings.training.seeds}")
-    training, validation = (TrajectorySet.load(options.data / f"{name}.npz")
-                            for name in ("training", "validation"))
+    files = {name: options.data / f"{name}.npz" for name in ("training", "validation")}
+    run = Run(options.seed, settings, {name: checksum(path) for name, path in files.items()})
+    training, validation = (TrajectorySet.load(path) for path in files.values())
     for data in (training, validation):
         check_no_test_data(data, sets)
     if np.intersect1d(training.trajectory_id, validation.trajectory_id).size:
@@ -201,15 +215,17 @@ def main(arguments=None):
                             text=True).stdout.strip()
     folder = options.results / options.run
     if options.resume:
-        check_same_run(folder, settings, commit, options.seed)
+        check_same_run(folder, run, commit)
     else:
         folder.mkdir(parents=True)  # an existing run is never replaced
-        save_run(folder / "run.yaml", Run(options.seed, settings), commit)
+        save_run(folder / "run.yaml", run, commit)
     result, outcome = Result(None), "failed"
     try:
         train(training, validation, settings, experiment.statistics, options.seed,
               lambda text: print(text, flush=True), result, folder / "checkpoint.npz")
-        save_weights(folder / "gru.npz", result.network, result.scale)
+        assert result.network is not None  # set by train
+        save_weights(folder / "gru.npz", result.network, result.scale, options.seed)
+        save_result(folder, result)
         outcome = "finished"
     except KeyboardInterrupt:
         outcome = "stopped"

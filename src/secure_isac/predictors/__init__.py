@@ -3,7 +3,7 @@
 from .. import config
 from .bayes import BayesTracker
 from .features import history_features, observation_features
-from .gru import GruPredictor, load_weights
+from .gru import GruPredictor
 from .kalman import KalmanFilter
 from .last_best import LastBest
 
@@ -17,5 +17,5 @@ def create(settings: config.Predictor, radio: config.Radio, weights=None):
     if settings.method == "gru":
         if weights is None:
             raise ValueError("the predictor gru needs trained weights")
-        return GruPredictor(settings, radio, *load_weights(weights, settings))
+        return GruPredictor(settings, radio, weights)
     return METHODS[settings.method](settings, radio)

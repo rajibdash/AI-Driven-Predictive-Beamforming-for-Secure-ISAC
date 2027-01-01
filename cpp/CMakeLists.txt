@@ -1,0 +1,55 @@
+# Author: Rajib Dash
+cmake_minimum_required(VERSION 3.20)
+project(beam_core LANGUAGES C CXX)
+
+option(BC_SANITIZE_THREAD "Stop at data races" OFF)
+option(BC_SANITIZE "Stop at address errors and undefined behaviour" OFF)
+
+if(NOT CMAKE_BUILD_TYPE AND NOT CMAKE_CONFIGURATION_TYPES)
+  set(CMAKE_BUILD_TYPE Release)
+endif()
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_C_STANDARD 11)
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+add_compile_options(-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Werror -ffp-contract=off)
+if(BC_SANITIZE_THREAD)
+  add_compile_options(-fsanitize=thread -g)
+  add_link_options(-fsanitize=thread)
+endif()
+if(BC_SANITIZE)
+  add_compile_options(-fsanitize=address,undefined -fno-sanitize-recover=all -g)
+  add_link_options(-fsanitize=address,undefined)
+endif()
+
+add_library(beam_core SHARED src/timing.cpp src/slot_timer.cpp src/gru.cpp)
+target_include_directories(beam_core PUBLIC include)
+# Only the functions of the C interface are visible, and no exception can leave them
+set_target_properties(beam_core PROPERTIES CXX_VISIBILITY_PRESET hidden
+                                           VISIBILITY_INLINES_HIDDEN ON)
+target_compile_options(beam_core PRIVATE -fno-exceptions -fno-rtti)
+
+enable_testing()
+add_executable(test_beam_core tests/test_beam_core.cpp)
+target_link_libraries(test_beam_core PRIVATE beam_core)
+add_test(NAME beam_core COMMAND test_beam_core)
+
+# The header must also work for a compiler of plain C
+add_executable(test_c_interface tests/test_c_interface.c)
+target_link_libraries(test_c_interface PRIVATE beam_core)
+add_test(NAME c_interface COMMAND test_c_interface)
+
+# Real-time loop with a second thread for the forecast. It is not part of the core
+find_package(Threads REQUIRED)
+add_executable(test_latest tests/test_latest.cpp)
+target_include_directories(test_latest PRIVATE runtime)
+target_link_libraries(test_latest PRIVATE Threads::Threads)
+add_test(NAME latest COMMAND test_latest)
+add_executable(slot_loop runtime/slot_loop.cpp)
+target_link_libraries(slot_loop PRIVATE beam_core Threads::Threads)
+add_test(NAME slot_loop COMMAND slot_loop 0.3)
+
+add_executable(measure_gru tests/measure_gru.cpp)
+target_link_libraries(measure_gru PRIVATE beam_core)

@@ -25,7 +25,7 @@ def observe(radio: config.Radio, trajectory_id: int, slot: int, searches: list[S
     return Observation(
         trajectory_id=trajectory_id, t_slot=slot,
         period_slots=round(radio.measurement.period_ms / radio.carrier.slot_ms),
-        rsrp_dbm=rsrp, rsrp_mask=mask, rsrp_slot=[s.slot for s in searches],
+        rsrp_dbm=rsrp, rsrp_mask=mask, rsrp_slot=np.array([s.slot for s in searches]),
         current_beam=current_beam, sensing_state=np.zeros((2, 4)), sensing_var=np.zeros((2, 4)),
-        sensing_slot=[0, 0], sensing_valid=[False, False],
+        sensing_slot=np.zeros(2, int), sensing_valid=np.zeros(2, bool),
         sensing_reason=(NO_SENSING, NO_SENSING))

@@ -7,6 +7,7 @@ decisions of the policy to the evaluator, but never anything of the truth to the
 import os
 from concurrent.futures import ProcessPoolExecutor
 from dataclasses import dataclass, replace
+from typing import Any
 
 import numpy as np
 
@@ -51,7 +52,11 @@ class Result:
 
 def with_period(radio: config.Radio, period_ms: int, **values):
     """The same radio with another measurement period, and other measurement settings."""
-    return replace(radio, measurement=replace(radio.measurement, period_ms=period_ms, **values))
+    # A changed copy is not checked again by the reader of the configuration
+    if period_ms not in config.MEASUREMENT_PERIODS_MS:
+        raise ValueError(f"the measurement period must be one of {config.MEASUREMENT_PERIODS_MS}")
+    changed: dict[str, Any] = {"period_ms": period_ms, **values}
+    return replace(radio, measurement=replace(radio.measurement, **changed))
 
 
 def random_start(radio: config.Radio, trajectory_id: int):
@@ -165,8 +170,7 @@ def compare_policies(radio: config.Radio, scenario: config.Scenario, policies, p
             for s in trajectory_seeds]
     workers = workers or max(1, (os.cpu_count() or 2) - 1)
     if workers == 1:
-        groups = map(_one_trajectory, jobs)
-        return [r for group in groups for r in group]
+        return [r for job in jobs for r in _one_trajectory(job)]
     with ProcessPoolExecutor(workers) as pool:
         groups = pool.map(_one_trajectory, jobs, chunksize=4)
         return [r for group in groups for r in group]

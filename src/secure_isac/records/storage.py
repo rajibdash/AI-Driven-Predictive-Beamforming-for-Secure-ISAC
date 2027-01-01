@@ -3,6 +3,7 @@
 
 An existing file is never replaced, so that no result is lost.
 """
+import hashlib
 import re
 from dataclasses import asdict, fields
 from pathlib import Path
@@ -73,6 +74,12 @@ def load_records(path, kind):
         except (TypeError, RecordError) as error:  # wrong columns, or a broken rule
             raise RecordError(f"{path}: {error}") from error
     return records
+
+
+def checksum(path):
+    """SHA-256 of a file, which shows later if it is still the same."""
+    with Path(path).open("rb") as file:
+        return hashlib.file_digest(file, "sha256").hexdigest()
 
 
 def save_run(path, configuration, git_commit):

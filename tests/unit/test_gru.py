@@ -1,5 +1,6 @@
 # Author: Rajib Dash
 """GRU, its gradients, and its training (docs/specs/predictor.md, Model to Training)."""
+import hashlib
 from dataclasses import replace
 from math import exp, log
 
@@ -259,12 +260,14 @@ def test_calibration(sets, small, experiment):
 def test_predictor_uses_the_input_of_the_training(sets, small, experiment, tmp_path):
     """The forecast in operation is the one that was trained, for all periods."""
     network = Network.create(small, np.random.default_rng(0))
-    save_weights(tmp_path / "gru.npz", network, 1.5)
+    save_weights(tmp_path / "gru.npz", network, 1.5, 3)
     data = sets[0]
     for period in (20, 160):
         radio = replace(experiment.radio, measurement=replace(experiment.radio.measurement,
                                                               period_ms=period))
         p = create(small, radio, tmp_path / "gru.npz")
+        digest = hashlib.sha256((tmp_path / "gru.npz").read_bytes()).hexdigest()
+        assert p.model_id == f"gru-{digest[:12]}-seed3"
         owner, target, k = data.decisions(radio)[:, :40]
         rsrp, mask, back = data.reports(small, period, owner, target - k)
         horizon = (k * 20 + 14) / 1000
@@ -282,19 +285,19 @@ def test_predictor_uses_the_input_of_the_training(sets, small, experiment, tmp_p
 
 def test_weights_are_checked(small, settings, tmp_path):
     network = Network.create(small, np.random.default_rng(0))
-    save_weights(tmp_path / "a.npz", network, 1.0)
-    again, scale = load_weights(tmp_path / "a.npz", small)
-    assert scale == 1 and all(np.array_equal(v, network.parameters[k])
+    save_weights(tmp_path / "a.npz", network, 1.0, 4)
+    again, scale, seed = load_weights(tmp_path / "a.npz", small)
+    assert scale == 1 and seed == 4 and all(np.array_equal(v, network.parameters[k])
                               for k, v in again.parameters.items())
     with pytest.raises(FileExistsError):
-        save_weights(tmp_path / "a.npz", network, 1.0)
+        save_weights(tmp_path / "a.npz", network, 1.0, 4)
     with pytest.raises(ValueError, match="fit"):
         load_weights(tmp_path / "a.npz", settings)
-    save_weights(tmp_path / "b.npz", network, 0.0)
+    save_weights(tmp_path / "b.npz", network, 0.0, 4)
     with pytest.raises(ValueError, match="calibration"):
         load_weights(tmp_path / "b.npz", small)
     network.parameters["dense"][0, 0] = np.nan
-    save_weights(tmp_path / "c.npz", network, 1.0)
+    save_weights(tmp_path / "c.npz", network, 1.0, 4)
     with pytest.raises(ValueError, match="finite"):
         load_weights(tmp_path / "c.npz", small)
 
@@ -309,7 +312,7 @@ def arguments(tmp_path, configs, sets, small, monkeypatch):
             str(tmp_path), "--results", str(tmp_path / "results")]
 
 
-def test_command(tmp_path, arguments, small, monkeypatch):
+def test_command(tmp_path, arguments, small, sets, experiment, monkeypatch):
     """A stopped run is continued, and the log has one row for each start."""
     def stop(*_):
         raise KeyboardInterrupt
@@ -321,19 +324,64 @@ def test_command(tmp_path, arguments, small, monkeypatch):
     other = replace(small, ranking_weight=0.2)
     with monkeypatch.context() as m:
         m.setattr(training.config, "load_predictor", lambda _: other)
-        with pytest.raises(ValueError, match="other code or settings"):
+        with pytest.raises(ValueError, match="other code, settings, or data"):
             training.main(["run", *arguments, "--resume"])
-    with pytest.raises(ValueError, match="other code or settings"):
+    with pytest.raises(ValueError, match="other code, settings, or data"):
         training.main(["run", *arguments[2:], "--seed", "1", "--resume"])
-    training.main(["run", *arguments, "--resume"])
     folder = tmp_path / "results" / "run"
-    _, scale = load_weights(folder / "gru.npz", small)
+    # Changed data is refused, and the stored checksums are those of the files
+    original = (tmp_path / "validation.npz").read_bytes()
+    sets[0].join([training_data.measure_trajectory(
+        experiment.radio, small, experiment.scenario, i) for i in (100_000, 100_002)]
+        ).save(tmp_path / "other.npz")
+    (tmp_path / "other.npz").replace(tmp_path / "validation.npz")
+    with pytest.raises(ValueError, match="other code, settings, or data"):
+        training.main(["run", *arguments, "--resume"])
+    (tmp_path / "validation.npz").write_bytes(original)
+    stored = yaml.safe_load((folder / "run.yaml").read_text("utf-8"))["configuration"]["data"]
+    assert stored == {name: hashlib.sha256((tmp_path / f"{name}.npz").read_bytes()).hexdigest()
+                      for name in ("training", "validation")}
+
+    training.main(["run", *arguments, "--resume"])
+    result = yaml.safe_load((folder / "result.yaml").read_text("utf-8"))
+    assert result["weights_sha256"] == hashlib.sha256((folder / "gru.npz").read_bytes()
+                                                      ).hexdigest()
+    assert len(result["validation_loss"]) == len(result["training_loss"]) == 4
+    assert result["validation_loss"][result["best_epoch"] - 1] == min(result["validation_loss"])
+    _, scale, seed = load_weights(folder / "gru.npz", small)
     assert yaml.safe_load((folder / "run.yaml").read_text("utf-8"))["configuration"]["seed"] == 0
     rows = (tmp_path / "results" / "training_log.md").read_text("utf-8").splitlines()
+    assert result["calibration"] == scale and seed == 0
     assert len(rows) == 4 and rows[2].endswith("| stopped |") and "| 1.000 |" in rows[2]
     assert rows[3].endswith(f"| {scale:.3f} | finished |") and "| 0 | 4 (" in rows[3]
     with pytest.raises(FileExistsError, match="finished"):
         training.main(["run", *arguments, "--resume"])
+
+
+def test_missing_values_in_the_weights(small, tmp_path):
+    network = Network.create(small, np.random.default_rng(0))
+    np.savez(tmp_path / "old.npz", calibration=1.0, **network.parameters)
+    with pytest.raises(ValueError, match="no seed"):
+        load_weights(tmp_path / "old.npz", small)
+
+
+def test_training_stops_if_a_loss_is_not_a_number(sets, small, experiment, monkeypatch):
+    with monkeypatch.context() as m:
+        m.setattr(training, "validation_loss", lambda *_: float("nan"))
+        with pytest.raises(FloatingPointError, match="validation loss"):
+            train(*sets, small, experiment.statistics, seed=0)
+    monkeypatch.setattr(Network, "gradients", lambda *_: (float("nan"), {}))
+    with pytest.raises(FloatingPointError, match="epoch 1"):
+        train(*sets, small, experiment.statistics, seed=0)
+
+
+def test_command_refuses_wrong_input(tmp_path, arguments):
+    with pytest.raises(SystemExit):
+        training.main(["a", *arguments[2:], "--seed", "5"])  # not in the configuration
+    (tmp_path / "validation.npz").write_bytes((tmp_path / "training.npz").read_bytes())
+    with pytest.raises(ValueError, match="share a trajectory"):
+        training.main(["a", *arguments])
+    assert not (tmp_path / "results").exists()
 
 
 def test_log_shows_the_best_epoch(tmp_path):

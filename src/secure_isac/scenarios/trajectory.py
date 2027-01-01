@@ -22,7 +22,7 @@ class Trajectory:
     user_x: np.ndarray         # m
     user_speed: np.ndarray     # m/s
     truck_x: np.ndarray | None  # centre of the truck in m, None without a truck
-    street: channel.Street
+    street: channel.Street | None  # None for a trajectory from external data
     path_loss_db: np.ndarray   # steps x paths, with blockage and without shadowing
     u_h: np.ndarray            # steps x paths, panel coordinates
     u_v: np.ndarray

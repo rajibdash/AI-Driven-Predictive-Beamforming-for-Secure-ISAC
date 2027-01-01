@@ -19,7 +19,7 @@ Two devices send on the same resource blocks at the same time. The base station 
 
 ## Three configurations
 
-**How the names are read here:** ports are counted per device, and layers over all devices of a group. A device can never send more layers than it has ports, so "1 port, 2 layers" needs two devices.
+**How the names are read** (confirmed by the owner on 2027-01-01): ports are counted per device, and layers over all devices of a group. A device can never send more layers than it has ports, so "1 port, 2 layers" needs two devices.
 
 | ID | Name | Devices × layers each | Precoding in the device | 3GPP, Release 17 |
 | --- | --- | --- | --- | --- |
@@ -31,7 +31,7 @@ One device with 2 ports and 2 layers is single-user MIMO. It is the reference fo
 
 ## Check against sources
 
-Checked on 2027-01-01. **No source was found that uses the names "1 port / 2 layers", "2 ports / 2 layers", and "2 ports / 4 layers" in this way.** The reading above follows from the rules below, and the owner should confirm it.
+Checked on 2027-01-01. **No source was found that uses the names "1 port / 2 layers", "2 ports / 2 layers", and "2 ports / 4 layers" in this way.** The reading above follows from the rules below, and the owner has confirmed it.
 
 | Statement | Result | Source |
 | --- | --- | --- |

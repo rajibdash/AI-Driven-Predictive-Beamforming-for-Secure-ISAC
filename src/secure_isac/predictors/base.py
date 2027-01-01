@@ -11,6 +11,7 @@ class Predictor:
 
     def __init__(self, settings: config.Predictor, radio: config.Radio):
         self.settings, self.radio = settings, radio
+        self.model_id: str = settings.method  # a trained model adds its version and seed
         self.step_s = radio.measurement.period_ms / 1000  # between two measurements
 
     def predict(self, rsrp_dbm, mask, horizon_s):
@@ -27,13 +28,13 @@ class Predictor:
         targets = [observation.t_slot + round(t / ms)
                    for t in (self.settings.next_ms, self.settings.reserve_ms)]
         horizon = (np.array(targets) - observation.rsrp_slot[-1]) * ms / 1000
-        both = [np.repeat(a[None], 2, axis=0)
-                for a in (observation.rsrp_dbm.astype(float), observation.rsrp_mask)]
-        mean, std = self.predict(*both, horizon)
+        rsrp = np.repeat(observation.rsrp_dbm.astype(float)[None], 2, axis=0)
+        mask = np.repeat(observation.rsrp_mask[None], 2, axis=0)
+        mean, std = self.predict(rsrp, mask, horizon)
         return tuple(BeamForecast(
             trajectory_id=observation.trajectory_id, created_slot=observation.t_slot,
             target_slot=target, mean_dbm=mean[i].astype(np.float32),
-            std_db=std[i].astype(np.float32), model_id=self.settings.method,
+            std_db=std[i].astype(np.float32), model_id=self.model_id,
             inference_us=self.settings.inference_us) for i, target in enumerate(targets))
 
     def limited(self, variance):
