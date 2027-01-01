@@ -1,6 +1,6 @@
 ## AI-Driven-Predictive-Beamforming-for-Secure-ISAC
--> A case study with what already supported in RAN with and without ISAC</br>
--> How to secure with ISAC
+
+This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices under mobility while protecting communication confidentiality and limiting sensing-information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparison should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam-selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. Vendor work below informs the baseline, metrics, and test conditions; it does not demonstrate this combined system or establish its security.
 
 ## Initial research notes
 
