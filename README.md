@@ -86,7 +86,7 @@ If no beam ID is secure, the policy uses the conventional beam with PDCP cipheri
 | **Primary condition** | 120 km/h, 100 m, NLOS, measurement period of 160 ms |
 | **Blockage condition** | The same in LOS, with a truck that blocks the direct path. Used to test sensing |
 | **Predictors** | Last-best beam, Kalman filter, and GRU |
-| **Sensing** | Base station monostatic, 56 symbols over 8.75 ms, every 80 ms. Positions are generated with controlled errors, and echoes are not simulated |
+| **Sensing** | Base station monostatic with a separate 16-channel receiver, 56 symbols over 8.75 ms, every 80 ms. Positions are generated with controlled errors, and echoes are not simulated |
 | **Eavesdropper** | One, passive, fixed, 5 m behind the road, known to within 3 m |
 
 ![Scope of the first release: items included, items planned for later releases, and items not planned](docs/images/release-scope.svg)

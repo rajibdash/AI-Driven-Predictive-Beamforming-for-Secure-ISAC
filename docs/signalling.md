@@ -25,7 +25,7 @@ This section records which messages and interfaces the design touches, before an
 
 | Function | Location | Reason |
 | --- | --- | --- |
-| Sensing processing | DU, next to the fronthaul | Echo samples from 64 elements need about 36 Gbit/s, while the resulting target track needs 64 kbit/s |
+| Sensing processing | DU, next to the fronthaul | Echo samples from the 16 receive channels need 9.1 Gbit/s at one update every 10 ms, while the resulting target track needs 64 kbit/s |
 | Trust gate, predictor, beam policy | DU | The DCI-based decision path takes about 3.4 ms, below the 10 ms lower limit of a near-RT RIC loop |
 | Secrecy limit, energy limit, K | Near-RT RIC or configuration | These change slowly, over 10 ms to 1 s or longer |
 | Training and model versions | Non-RT RIC and SMO | No real-time limit |
@@ -112,7 +112,7 @@ The ciphering state is read once, when the bearer is set up, and stored in the D
 | **S8** | UE context setup and modification | F1-C | Carries the measurement configuration between DU and CU | Existing | TS 38.473 |
 | **S9** | Beam ID per section | Open fronthaul, C-plane | Applies the selected or probed beam ID | Existing | O-RAN WG4 CUS |
 | **S10** | Real-time weights | Open fronthaul, C-plane | Joint and secure beams in M4 | Configured | O-RAN WG4 CUS |
-| **S11** | Echo samples | Open fronthaul, U-plane | Input to sensing, which needs the RU to receive while transmitting | New | None identified |
+| **S11** | Echo samples | Open fronthaul, U-plane | Input to sensing, from a separate 16-channel receiver that works while the RU transmits | New | None identified |
 | **S12** | Limits and statistics | E2, A1 | Secrecy, sensing, and energy limits; regret and fallback counts | New content | O-RAN WG2, WG3 |
 | **S13** | Model delivery and monitoring | O1 | Model version, drift statistics, rollback | New content | O-RAN WG2, WG10 |
 | **S14** | Beam collision information | Xn | Planned beam IDs of the neighbouring cell | New | None identified; TS 38.423 covers load per SSB area |
@@ -124,6 +124,7 @@ The ciphering state is read once, when the bearer is set up, and stored in the D
 | Data | Size | Rate for one user | Consequence |
 | --- | ---: | ---: | --- |
 | Echo samples, 64 elements, 56 symbols in every 10 ms | 363 Mbit | 36.3 Gbit/s | Process close to the RU |
+| **Echo samples, 16 channels (v1.0), 56 symbols in every 10 ms** | 91 Mbit | 9.1 Gbit/s | 1.1 Gbit/s on average at the nominal 80 ms period |
 | Echo samples after receive beamforming, 1 beam | 5.7 Mbit | 0.57 Gbit/s | Practical on the fronthaul, but covers one direction |
 | Target track: 5 states and 15 covariance values | 640 bits | 64 kbit/s | Can be sent over any interface |
 | `BeamForecast`: 64 means and deviations | 2.2 kbit | 110 kbit/s | Suitable for logging and for E2 statistics |

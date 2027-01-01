@@ -112,4 +112,4 @@ If a model is changed after the test set has been seen, a new test set with new 
 | --- | --- | --- |
 | Limits of ML12 and ML13 | P1 and P3 | They are starting values of this study, without an external source. Check after the first training whether they are strict enough for ML5 |
 | Hardware for the latency test | ML16 | Name it before v3.0. It does not affect v1.0 |
-| Sensing receiver: 16 separate channels, or one analog beam | ML3, ML4, ML15 | Settle it in the review of [sensing.md](specs/sensing.md). The error model of P2 depends on it |
+| Alignment error of the sensing receiver | ML3, ML4, ML15 | Add a fixed offset per trajectory to the [error model](specs/sensing.md#error-model-for-v10), and compare 0°, 0.25°, and 0.5° |

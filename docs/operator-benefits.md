@@ -71,7 +71,7 @@ Prediction can avoid these losses only if it sees the blockage coming, which RSR
 | --- | --- | --- |
 | Downlink symbols for dedicated sensing | 6.7% every 10 ms, 0.84% every 80 ms | Use a long sensing period, reuse SSB, CSI-RS, and data signals, or activate per user |
 | Inference power | 0.5 W per user without batching, 0.008 W with 64 users per batch, at one decision every 20 ms | Batch users, and use the smallest sufficient model |
-| Radio unit that receives while transmitting | 110 dB isolation assumed | Limit sensing to selected sites |
+| Separate sensing receiver | 16 receive channels and a second 16 × 4 antenna per sector, with 110 dB isolation assumed. Price and power are not calculated | Limit sensing to selected sites |
 | Model operation | Training data, monitoring, and rollback | Start with one site type |
 
 ## Where to use which policy

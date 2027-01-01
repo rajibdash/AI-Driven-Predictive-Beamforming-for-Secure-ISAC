@@ -23,6 +23,30 @@ v1.0 does not simulate echoes. It generates positions of the user and the truck 
 
 The number of symbols is the same. With one group every 0.625 ms, speeds near multiples of 8.6 m/s look static. The position of the group therefore changes from period to period.
 
+## Receiver
+
+Echoes are received by a **separate sensing receiver** at the same base station ([decision D15](../decisions/README.md)). It is separate hardware, not a separate radar: it receives the echo of the 28 GHz signal that the base station already sends.
+
+| Item | Value |
+| --- | --- |
+| Antenna | 16 × 4 elements, with the same downtilt as the transmit antenna |
+| Channels | 16, one per column. The 4 elements of a column are combined in analog |
+| Measures | Azimuth, range, and radial speed. Not elevation |
+| Transmission | Unchanged: analog, one beam at a time |
+| Isolation from the transmitter | 110 dB in total, from antenna spacing and cancellation. **Assumed** |
+| Use in v1.0 | Echoes only. Uplink and SRS use the existing antenna |
+
+**Why it is separate**
+
+1. **The base station sends while the echo arrives.** From 100 m, the echo returns after 0.67 µs, while one symbol lasts about 8.9 µs. An antenna that only receives avoids sharing elements with the transmitter, and its distance adds isolation. With 70 dB instead of 110 dB, the echo SINR falls from 30 to 17 dB.
+2. **The angle needs several channels.** An analog beam combines all elements into one signal, so the phase difference between columns is lost. With 16 channels, one update gives the angle. At an echo SINR of 30 dB the theoretical bound is 0.09°, against the assumed error of 0.5°.
+3. **Communication stays simple.** The data path remains analog, as in decision D8.
+
+**What it does not solve**
+
+- **Illumination:** the receiver covers all azimuth directions, but only targets inside the transmit beam return a strong echo. User and truck can be in different beams. *Proposal:* of the 4 symbols per TDD period, 2 use the user's beam and 2 the truck's. Each target then loses 3 dB of processing gain, and the echo SINR stays at 30 dB because clutter is the limit. How the truck is first found is still open.
+- **Blockage:** a truck that hides the user from the transmitter also hides it from the receiver.
+
 ## Echo SINR classes at the base station
 
 The value that counts is the echo SINR **after processing**, including leftover clutter and self-interference. It differs from the communication SINR of the user.
@@ -78,6 +102,22 @@ Each update gives one record for the user and one for the truck:
 Errors are normal and independent between updates. Updates in which the radial speed is below 0.61 m/s are lost. The truck hides the user during full blockage, so only the truck is then seen.
 
 **In NLOS, no update is generated**, because the echo is too weak to be detected. Sensing is then masked, and P2 gives the same result as P1. H3 is therefore tested in LOS.
+
+**Not included yet: alignment error.** The separate antenna may point in a slightly different direction than the transmit antenna. This error is the same in every update, so the tracking filter cannot average it out. An offset of 0.5° shifts a position at 100 m by 0.87 m. It costs only about 0.1 dB of beam gain, but at 120 km/h it equals 26 ms of movement. User and truck shift in the same direction, so the predicted start of a blockage is affected less. *Proposal:* add a fixed offset per trajectory, and compare 0°, 0.25°, and 0.5°.
+
+## Sensor fusion
+
+Fusion here means combining **beam measurements of the device** (RSRP) with **sensing of the base station** (echoes). Camera, LiDAR, and separate radar are not used in v1.0.
+
+| Step | What is combined | Method | Effect of the separate receiver |
+| --- | --- | --- | --- |
+| **1. Tracking** | Angle, range, and radial speed over time, for each object | Kalman filter | Angle comes from one update, without a beam sweep |
+| **2. Trust** | Sensed track, timing advance, and serving beam | [Trust gate](#tracking-and-trust-gate) | Both antennas must use the same angle and time reference |
+| **3. Prediction** | RSRP history and 18 sensing values | [P2 model](predictor.md) | None. The inputs and the model size stay the same |
+
+RSRP errors and echo errors come from different receivers, so they are treated as independent. An alignment offset, a wrong match, or a shared blockage breaks this assumption.
+
+**Fair comparison.** P2 and P3 need hardware that P0 and P1 do not. A gain in H3 is therefore reported together with this extra hardware. The receiver must not improve the beam measurements of any policy, as the gain could then not be assigned to sensing.
 
 ## Tracking and trust gate
 

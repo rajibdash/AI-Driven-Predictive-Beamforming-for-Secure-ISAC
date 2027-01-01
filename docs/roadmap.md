@@ -33,7 +33,7 @@ The first release is a **thin but complete version** of the whole idea: from mea
 | --- | --- | --- | --- |
 | **Network** | One base station, one user | Several users and cells | v2.0 |
 | **Radio** | 28 GHz, 120 kHz, DDDSU, 16 × 4 array, 64 beam IDs | Other numerologies and bands | Not planned |
-| **Hardware** | Analog beamforming, one beam at a time | 32 baseband ports | v2.0 |
+| **Hardware** | Analog beamforming, one beam at a time. Separate 16-channel receiver for echoes, modelled by its errors | 32 baseband ports | v2.0 |
 | **Prediction** | Last-best beam, Kalman filter, GRU | Granite TTM, Chronos-2 | v1.1 |
 | **Sensing** | Angle and range of the user and of one blocker, with controlled error, age, and loss | Ray-traced echoes, SRS sensing, measured data | v2.0 |
 | **Security** | One passive eavesdropper, secrecy limit, PDCP fallback | Spoofing, jamming, sensing privacy, joint and null weights | v2.0 |

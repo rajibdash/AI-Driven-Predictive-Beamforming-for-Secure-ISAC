@@ -27,14 +27,14 @@ Listed in the proposed order of review. All have passed the format check.
 
 | Page | Values | Approved | Known open points |
 | --- | --- | --- | --- |
-| [sensing.md](specs/sensing.md) | Recalculated | Not yet | **Receiver:** the angle accuracy assumes that 16 elements are received separately, while v1.0 assumes one analog beam. One of the two must change |
+| [sensing.md](specs/sensing.md) | Recalculated | Not yet | Receiver settled in D15. Open: transmit beams for user and truck, how the truck is first found, and the alignment error |
 | [predictor.md](specs/predictor.md) | Sizes recalculated | Not yet | Training settings are proposals |
 | [Datasets](datasets.md) | Facts read from the project websites on 2027-01-01 | Not yet | Files not downloaded. Licences are unclear. The choice is a proposal |
 | [ML requirements](ml-requirements.md) | Checked against the specifications | Not yet | The limits for uncertainty are starting values without an external source |
 | [policy.md](specs/policy.md) | Recalculated | Not yet | Secrecy values assume a perfect user forecast |
 | [Architecture](architecture.md) | Not rechecked | Not yet | None known |
 | [Use cases](use-cases.md) | Not rechecked | Not yet | None known |
-| [Sensing modes and antennas](sensing-and-antennas.md) | Calculated once | Not yet | Same receiver question as in sensing.md |
+| [Sensing modes and antennas](sensing-and-antennas.md) | Calculated once | Not yet | None known |
 | [Beam selection](beam-selection.md) | Not rechecked | Not yet | The order of steps in the flowcharts differs from policy.md |
 | [Cross-layer model](cross-layer-model.md) | Calculated once | Not yet | None known |
 | [Scheduler](scheduler.md) | Calculated once | Not yet | Task times are planning values |

@@ -36,7 +36,7 @@ The devices transmit 23 dBm and the base stations 30 dBm. Values include 53 dB o
 **Consequences for this study**
 
 - Every mode exceeds the 30 dB clutter ceiling of the [SINR evaluation](system-budgets.md#sinr-evaluation-for-beam-id-selection). The choice therefore depends on isolation, timing, and privacy more than on power.
-- **Mode A** is the main simulated mode in M3, because it gives the angle where it is needed.
+- **Mode A** is the main simulated mode in M3, because it gives the angle where it is needed. A [separate 16-channel receiver](specs/sensing.md#receiver) takes the echoes while the base station sends.
 - **Mode D** is the second mode in M3. It needs no full-duplex radio, and the NVIDIA Aerial ISAC SDK provides measured SRS captures.
 - **Modes B and G** are options for blockage and eavesdropper tracking in M4. A timing error of 10 ns between sites shifts the measured path by 3 m.
 - **Mode C** is examined only for privacy, as a device that receives echoes can act as a sensing eavesdropper. **Modes E and F** are out of scope.

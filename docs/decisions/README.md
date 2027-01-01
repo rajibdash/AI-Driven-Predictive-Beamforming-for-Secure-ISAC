@@ -18,5 +18,6 @@ This log records decisions that Rajib Kumar Dash has confirmed. Proposals that a
 | **D12** | Limits for uncertainty: standard deviation of the normalized error from 0.9 to 1.1, and a Top-1 probability within 0.05 on average | The secrecy test relies on the stated deviation | [ML12, ML13](../ml-requirements.md#requirements-for-a-valid-model) | 2027-01-01 |
 | **D13** | 250 more validation trajectories for the primary and for the blockage condition | 20 are too few to choose between models | [Trajectories](../specs/scenario.md#trajectories) | 2027-01-01 |
 | **D14** | AI agents may build, train, and test models under fixed rules, with at most 20 training configurations per work item. They do not choose beams in operation | Limits cost and overfitting to validation data | [Agent rules](../../AGENTS.md) | 2027-01-01 |
+| **D15** | Separate sensing receiver with 16 channels at the base station. Transmission stays analog | Receives while the base station sends, and measures the angle in one update | [Receiver](../specs/sensing.md#receiver) | 2027-01-01 |
 
 **To add a decision:** use the next ID, and give the reason and a link to the page that contains the value. A changed decision gets a new row that names the old one. Old rows stay.
