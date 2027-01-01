@@ -35,6 +35,8 @@ The approval covers the frozen pages and the eight [pages for v0.1](review-statu
 
 The file [baseline.sha256](baseline.sha256) holds a checksum for each of them. CI fails if a frozen page differs from its checksum, so no page can change unnoticed. The roadmap is not frozen, as it holds the status of the work.
 
+**Changes after the approval:** [D33](decisions/README.md) (time at which PyTorch is locked) and [D34](decisions/README.md) (speed limits of the user).
+
 ## Choices made for the freeze
 
 These points were open. Each was closed with the proposal already recorded, or with a stricter one. The owner approved them with the baseline.

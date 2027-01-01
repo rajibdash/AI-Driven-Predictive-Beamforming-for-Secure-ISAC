@@ -110,6 +110,7 @@ def test_blockage_condition(h3):  # specs/README.md
 def test_scenario(h3):  # specs/scenario.md
     s = h3.scenario
     assert (s.user_height_m, s.acceleration_std, s.acceleration_correlation_s) == (1.5, 1, 2)
+    assert (s.min_speed_share, s.max_speed_share) == (0.5, 1.5)
     assert (s.max_azimuth_deg, s.lead_in_s) == (30, 1.28)
     b = s.blocker
     assert (b.length_m, b.height_m, b.lane_offset_m, b.speed_kmh) == (12, 4, 4, 80)

@@ -286,6 +286,8 @@ class Scenario:
     user_height_m: float
     acceleration_std: float
     acceleration_correlation_s: float
+    min_speed_share: float  # limits of the speed, as a share of speed_kmh
+    max_speed_share: float
     max_azimuth_deg: float  # the evaluated path ends at this angle on both sides
     lead_in_s: float  # time before the evaluated path, used only as history
     step_ms: int  # time step of the simulation
@@ -297,6 +299,8 @@ class Scenario:
         _positive(self, "distance_m", "speed_kmh", "user_height_m", "acceleration_correlation_s",
                   "step_ms")
         _not_negative(self, "acceleration_std", "lead_in_s")
+        _require(0 < self.min_speed_share <= 1 <= self.max_speed_share,
+                 "min_speed_share must be above 0 and up to 1, and max_speed_share at least 1")
         _require(0 < self.max_azimuth_deg < 90, "max_azimuth_deg must be between 0 and 90")
         _require(self.blocker.lane_offset_m < self.distance_m,
                  "lane_offset_m must be below distance_m")

@@ -9,6 +9,7 @@
 - [Full sequence](#full-sequence)
 - [Time line of one decision](#time-line-of-one-decision)
 - [What each layer provides](#what-each-layer-provides)
+- [Impact on the physical channels](#impact-on-the-physical-channels)
 - [Steps of the implementation](#steps-of-the-implementation)
 
 ## Full sequence
@@ -107,6 +108,27 @@ The DCI can also be sent in slot 25 or 26 without changing the result, as the AC
 | **RF and RU** | Forms the beam, and receives echoes | Beam ID, and sensing | Added sensing receiver | Gain formula, and sensing errors |
 
 The effect of the parts that are not modelled is listed in the [limitations](limitations.md).
+
+## Impact on the physical channels
+
+With a joint TCI state, one beam indication moves PDCCH, PDSCH, PUCCH, and PUSCH together. A wrong beam therefore weakens data, control, and feedback at the same time.
+
+| Channel | Used by this study for | Effect of predictive beamforming | If it fails | In v1.0 |
+| --- | --- | --- | --- | --- |
+| **PRACH** | First access, and beam recovery. The occasion tells the base station which wide SSB beam the device found | Not predicted, as there is no history yet. Fewer wrong beams can mean fewer recoveries. The timing advance that starts here is later compared with the sensed range | No connection. After a recovery the RSRP history is empty, so P0 rules apply first | Not modelled. The first beam comes from a search |
+| **PDCCH** | DCI with the new beam ID (3 bits), and the grant that triggers the second measurement round | The DCI is sent on the **old** beam, which must hold until the new one is in use. An earlier decision sends it before the old beam fades | The device stays on the old beam. Beam failure is detected on the beam of the PDCCH | Slot timing. Every DCI is received |
+| **PDSCH** | User data, and the secrecy rate | MCS is chosen for the forecast SINR. Each switch costs two downlink slots, and fewer measurement symbols leave more room for data | NACK and retransmission, or a lower MCS | Rate formula, regret, and switching pause |
+| **PUCCH** | HARQ-ACK that confirms the switch, and periodic L1-RSRP reports | The new beam starts 28 symbols after the ACK. Measuring every 160 ms in place of 20 ms needs one eighth of the reports | A missing ACK leaves both sides unsure of the beam (CC10). A missing report is masked (CC11) | Slot timing and missing reports. Every ACK is received |
+| **PUSCH** | L1-RSRP report of the second round, and uplink data | The second round is triggered by DCI, so its report needs an uplink grant, even without uplink data. Transmit power follows the path loss of the new beam | The forecast uses older measurements | Report time. Uplink data is not modelled |
+
+**What follows for the design**
+
+1. **The control channel limits how late a switch can be.** If the old beam is blocked before the DCI is sent, a correct forecast no longer helps. This is why P2 tries to warn before a blockage.
+2. **Longer measurement periods relieve the uplink.** The reports of 64 users take [25% of the uplink](signalling.md#uplink-timing-and-3gpp-limits) every 20 ms. Every 160 ms they would take about 3%. H1 does not count this gain, as its net rate covers the downlink only.
+3. **PUCCH and PUSCH need [beam correspondence](limitations.md#list-of-limitations) (L25).** A device either meets this requirement alone, or needs an uplink beam sweep with SRS, and reports which one applies.
+4. **Secrecy covers the PDSCH only.** The DCI on the PDCCH is not ciphered by PDCP, see [exposure of beam signalling](signalling.md#exposure-of-beam-signalling).
+
+**Sources**, Release 17: PRACH and SSB in TS 38.213, 8.1; recovery in TS 38.213, 6; timing advance in TS 38.213, 4.2; beam indication and its start in TS 38.214, 5.1.5; reports in TS 38.214, 5.2.3 (PUSCH) and 5.2.4 (PUCCH); uplink power in TS 38.213, 7.1; beam correspondence in TS 38.101-2, 6.6, and TS 38.306. The reference signals SSB, CSI-RS, TRS, and SRS are in the [signalling record](signalling.md#signalling-record).
 
 ## Steps of the implementation
 

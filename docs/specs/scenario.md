@@ -9,6 +9,7 @@
 | User distance $`d`$ | 25, 50, 100, 200 m, measured at the closest point |
 | User height, speed | 1.5 m; 30, 60, 120 km/h |
 | Speed variation | Acceleration with 1 m/s² deviation, correlated over 2 s |
+| Speed limits | 50% and 150% of the nominal speed. At a limit, the speed stays there until the acceleration points back |
 | Evaluated path | Azimuth from −30° to +30°. At 100 m this is 115 m, or 3.5 s at 120 km/h |
 | Lead-in | 1.28 s before the evaluated path, used only as history |
 

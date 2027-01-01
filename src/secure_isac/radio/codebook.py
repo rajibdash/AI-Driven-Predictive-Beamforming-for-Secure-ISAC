@@ -50,8 +50,11 @@ def pattern(elements, difference):
 def beam_gain(array: config.Array, u_h, u_v):
     """Relative gain of all narrow beams in the direction (u_h, u_v)."""
     beam_h, beam_v = beam_directions(array)
-    return (pattern(array.columns, np.asarray(u_h)[..., None] - beam_h)
-            * pattern(array.rows, np.asarray(u_v)[..., None] - beam_v))
+    # All beams of a column share u_h, and all beams of a row share u_v.
+    columns = pattern(array.columns, np.asarray(u_h)[..., None] - beam_h[:array.columns])
+    rows = pattern(array.rows, np.asarray(u_v)[..., None] - beam_v[::array.columns])
+    gain = rows[..., :, None] * columns[..., None, :]  # row x column, in the order of beam IDs
+    return gain.reshape(*gain.shape[:-2], -1)
 
 
 def wide_beam_gain(array: config.Array, u_h, u_v):

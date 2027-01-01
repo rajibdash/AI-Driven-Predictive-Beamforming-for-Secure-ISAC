@@ -6,6 +6,8 @@ blockage: true
 user_height_m: 1.5
 acceleration_std: 1 # m/s^2
 acceleration_correlation_s: 2
+min_speed_share: 0.5 # of the nominal speed
+max_speed_share: 1.5
 max_azimuth_deg: 30
 lead_in_s: 1.28
 step_ms: 5
