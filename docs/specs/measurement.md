@@ -4,7 +4,7 @@
 
 | Method | Round 1 | Round 2 | Symbols per period | Use |
 | --- | --- | --- | ---: | --- |
-| **Hierarchical** | 8 wide beams | 8 narrow beams under the best wide beam | 16 | Default for P0 to P3 |
+| **Hierarchical** | 8 wide beams | 8 narrow beams under the best wide beam | 8 | Default for P0 to P3 |
 | **Exhaustive** | 64 narrow beams | None | 64 | P0 comparison, and busy cells |
 
 P1, P2, and P3 use **exactly the same measurements** as P0. They differ only in what they do with them, so the measurement overhead is equal. Probing and search between measurements are off in the main setting ([policy](policy.md#main-and-extended-setting)).
@@ -12,6 +12,8 @@ P1, P2, and P3 use **exactly the same measurements** as P0. They differ only in 
 P0 switches if the strongest reported beam is at least 1 dB above its current beam. If its current beam is not in the report, it switches to the strongest reported beam.
 
 Each trajectory has a random start of its measurements: a multiple of 20 ms, below $`T_m`$. Rounds follow every $`T_m`$ from there, and the start is equal for all policies. Both rounds of a hierarchical search see the channel at the same time. Between measurements, P0 keeps its beam, and P1 to P3 make a new forecast every 20 ms.
+
+**Why round 1 costs no symbols (D53):** it falls on an SSB, which the base station sends every 20 ms in any case. Its [cost is stated](#cost-that-is-equal-for-all-policies) next to the net rate. An extra search between two SSBs sends the wide beams again, and takes 16 symbols.
 
 ## Measured value
 
@@ -67,14 +69,14 @@ Primary condition with measurement error and a 1 dB switching margin, without sh
 
 | $`T_m`$ | Regret, hierarchical | Net rate | Regret, exhaustive | Net rate |
 | ---: | ---: | ---: | ---: | ---: |
-| 20 ms | 1.8% | 97.3% | 0.6% | 95.5% |
-| 40 ms | 2.2% | **97.4%** | 1.1% | **97.0%** |
-| 80 ms | 3.6% | 96.1% | 2.6% | 96.5% |
-| 160 ms | 8.5% | 91.4% | 7.6% | 92.0% |
+| 20 ms | 1.8% | **97.8%** | 0.6% | 95.5% |
+| 40 ms | 2.2% | 97.6% | 1.1% | **97.0%** |
+| 80 ms | 3.6% | 96.2% | 2.6% | 96.5% |
+| 160 ms | 8.5% | 91.5% | 7.6% | 92.0% |
 
 Net rate includes the measurement symbols and regret, but not the pause at a switch. The simulator must reproduce regret within 0.5 points.
 
-**Targets that follow for P1 at 160 ms:** regret of at most 4.2% for H1a, and at most 2.5% for H1b.
+**Targets that follow for P1 at 160 ms:** regret of at most 4.2% for H1a, and at most 2.1% for H1b.
 
 A later switch, 2.75 ms in place of 2.125 ms after the measurement, and the limit of 8 active beams change these values by less than the tolerance.
 
@@ -97,9 +99,9 @@ Calculated with 2,000 trajectories each, and checked with the simulator (agreeme
 
 | $`T_m`$ | Primary condition: regret | Net rate | Blockage condition: regret during blockage | Net rate |
 | ---: | ---: | ---: | ---: | ---: |
-| 20 ms | 1.8% | 97.3% | 5.0% | 97.9% |
-| 40 ms | 2.0% | **97.5%** | 5.3% | **98.3%** |
-| 80 ms | 2.9% | 96.9% | 6.3% | **98.3%** |
+| 20 ms | 1.8% | **97.8%** | 5.0% | 98.4% |
+| 40 ms | 2.0% | **97.8%** | 5.3% | **98.6%** |
+| 80 ms | 2.9% | 97.0% | 6.3% | 98.5% |
 | 160 ms | 5.7% | 94.2% | 8.0% | 97.8% |
 
 **Why the margin is 2 dB here (D52):** two different wide beams are always at least 1 dB apart in a report, so a margin of 1 dB could not prevent a switch that only noise causes. With 1 dB, the regret during blockage at 160 ms would be 10.5%.
@@ -121,10 +123,10 @@ Blockage condition: 100 m **LOS**, 120 km/h, 16 × 4, hierarchical search, 2,000
 
 | $`T_m`$ | Regret during blockage | Regret over the whole path | Net rate |
 | ---: | ---: | ---: | ---: |
-| 20 ms | 5.0% | 1.1% | 97.9% |
-| 40 ms | 5.5% | 1.2% | **98.3%** |
-| 80 ms | 7.3% | 1.6% | 98.2% |
-| 160 ms | 11.6% | 2.9% | 97.0% |
+| 20 ms | 5.0% | 1.1% | 98.4% |
+| 40 ms | 5.5% | 1.2% | **98.6%** |
+| 80 ms | 7.3% | 1.6% | 98.3% |
+| 160 ms | 11.6% | 2.9% | 97.1% |
 
 Regret during blockage counts the time in which the direct path is fully blocked. It is averaged per trajectory. The values at 160 ms have a 95% interval of ±0.5 points. Without the limit of 8 active beams, the regret during blockage at 160 ms would be 10.5%.
 

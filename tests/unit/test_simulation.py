@@ -73,10 +73,10 @@ def test_measurements_are_charged_when_they_take_place(e):
     run = run_policy(without_error(e.radio, 80), e.policies[0], jump(24, 1), first_search=160)
     searched = [d.decided_slot for d in run.decisions if d.symbols_used]
     assert searched[:3] == [160, 800, 1440] and np.ptp(np.diff(searched)) == 0
-    assert {d.symbols_used for d in run.decisions} == {0, 16}
+    assert {d.symbols_used for d in run.decisions} == {0, 8}
 
 
-@pytest.mark.parametrize("search, symbols", [("hierarchical", 16), ("exhaustive", 64)])
+@pytest.mark.parametrize("search, symbols", [("hierarchical", 8), ("exhaustive", 64)])
 def test_symbols_of_a_search(e, road, search, symbols):
     radio = with_period(e.radio, 40, search=search)
     assert simulation.search_symbols(radio) == symbols
@@ -140,7 +140,7 @@ def test_summary(e):
     r, number = summarize(radio, run), len(run.evaluations)
     assert r.switches_per_second == pytest.approx(50 / number)
     assert r.switch_share == pytest.approx(2 / (number * 160 * 0.8))
-    assert r.net_rate == pytest.approx((1 - 16 / (83.2 * 80)) * (1 - r.regret))
+    assert r.net_rate == pytest.approx((1 - 8 / (83.2 * 80)) * (1 - r.regret))
     assert r.regret_blocked is None and r.unusable_share == 0
     assert (r.policy, r.period_ms, r.trajectory_id) == ("P0", 80, 7)
     late = summarize(radio, run_policy(radio, e.policies[0], jump(8, 33)))
@@ -210,7 +210,7 @@ def test_p1_on_a_road(e, p1, road, tracker):
     assert all(d.apply_slot == d.decided_slot + 32 for d in run.decisions)
     assert all(x.beam_usable for x in run.evaluations)
     assert abs(sum(d.symbols_used for d in run.decisions)
-               - sum(d.symbols_used for d in p0.decisions)) <= 16
+               - sum(d.symbols_used for d in p0.decisions)) <= 8
     assert run.switches == sum(d.reason == "DIRECT" for d in run.decisions)
     for decision in run.decisions:
         beams = decision.active_beams[decision.active_beams >= 0]
@@ -268,7 +268,7 @@ def test_lost_reports(e, p1, road, tracker):
     pairs = [(a, b) for a, b in zip(full.decisions, run.decisions, strict=True)]
     assert all(a.beam_id == b.beam_id for a, b in pairs if a.decided_slot < lost)
     own = [(a.symbols_used, b.symbols_used) for a, b in pairs if a.decided_slot == lost]
-    assert own == [(16, 16)]                                 # the measurement took place
+    assert own == [(8, 8)]                                 # the measurement took place
     for slot, value in std_full.items():
         if lost <= slot < lost + 1280:
             assert std_lost[slot] > value
@@ -316,7 +316,7 @@ def test_extended_setting(e, p1, road, tracker):
     found = {d.reason for d in run.decisions}
     assert found <= {"KEEP", "DIRECT", *extra} and found & set(extra)
     for d in run.decisions:
-        regular = 16 if d.decided_slot % 1280 == 0 else 0
+        regular = 8 if d.decided_slot % 1280 == 0 else 0
         assert d.symbols_used == regular + extra.get(d.reason, 0)
         assert d.apply_slot - d.decided_slot == (47 if d.reason in extra else 32)
     result = summarize(radio, run)

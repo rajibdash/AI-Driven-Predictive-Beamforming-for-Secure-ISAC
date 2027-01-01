@@ -104,8 +104,8 @@ N_{\text{sym}} = \frac{2 \cdot 32}{12} \approx 5.3\ \text{symbols}
 
 | Quantity | Analog, v1.0 | 32 ports |
 | --- | ---: | ---: |
-| Symbols to measure 64 beams | 64, or 16 with hierarchical search | 5.3 |
-| Share of downlink symbols at a 20 ms period | 3.85%, or 0.96% | 0.32% |
+| Symbols to measure 64 beams | 64, or 8 with hierarchical search on the SSBs | 5.3 |
+| Share of downlink symbols at a 20 ms period | 3.85%, or 0.48% | 0.32% |
 | Best net rate of P0 | 97.1% | 98.9% |
 | Highest gain from perfect prediction at 160 ms | 2.9% | 1.1% |
 | Beams that can be formed independently at one time | 1 | 32 |

@@ -46,7 +46,7 @@ def test_hierarchical_search_follows_the_best_wide_beam(radio):
     wide = np.zeros((400, 8))
     wide[:, 2] = 5                     # but the best wide beam is 2, with columns 4 and 5
     search = measurement(radio, sinr, wide).search(0)
-    assert search.symbols == 16
+    assert search.symbols == 8  # round 1 is an SSB
     assert search.wide.beams[0] == 2 and len(search.wide.beams) == 4
     assert set(search.narrow.beams) <= set(codebook.narrow_beams(radio.array, 2))
     assert list(search.narrow.beams) == [53, 52, 37, 36]       # strongest first

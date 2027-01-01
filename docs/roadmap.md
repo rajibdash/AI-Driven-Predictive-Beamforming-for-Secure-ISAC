@@ -89,7 +89,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M0.6** | Slot timing with DDDSU and uplink limits | 5 | v0.1 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) | Done |
 | **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | v0.1 | M0.4, M0.5 | Single-path test matches the analytical result | Done |
 | **M0.8** | C++ build, C interface, and test that compares Python and C++ | 3 | v0.1 | M0.2, M0.6 | CI builds the library, and the deadline rule gives equal results | Done |
-| **M1.1** | P0 with exhaustive and hierarchical search, and P0-SSB | 5 | v0.2 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) | Done |
+| **M1.1** | P0 with exhaustive and hierarchical search, and P0-SSB | 5 | v0.2 | M0.6, M0.7 | Measurements take 64 and 8 symbols, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) | Done |
 | **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | v0.2 | M0.5 | No trajectory is shared between splits | Done |
 | **M1.3** | Last-best beam and Kalman filter | 3 | v0.2 | M1.2 | Reference regret is reported | Done |
 | **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | v0.2 | M1.2 | Trains from a fixed seed, calibration is reported | In progress |

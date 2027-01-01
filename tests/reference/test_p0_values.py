@@ -49,8 +49,8 @@ def primary(configs, size):
 
 
 @pytest.mark.parametrize("policy, period, regret, net", [
-    ("P0", 20, 1.8, 97.3), ("P0", 40, 2.2, 97.4), ("P0", 80, 3.6, 96.1), ("P0", 160, 8.5, 91.4),
-    ("P0-SSB", 20, 1.8, 97.3), ("P0-SSB", 40, 2.0, 97.5), ("P0-SSB", 80, 2.9, 96.9),
+    ("P0", 20, 1.8, 97.8), ("P0", 40, 2.2, 97.6), ("P0", 80, 3.6, 96.2), ("P0", 160, 8.5, 91.5),
+    ("P0-SSB", 20, 1.8, 97.8), ("P0-SSB", 40, 2.0, 97.8), ("P0-SSB", 80, 2.9, 97.0),
     ("P0-SSB", 160, 5.7, 94.2)])
 def test_hierarchical_search(primary, size, policy, period, regret, net):
     assert primary[policy, period]["regret"] == pytest.approx(regret, abs=size[1])
@@ -58,10 +58,10 @@ def test_hierarchical_search(primary, size, policy, period, regret, net):
 
 
 def test_best_period_of_p0(primary):
-    """P0 has its best net rate at 20 or 40 ms, and P0-SSB at 40 ms."""
+    """At 20 or 40 ms. The two periods differ by 0.2 points for P0, and not for P0-SSB."""
     def best(policy):
         return max(PERIODS, key=lambda p: primary[policy, p]["net_rate"])
-    assert best("P0") in (20, 40) and best("P0-SSB") == 40
+    assert best("P0") in (20, 40) and best("P0-SSB") in (20, 40)
 
 
 def test_exhaustive_search(configs, size):
@@ -77,9 +77,9 @@ def test_blockage(configs, size):
     number, limit = (1000, 1.5) if size[0] == 250 else (size[0], 8)
     values = simulate(configs, "h3_sensing", "hierarchical", number)
     for policy, period, blocked, net in (
-            ("P0", 20, 5.0, 97.9), ("P0", 40, 5.5, 98.3), ("P0", 80, 7.3, 98.2),
-            ("P0", 160, 11.6, 97.0), ("P0-SSB", 20, 5.0, 97.9), ("P0-SSB", 40, 5.3, 98.3),
-            ("P0-SSB", 80, 6.3, 98.3), ("P0-SSB", 160, 8.0, 97.8)):
+            ("P0", 20, 5.0, 98.4), ("P0", 40, 5.5, 98.6), ("P0", 80, 7.3, 98.3),
+            ("P0", 160, 11.6, 97.1), ("P0-SSB", 20, 5.0, 98.4), ("P0-SSB", 40, 5.3, 98.6),
+            ("P0-SSB", 80, 6.3, 98.5), ("P0-SSB", 160, 8.0, 97.8)):
         assert values[policy, period]["regret_blocked"] == pytest.approx(blocked, abs=limit)
         assert values[policy, period]["net_rate"] == pytest.approx(net, abs=size[1])
     for period, regret in ((20, 1.1), (40, 1.2), (80, 1.6), (160, 2.9)):

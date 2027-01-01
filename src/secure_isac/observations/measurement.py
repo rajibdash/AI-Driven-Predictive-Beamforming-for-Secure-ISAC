@@ -96,7 +96,9 @@ class BeamMeasurement:
             beams, wide, symbols = np.arange(array.columns * array.rows), None, 0
         else:
             wide = self._report(slot, wide_values, np.arange(array.wide_beams))
-            beams, symbols = codebook.narrow_beams(array, wide.beams[0]), array.wide_beams
+            beams = codebook.narrow_beams(array, wide.beams[0])
+            # An SSB is sent in any case. Between two of them, the wide beams cost symbols
+            symbols = 0 if slot % self._spacing == 0 else array.wide_beams
         return Search(slot=slot, symbols=symbols + len(beams), wide=wide,
                       narrow=self._report(slot, narrow_values, beams))
 

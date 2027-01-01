@@ -210,7 +210,7 @@ A longer period lowers $`O_{\text{BM}}`$ and raises $`\bar\rho`$. For 16 element
 | 80 ms | 0.96% | 3.1% | 96.0% | 99.0% |
 | 160 ms | 0.48% | 10.2% | 89.4% | **99.5%** |
 
-- **Consequence:** P0 is best at 40 ms. Prediction at 160 ms can add at most 2.4%, and only if its regret stays below 2.4%. The road scenario gives a similar limit of 2.5%, which is the target of H1b.
+- **Consequence:** P0 is best at 40 ms. Prediction at 160 ms can add at most 2.4%, and only if its regret stays below 2.4%. The road scenario gives a similar limit of 2.1%, which is the target of H1b.
 
 ### RLC and PDCP: effect of an outage
 

@@ -41,7 +41,8 @@ def report(slot, values):
 
 
 def search(slot, values, wide=(0, 1, 2, 3)):
-    return Search(slot, 16, report(slot, {w: -80 - i for i, w in enumerate(wide)}),
+    symbols = 8 if slot % 160 == 0 else 16  # the wide beams are free on an SSB
+    return Search(slot, symbols, report(slot, {w: -80 - i for i, w in enumerate(wide)}),
                   report(slot, values))
 
 
@@ -125,7 +126,7 @@ def test_active_set_holds_known_beams_with_the_highest_mean(e, p1):
 
 def test_measurement_is_charged(e, p1):
     d, state = run(e, p1, PredictedState(beam=24), pair(b24=-80), search(SLOT, {24: -80}))
-    assert d.symbols_used == 16 and state.reported_slot[24] == SLOT
+    assert d.symbols_used == 8 and state.reported_slot[24] == SLOT
 
 
 # Late and invalid forecasts ---------------------------------------------------------------
@@ -271,7 +272,7 @@ def test_low_confidence(e, p1):
     d, later = run(e, policy, state, means, search(SLOT, {24: -90}), extra=extra,
                    calibration=sure(0.89, 0.89))
     assert asked == ["search"]
-    assert (d.beam_id, d.reason, d.symbols_used) == (28, "SEARCH", 32)  # 50 is not active
+    assert (d.beam_id, d.reason, d.symbols_used) == (28, "SEARCH", 8 + 16)  # 50 is not active
     assert later.reported_slot[50] == SLOT + 25
 
 

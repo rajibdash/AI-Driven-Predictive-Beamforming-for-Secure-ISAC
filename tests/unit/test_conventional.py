@@ -17,7 +17,7 @@ def e(configs):
 
 def search(slot, values, wide=None):
     """Result of a search. values is a dictionary from beam ID to reported RSRP."""
-    return Search(slot=slot, symbols=16, wide=wide and report(slot, wide),
+    return Search(slot=slot, symbols=8, wide=wide and report(slot, wide),
                   narrow=report(slot, values))
 
 
@@ -55,7 +55,7 @@ def test_switching_margin(e, current, strongest, chosen):
     d, _ = run(e, BeamState(beam=24), 1280, search(1280, {24: current, 25: strongest}))
     assert d.beam_id == chosen
     assert d.reason == ("KEEP" if chosen == 24 else "DIRECT")
-    assert d.apply_slot == 1280 + 22 and d.symbols_used == 16
+    assert d.apply_slot == 1280 + 22 and d.symbols_used == 8
 
 
 def test_beam_missing_in_the_report(e):
@@ -82,7 +82,7 @@ def test_inactive_beam_is_later(e):
 def test_new_measurement_does_not_restart_the_activation(e):
     _, state = run(e, BeamState(beam=24), 0, search(0, {8: -80, 24: -90}))
     d, state = run(e, state, 160, search(160, {9: -70, 24: -90}))
-    assert (d.beam_id, d.apply_slot, d.symbols_used) == (8, 220, 16)
+    assert (d.beam_id, d.apply_slot, d.symbols_used) == (8, 220, 8)
     assert state.pending == 8
 
 

@@ -69,7 +69,7 @@ One decision runs from beam measurement to transmission in six steps:
 
 | Step | What happens in v1.0 | Details |
 | --- | --- | --- |
-| **1. Measure** | The base station measures 8 wide beams, then the 8 narrow beams under the best one. This takes 16 symbols per measurement period $`T_m`$ | [Measurement](docs/specs/measurement.md) |
+| **1. Measure** | The base station measures 8 wide beams, then the 8 narrow beams under the best one. The wide beams are the SSBs, which are sent in any case, so this takes 8 symbols per measurement period $`T_m`$ | [Measurement](docs/specs/measurement.md) |
 | **2. Sense** | Range, angle, and speed of the user and of a possible blocker are estimated. A trust gate rejects sensing data that is old, inconsistent, or matched to the wrong target | [Sensing](docs/specs/sensing.md) |
 | **3. Predict** | The model forecasts the RSRP of all 64 beam IDs at application time `t + Δ`, with a deviation for each | [Predictor](docs/specs/predictor.md) |
 | **4. Secure** | Beam IDs with a predicted secrecy outage above 5% are removed | [Secrecy test](docs/specs/policy.md#secrecy-test) |
@@ -103,12 +103,12 @@ These values are calculated from the stated assumptions. They are not simulation
 
 | Measurement period | Mean regret | Net rate |
 | ---: | ---: | ---: |
-| 20 ms | 1.8% | 97.3% |
-| 40 ms | 2.2% | **97.4%** |
-| 80 ms | 3.6% | 96.1% |
-| 160 ms | 8.5% | 91.4% |
+| 20 ms | 1.8% | **97.8%** |
+| 40 ms | 2.2% | 97.6% |
+| 80 ms | 3.6% | 96.2% |
+| 160 ms | 8.5% | 91.5% |
 
-Regret is the share of rate lost against the best beam at application time. Net rate also subtracts the measurement symbols. P1 therefore needs a regret of at most 4.2% at 160 ms to halve that of P0, and at most 2.5% to beat P0 at its best period.
+Regret is the share of rate lost against the best beam at application time. Net rate also subtracts the measurement symbols. P1 therefore needs a regret of at most 4.2% at 160 ms to halve that of P0, and at most 2.1% to beat P0 at its best period.
 
 | Finding | Consequence for the design | Details |
 | --- | --- | --- |
@@ -144,7 +144,7 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 
 **Work items in progress or in review:** M1.4, M1.5, M1.8, and M1.9.
 
-**Known gaps:** the [findings](docs/review-status.md#findings-of-the-cross-check) F17, F30, and F36 are open.
+**Known gaps:** the [findings](docs/review-status.md#findings-of-the-cross-check) F17 and F30 are open.
 
 The [open-source models](docs/open-source-models.md) page lists the tools, datasets, and models considered, with their licences.
 
