@@ -4,7 +4,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 **Status:** Architecture and study design. No implementation or results yet.
 
-**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Beam ID selection](#beam-prediction-and-beam-id-selection) · [Cross-layer design](#cross-layer-design) · [Open-source models](#getting-started-with-open-source-models) · [Operator benefits](#operator-benefits) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes)
+**Contents:** [Objective](#objective) · [Architecture](#architecture) · [Beam ID selection](#beam-prediction-and-beam-id-selection) · [Cross-layer design](#cross-layer-design) · [Open-source models](#getting-started-with-open-source-models) · [Operator benefits](#operator-benefits) · [Roadmap](#implementation-roadmap) · [Evaluation](#evaluation-plan) · [Research notes](#initial-research-notes) · [Citation](#citation)
 
 ## Objective
 
@@ -586,3 +586,22 @@ The [initial design decisions](#initial-design-decisions) propose working answer
 
 ### Disclaimer
 *Initial source scan: 2027-01-01. This is a starting bibliography, not an endorsement of results; verify bibliographic details, versions, and claims in the primary sources.*
+
+## Citation
+
+If you use the architecture, roadmap, or evaluation method described here, please cite this repository:
+
+> R. K. Dash, "AI-Driven Predictive Beamforming for Secure ISAC: Architecture and Study Design," GitHub repository, 2027. [Online]. Available: https://github.com/rajibdash/AI-Driven-Predictive-Beamforming-for-Secure-ISAC
+
+```bibtex
+@misc{dash2027secureisac,
+  author       = {Dash, Rajib Kumar},
+  title        = {{AI-Driven Predictive Beamforming for Secure ISAC}: Architecture and Study Design},
+  year         = {2027},
+  howpublished = {GitHub repository},
+  url          = {https://github.com/rajibdash/AI-Driven-Predictive-Beamforming-for-Secure-ISAC},
+  note         = {Accessed: YYYY-MM-DD}
+}
+```
+
+This document changes over time, so include the access date or the commit hash of the version you used.
