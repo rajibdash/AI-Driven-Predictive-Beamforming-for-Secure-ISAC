@@ -11,6 +11,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
   - [Beam prediction and beam ID selection](#beam-prediction-and-beam-id-selection)
   - [Cross-layer design](#cross-layer-design)
   - [System budgets: link, pointing, radio resource, and energy](#system-budgets)
+  - [SINR evaluation for beam ID selection](#sinr-evaluation-for-beam-id-selection)
   - [Mathematical model by layer](#mathematical-model-by-layer)
   - [Security architecture](#security-architecture)
   - [Comparison policies](#comparison-policies)
@@ -60,8 +61,8 @@ Each principle follows from a property of predictive beamforming for secure ISAC
 | **1. Predict averaged RSRP per beam ID, not instantaneous CSI** | At 120 km/h the channel phase changes within 0.14 ms, but at 100 m a beam stays valid for 664 ms with 8 elements and 166 ms with 32 | The predictor outputs the mean and deviation of L1-RSRP at `t + Δ`, for `Δ` from 20 to 160 ms | M1 |
 | **2. Forecast all 64 beam IDs, then select** | The strongest beam may fail the secrecy limit, as beam 19 does in the [worked example](#how-the-beam-id-is-chosen) | The predictor never selects a beam. The policy ranks the 64 forecasts, applies the limits, and picks the best allowed ID | M1, M4 |
 | **3. Use sensing only when it improves the beam decision** | Sensing uses 5% of radio time, so it must raise spectral efficiency by more than 5.1%. A 3° angle error costs 0.6 dB with 8 elements and 14.6 dB with 32 | Sensing enters the predictor only if it is fresh, consistent with the track, and matched to the user. A geometric beam ID also needs line of sight and an angle error below a quarter of the beamwidth | M3 |
-| **4. Apply secrecy as a limit on each beam ID** | At 100 m NLOS, 5% secrecy outage at 1 bit/s/Hz requires the eavesdropper's mean SNR to be 8.5 dB below the user's | Beam IDs with $`P_{\text{out},b} > \epsilon`$ are removed before the rate is maximized, so a higher rate cannot compensate for lost secrecy | M4 |
-| **5. Share power and beam direction between functions explicitly** | A joint beam with $`\alpha = 0.8`$ costs the user 1.0 dB and leaves sensing 7.0 dB below a dedicated beam. Illuminating a target that is also the eavesdropper raises its SNR | $`\alpha`$ is chosen subject to the sensing error and secrecy limits together | M4 |
+| **4. Apply secrecy as a limit on each beam ID** | At 100 m NLOS, 5% secrecy outage at 1 bit/s/Hz requires the eavesdropper's mean SINR to be 8.5 dB below the user's | Beam IDs with $`P_{\text{out},b} > \epsilon`$ are removed before the rate is maximized, so a higher rate cannot compensate for lost secrecy | M4 |
+| **5. Share power and beam direction between functions explicitly** | With $`\alpha = 0.8`$, a separate sensing stream towards the user limits user SINR to 6 dB. Sensing with the user's own signal avoids this. Illuminating a target that is also the eavesdropper raises its SINR | The data signal is reused for sensing when the user is the target. Otherwise $`\alpha`$ is chosen subject to the user SINR, sensing error, and secrecy limits together | M3, M4 |
 | **6. Finish the decision before the beam is needed** | Measurement, transport, inference, policy, and switching must all fit within `Δ` | The policy checks the remaining time before TCI indication. If it is too short, the current beam is kept and the P0 search starts | M5 |
 | **7. Compare methods at equal radio time and energy** | Hierarchical search needs only 16 measurements. Single-user inference at 10 mJ exceeds the 2.3 mJ saved by measuring 12 beams in place of 64 | Gains are reported as net throughput and delivered bits per joule, against the hierarchical P0 baseline | M1 to M5 |
 
@@ -105,7 +106,7 @@ The three records passed between components are:
 | Record | Minimum fields |
 | --- | --- |
 | `Observation` | Timestamp, beam-measurement history, optional CSI, optional sensing state, age of each input, validity mask |
-| `BeamForecast` | Target time, predicted quality for every beam ID, uncertainty, model version, inference time |
+| `BeamForecast` | Target time, predicted RSRP for every beam ID, predicted interference level, uncertainty of each, model version, inference time |
 | `BeamDecision` | Selected communication beam ID, optional sensing beam ID, Top-K shortlist, probing set, fallback level used, reason code, predicted secrecy margin |
 
 ### Timing budget
@@ -144,7 +145,7 @@ flowchart TB
     S1["Step 1: Measure L1-RSRP of 8 to 16 beam IDs"] --> S2["Step 2: Add to RSRP history and tag age"]
     S2 --> S3["Step 3: Predict RSRP mean and deviation of 64 IDs at t + Δ"]
     SN["Trusted target angle from sensing, if available"] --> S3
-    S3 --> S4["Step 4: Convert to SNR and expected rate"]
+    S3 --> S4["Step 4: Add interference forecast, get SINR and rate"]
     S4 --> S5["Step 5: Keep Top-4 IDs by expected rate"]
     S5 --> S6["Step 6: Remove IDs over the secrecy, sensing, or probing limit"]
     S6 --> D1{{"Allowed ID in Top-4?"}}
@@ -283,7 +284,7 @@ A current beam that breaks a limit is replaced even when the RSRP gain is below 
 
 When secrecy is infeasible, the policy transmits on the P0 beam with PDCP ciphering and does not stop. The reasons are:
 
-1. **The two protections are independent.** Beam selection limits the eavesdropper's SNR. PDCP ciphering protects the data even when the eavesdropper receives the signal perfectly. Losing the first does not remove the second.
+1. **The two protections are independent.** Beam selection limits the eavesdropper's SINR. PDCP ciphering protects the data even when the eavesdropper receives the signal perfectly. Losing the first does not remove the second.
 2. **Stopping creates a certain outage to avoid a possible one.** $`P_{\text{out},b}`$ above 5% means the secrecy target may be missed. Stopping reduces throughput to zero. At 758 Mbit/s, a 160 ms pause queues 15.2 MB.
 3. **Stopping can prolong the problem.** Without transmission on the serving beam, the RSRP history ages and the next forecast becomes less certain. Echoes of the data signal are also lost for tracking.
 4. **An attacker could exploit a stop rule.** Spoofed sensing that makes every beam appear insecure would become a denial-of-service attack.
@@ -394,17 +395,19 @@ Four budgets determine whether a better beam ID produces a better system: link, 
 | Device | 4 elements, 11.0 dBi array gain, 10 dB noise figure |
 | Additional losses | 10 dB (implementation, polarization, body or vehicle loss) |
 | Path loss | 3GPP TR 38.901 urban micro, LOS and NLOS, without shadowing |
-| Peak spectral efficiency | 7.4 bit/s/Hz (256-QAM), reached at 22.3 dB SNR by the Shannon formula |
+| Peak spectral efficiency | 7.4 bit/s/Hz (256-QAM), reached at 22.3 dB SINR by the Shannon formula |
 
 #### Communication link budget
 
 ```math
-\mathrm{SNR}_u = P_{\text{tx}} + G_{\text{tx}}(\theta_u - \theta_b) + G_{\text{rx}} - PL(d) - L - \left(-174 + 10\log_{10} B + NF\right)
+\mathrm{SINR}_u = P_{\text{tx}} + G_{\text{tx}}(\theta_u - \theta_b) + G_{\text{rx}} - PL(d) - L - 10\log_{10}\left(10^{N_u/10} + \sum_j 10^{I_j/10}\right)
 ```
 
-Beam misalignment enters through $`G_{\text{tx}}(\theta_u - \theta_b)`$. Its effect on rate depends on the SNR margin:
+All terms are in dB or dBm. $`N_u`$ = −174 + 10 log₁₀(B) + NF = −78.0 dBm is the noise power, and $`I_j`$ is the interference from cell $`j`$. The table uses the average interference case of the [SINR evaluation](#sinr-evaluation-for-beam-id-selection).
 
-| Link | Path loss | SNR | Rate, aligned | Rate, 3 dB misalignment | Rate, 10 dB misalignment |
+Beam misalignment enters through $`G_{\text{tx}}(\theta_u - \theta_b)`$. Its effect on rate depends on the SINR margin:
+
+| Link | Path loss | SINR | Rate, aligned | Rate, 3 dB misalignment | Rate, 10 dB misalignment |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 100 m LOS | 103.3 dB | 28.7 dB | 7.40 bit/s/Hz | 7.40 (0%) | 6.24 (−16%) |
 | 200 m LOS | 109.7 dB | 22.4 dB | 7.40 bit/s/Hz | 6.46 (−13%) | 4.20 (−43%) |
@@ -415,31 +418,23 @@ Beam misalignment enters through $`G_{\text{tx}}(\theta_u - \theta_b)`$. Its eff
 
 #### Sensing link budget
 
-For monostatic sensing with target cross-section $`\sigma`$, the echo SNR after coherent processing over active time $`T_s`$ is:
+For monostatic sensing with target cross-section $`\sigma`$, the received echo power is:
 
 ```math
-\mathrm{SNR}_s = \frac{P_{\text{tx}}\, G_{\text{tx}}\, G_{\text{rx}}\, \lambda^2\, \sigma}{(4\pi)^3\, R^4\, L\, k T_0 F B} \cdot B\,T_s
+P_{\text{echo}} = \frac{P_{\text{tx}}\, G_{\text{tx}}\, G_{\text{rx}}\, \lambda^2\, \sigma}{(4\pi)^3\, R^4\, L}
 ```
 
-With $`\sigma`$ = 10 dBsm (vehicle), base-station array gain on transmit and receive, and $`T_s`$ = 0.5 ms:
-
-| Range | Echo SNR before processing | After processing (+53 dB) |
-| ---: | ---: | ---: |
-| 50 m | 16.8 dB | 69.8 dB |
-| 100 m | 4.7 dB | 57.7 dB |
-| 200 m | −7.3 dB | 45.7 dB |
-
-These are noise-limited values. Residual self-interference and clutter set the practical limit, and the beam error is counted twice because it reduces both transmit and receive gain.
+With $`\sigma`$ = 10 dBsm (vehicle) and base-station array gain on transmit and receive, the echo is −64.2 dBm at 50 m, −76.3 dBm at 100 m, and −88.3 dBm at 200 m. Coherent processing over $`T_s`$ = 0.5 ms adds 53 dB against noise. A beam error is counted twice, because it reduces both transmit and receive gain. The resulting echo SINR, with self-interference and clutter, is given in the [SINR evaluation](#sinr-evaluation-for-beam-id-selection).
 
 #### Secrecy link budget
 
-The eavesdropper's SNR follows the same equation with its own distance and the gain $`G_{\text{tx}}(\theta_e - \theta_b)`$. The secrecy rate is then:
+The eavesdropper's SINR follows the same equation with its own distance and the gain $`G_{\text{tx}}(\theta_e - \theta_b)`$. The secrecy rate is then:
 
 ```math
-R^{\text{sec}}_b = B\left[\min\left(\log_2(1+\mathrm{SNR}_u),\, 7.4\right) - \log_2(1+\mathrm{SNR}_e)\right]^+
+R^{\text{sec}}_b = B\left[\min\left(\log_2(1+\mathrm{SINR}_u),\, 7.4\right) - \log_2(1+\mathrm{SINR}_e)\right]^+
 ```
 
-At high SNR, equal distance, and equal receivers, the uncapped secrecy rate depends only on the gain ratio. A −13 dB sidelobe gives about 4.3 bit/s/Hz. The peak-MCS limit applies to the user but not to the eavesdropper, so extra transmit power beyond that limit **reduces** secrecy.
+At high SINR, equal distance, and equal receivers, the uncapped secrecy rate depends only on the gain ratio. A −13 dB sidelobe gives about 4.3 bit/s/Hz. The peak-MCS limit applies to the user but not to the eavesdropper, so extra transmit power beyond that limit **reduces** secrecy.
 
 #### Pointing budget
 
@@ -497,6 +492,105 @@ With 1 W transmit power and 20% amplifier efficiency, the amplifier draws 5 W:
 
 **Design consequence:** inference for one user can use more energy than reduced beam measurement saves. An energy benefit requires a small model, batching, or more delivered bits per joule. Device energy $`E_{\text{UE}}`$ and sensing processing energy $`E_{\text{proc}}`$ are measured separately, because they fall on different parties and hardware.
 
+### SINR evaluation for beam ID selection
+
+SINR links the predicted beam ID to all three objectives: user rate, sensing accuracy, and secrecy. Each is evaluated per beam ID $`b`$ at application time `t + Δ`, in linear units.
+
+#### Three SINR definitions
+
+**User:** interference comes from the separate sensing stream, if one is used, and from neighbouring cells.
+
+```math
+\mathrm{SINR}_{u,b} = \frac{\alpha\, P_r\, g_b(\theta_u)}{(1-\alpha)\,\kappa\, P_r\, g_s(\theta_u) + \sum_j I_j + N_u}
+```
+
+$`P_r`$ is the power received with a perfectly aligned beam, $`g_b(\theta)`$ is the normalized gain of beam $`b`$ (1 at its peak), $`g_s`$ is that of the sensing beam, and $`I_j`$ is the interference from cell $`j`$. $`\kappa`$ is the share of the sensing stream the user cannot cancel: 1 for an unknown waveform, and 0 if it is known and fully cancelled.
+
+**Echo:** interference comes from residual self-interference, with transmit-to-receive isolation $`A_{\text{SI}}`$, and from clutter left after Doppler suppression.
+
+```math
+\mathrm{SINR}_s = \left[\left(\frac{P_{\text{echo}}\, B T_s}{N_s + P_{\text{tx}}/A_{\text{SI}}}\right)^{-1} + \frac{C_{\text{res}}}{P_{\text{echo}}}\right]^{-1}
+```
+
+Self-interference is treated as noise-like, so coherent processing reduces it. Clutter residue $`C_{\text{res}}`$ gains from processing as the echo does, so it sets a ceiling.
+
+**Eavesdropper:** the sensing stream acts as artificial noise if the eavesdropper cannot cancel it.
+
+```math
+\mathrm{SINR}_{e,b} = \frac{\alpha\, P_{r,e}\, g_b(\theta_e)}{(1-\alpha)\,\kappa_e\, P_{r,e}\, g_s(\theta_e) + N_e}
+```
+
+#### User SINR with neighbouring-cell interference
+
+Assumptions: the neighbouring site is 400 m from the serving site, on the far side of the user, with the same transmit power. In the average case, two such cells are active half of the time, with an average gain of 5 dBi at each end because their beams point elsewhere. In a beam collision, one neighbouring beam points directly at the user.
+
+| Serving link | Average interference, NLOS | Collision, NLOS | Collision, LOS |
+| --- | ---: | ---: | ---: |
+| 100 m LOS | 28.7 dB | 28.6 dB | 15.8 dB |
+| 200 m LOS | 22.4 dB | 21.8 dB | 5.9 dB |
+| 100 m NLOS | 8.2 dB | 8.1 dB | −4.7 dB |
+| 200 m NLOS | −2.4 dB | −3.0 dB | −18.9 dB |
+
+**Consequence:** the serving link is noise-limited on average, so the average interference changes SINR by less than 0.1 dB here. A line-of-sight beam collision lowers it by 13 to 17 dB. At 100 m NLOS the rate falls from 2.94 to 0.42 bit/s/Hz. RSRP does not show this loss, so a predictor trained only on RSRP would keep selecting a beam ID that is in collision. Interference is therefore measured and added to the forecast.
+
+#### User SINR with a separate sensing stream
+
+With $`\alpha`$ = 0.8, 8 elements per row, and no cancellation ($`\kappa`$ = 1):
+
+| Sensing direction relative to user | 100 m LOS | 100 m NLOS |
+| --- | ---: | ---: |
+| Same direction (user is the target) | 6.0 dB | 3.6 dB |
+| 10° away | 14.2 dB | 6.5 dB |
+| 20° away | 18.5 dB | 7.0 dB |
+| Known and cancelled stream ($`\kappa`$ = 0) | 27.7 dB | 7.2 dB |
+
+**Consequence:** when the user is also the target, a separate sensing stream limits SINR to $`\alpha/(1-\alpha)`$, or 6 dB, at any transmit power. M3 therefore senses with the user's own data and reference signals. A separate stream is studied only in M4, for a target in another direction or as artificial noise. The NLOS column applies the same leakage ratio as a simplification.
+
+#### Echo SINR and angle accuracy
+
+Assumptions: 110 dB isolation, and clutter residue 30 dB below the echo (clutter 10 dB stronger than the vehicle, with 40 dB Doppler suppression).
+
+| Range | Before processing | After processing | With clutter residue | Angle bound, 8 elements |
+| ---: | ---: | ---: | ---: | ---: |
+| 50 m | 13.2 dB | 66.2 dB | 30.0 dB | 0.18° |
+| 100 m | 1.2 dB | 54.2 dB | 30.0 dB | 0.18° |
+| 200 m | −10.8 dB | 42.2 dB | 29.7 dB | 0.18° |
+
+**Consequence:** up to 200 m, clutter suppression limits sensing, not transmit power. The 0.18° bound is far below the quarter-beamwidth limit of 3.2°, so a shorter sensing time can be tested to reduce the 5% overhead. Low-speed targets are harder, because Doppler suppression is weaker for them.
+
+#### Eavesdropper SINR and the allowed beam IDs
+
+The limit on $`\overline{\mathrm{SINR}}_{e,b}`$ follows from the [secrecy test](#security-which-beam-ids-are-allowed) with $`r_{\min}`$ = 1 bit/s/Hz and 5% outage, including the 7.4 bit/s/Hz peak rate:
+
+| User link | User SINR | Highest allowed mean eavesdropper SINR | Required gap |
+| --- | ---: | ---: | ---: |
+| 100 m LOS | 28.7 dB | 14.4 dB | 14.3 dB |
+| 200 m LOS | 22.4 dB | 14.4 dB | 8.0 dB |
+| 100 m NLOS | 8.2 dB | −0.3 dB | 8.5 dB |
+| 200 m NLOS | −2.4 dB | None | Infeasible, as the user rate is below 1 bit/s/Hz |
+
+**Consequence:** at 100 m LOS the required 14.3 dB gap exceeds the 13 dB first-sidelobe suppression, so an eavesdropper at equal distance in a sidelobe breaks the limit. Reducing transmit power by 6.4 dB keeps the user at peak rate and lowers the gap to 7.8 dB, which the sidelobe meets. Power control is therefore applied together with beam ID selection at high SINR.
+
+#### How SINR is used in prediction and selection
+
+1. **Measure:** L1-RSRP gives the signal per beam ID. Interference is measured on dedicated resources, or reported as L1-SINR where the device supports it.
+2. **Predict:** the model forecasts RSRP for all 64 beam IDs and the interference level at `t + Δ`, each with its deviation.
+3. **Combine:** the forecast user SINR gives the expected rate and the MCS. The eavesdropper SINR gives $`P_{\text{out},b}`$.
+4. **Select:** the policy picks the highest-rate beam ID that meets the secrecy limit while the echo SINR meets the angle-error limit.
+
+#### SINR evaluation by work package
+
+| Package | SINR quantity evaluated | Proposed criterion |
+| --- | --- | --- |
+| **M0** | Simulated against calculated user, echo, and eavesdropper SINR | Within 0.5 dB on a single-path channel |
+| **M1** | SINR loss: best beam ID minus selected beam ID at `t + Δ` | Mean at most 1.0 dB at 100 m NLOS, equal to 10% rate loss |
+| **M2** | Error deviation $`\sigma_\gamma`$ of forecast SINR, with and without interference input | At most 3 dB, which needs a 3.8 dB MCS back-off |
+| **M3** | 5th percentile user SINR under mobility and blockage; echo SINR against clutter level | P2 above P1 at equal radio time |
+| **M4** | User-to-eavesdropper SINR gap for every selected beam ID; effect of $`\alpha`$, $`\kappa_e`$, and power control | Gap meets the table above in at least 95% of decisions |
+| **M5** | SINR loss caused by late or quantized decisions | At most 0.5 dB added loss |
+
+Results are reported as distributions, grouped by LOS, NLOS, blockage, and beam collision, because the average hides the collision cases.
+
 ### Mathematical model by layer
 
 Each layer receives a quantity from the layer before it and passes one on. Together they connect a sensed target to secure user throughput. The examples use the assumptions in [System budgets](#system-budgets), a user at 120 km/h, and a 10% block error rate.
@@ -522,12 +616,12 @@ The selected TCI state sets the RF and beamforming weights used at `t + Δ`, whi
 | Channel | Position, velocity, paths | Channel vector, beam dwell time |
 | RF and antenna | Ideal weights | Realized weights with hardware loss |
 | Beamforming | Realized weights, predicted angle | RSRP of each beam ID |
-| PHY | RSRP of each beam ID | SNR, MCS, angle accuracy |
+| PHY | RSRP of each beam ID | SINR, MCS, angle accuracy |
 | MAC beam control | Predicted RSRP and its error | Beam ID, number of measurements |
 | RRC | Measured and candidate beam sets | Report size and delay |
 | MAC scheduler | Rate, overhead, error rate | Net throughput |
 | RLC and PDCP | Net throughput, outage time | Buffer demand |
-| Security | User and eavesdropper SNR | Secrecy outage, allowed beam IDs |
+| Security | User and eavesdropper SINR | Secrecy outage, allowed beam IDs |
 
 #### Channel: how long a beam remains valid
 
@@ -572,12 +666,12 @@ $`L_{\text{comm}}`$ is the user's loss in a joint beam when the two component be
 
 ```math
 \gamma_{\text{MCS}} = \hat\gamma_b(t+\Delta) - z_\epsilon\, \sigma_\gamma,
-\qquad \sigma_{\text{sense}} \ge \frac{1}{\pi\cos\theta}\sqrt{\frac{6}{\mathrm{SNR}_s\,(M^2-1)}}
+\qquad \sigma_{\text{sense}} \ge \frac{1}{\pi\cos\theta}\sqrt{\frac{6}{\mathrm{SINR}_s\,(M^2-1)}}
 ```
 
-The first term selects the MCS from the forecast SNR $`\hat\gamma_b`$ in dB, its standard deviation $`\sigma_\gamma`$, and the normal quantile $`z_\epsilon`$. The second is the Cramér–Rao bound in radians for the angle of one target on a half-wavelength array, where $`\mathrm{SNR}_s`$ is the echo SNR after processing.
+The first term selects the MCS from the forecast SINR $`\hat\gamma_b`$ in dB, its standard deviation $`\sigma_\gamma`$, and the normal quantile $`z_\epsilon`$. The second is the Cramér–Rao bound in radians for the angle of one target on a half-wavelength array, where $`\mathrm{SINR}_s`$ is the echo SINR after processing and clutter suppression.
 
-- **Example:** for a 10% error target, $`z_\epsilon`$ = 1.28. A 3 dB forecast error requires a 3.8 dB back-off, and a 1 dB error requires 1.3 dB. A 2 dB RSRP quantization step alone contributes 0.58 dB of error.
+- **Example:** an echo SINR of 30 dB gives an angle bound of 0.18° with 8 elements and 0.04° with 32. For a 10% error target, $`z_\epsilon`$ = 1.28. A 3 dB forecast error requires a 3.8 dB back-off, and a 1 dB error requires 1.3 dB. A 2 dB RSRP quantization step alone contributes 0.58 dB of error.
 - **Consequence:** better forecasts raise throughput twice, through a better beam and through a smaller MCS back-off.
 
 #### MAC beam control: switching and search cost
@@ -634,7 +728,7 @@ $`\lambda_{\text{in}}`$ is the arriving data rate and $`T_{\text{out}}`$ is the 
 
 #### Security: which beam IDs are allowed
 
-For an eavesdropper with Rayleigh fading and mean SNR $`\bar\gamma_{e,b}`$ on beam $`b`$, the probability that the secrecy rate falls below $`r_{\min}`$ (bit/s/Hz) is:
+For an eavesdropper with Rayleigh fading and mean SINR $`\bar\gamma_{e,b}`$ on beam $`b`$, the probability that the secrecy rate falls below $`r_{\min}`$ (bit/s/Hz) is:
 
 ```math
 P_{\text{out},b} = \exp\left(-\frac{(1+\gamma_{u,b})\,2^{-r_{\min}} - 1}{\bar\gamma_{e,b}}\right)
@@ -646,8 +740,8 @@ Setting $`P_{\text{out},b} \le \epsilon`$ gives the test applied to every shortl
 \bar\gamma_{e,b} \le \frac{(1+\gamma_{u,b})\,2^{-r_{\min}} - 1}{\ln(1/\epsilon)}
 ```
 
-- **Example:** at 100 m NLOS the user SNR is 8.2 dB. For $`r_{\min}`$ = 1 bit/s/Hz and $`\epsilon`$ = 5%, the eavesdropper's mean SNR must be at most −0.3 dB, which is 8.5 dB below the user.
-- **Consequence:** the policy removes each beam ID whose gain towards the eavesdropper breaks this limit, then selects the highest-rate ID that remains. The expression holds while the user's rate is below peak MCS and $`(1+\gamma_{u,b})\,2^{-r_{\min}} > 1`$.
+- **Example:** at 100 m NLOS the user SINR is 8.2 dB. For $`r_{\min}`$ = 1 bit/s/Hz and $`\epsilon`$ = 5%, the eavesdropper's mean SINR must be at most −0.3 dB, which is 8.5 dB below the user.
+- **Consequence:** the policy removes each beam ID whose gain towards the eavesdropper breaks this limit, then selects the highest-rate ID that remains. The expression holds while $`(1+\gamma_{u,b})\,2^{-r_{\min}} > 1`$. Above peak MCS, $`1+\gamma_{u,b}`$ is replaced by $`2^{7.4}`$.
 
 ### Security architecture
 
@@ -823,7 +917,7 @@ The primary measure is normalized beam regret, the share of rate lost by choosin
 - **Beam selection:** rank the predicted values and select from the Top-K beam IDs.
 - **Measures:** regret, Top-K accuracy, beam-failure rate, and probing overhead.
 - **Layer impact (PHY, MAC beam control, and RRC):** the measured CSI-RS set, report period, and number of reported beams are varied. Exhaustive, hierarchical, and predicted searches are compared at equal measurement cost.
-- **Budget impact:** compare searches by radio time and report regret against SNR margin, since regret is small where the link is at peak MCS.
+- **Budget impact:** compare searches by radio time and report regret against SINR margin, since regret is small where the link is at peak MCS.
 - **Research contribution:** prediction gain as a function of speed, horizon, and number of measured beams.
 - **Operator benefit:** an estimate of how much beam-measurement overhead can be saved at the same reliability.
 
@@ -932,9 +1026,9 @@ flowchart TB
 
 | Group | Metrics |
 | --- | --- |
-| Communication | Throughput, spectral efficiency, beam regret, Top-1 and Top-K accuracy, outage or beam failure |
+| Communication | SINR distribution, SINR loss against the best beam ID, throughput, spectral efficiency, beam regret, Top-1 and Top-K accuracy, outage or beam failure |
 | Cost | Probing and feedback overhead, tail latency, memory, energy per decision, delivered bits per joule |
-| Link | SNR margin, beam gain loss, pointing error, echo SNR, eavesdropper SNR |
+| Link | SINR margin, beam gain loss, pointing error, echo SINR, eavesdropper SINR |
 | Sensing | Estimation error, SCNR, detection and false-alarm rates |
 | Security | Secrecy rate, secrecy outage, sensing leakage, regret under spoofing or jamming |
 | Robustness | Performance change on unseen speeds, scenes, and stale inputs; fallback rate |
@@ -1029,13 +1123,13 @@ Each question names the quantity to be determined and how it affects the beam ID
 
 #### Secure beam selection (M4)
 
-- **Eavesdropper as target:** when the sensed target is the [communication eavesdropper](https://arxiv.org/abs/2507.23234), which split $`\alpha`$ meets both the angle-accuracy limit and $`\mathrm{SNR}_e`$ limit?
+- **Eavesdropper as target:** when the sensed target is the [communication eavesdropper](https://arxiv.org/abs/2507.23234), which split $`\alpha`$ meets both the angle-accuracy limit and $`\mathrm{SINR}_e`$ limit?
 - **Unknown eavesdropper:** can secrecy outage be controlled without eavesdropper channel labels? One approach uses [radar echo feedback to guide jamming](https://arxiv.org/abs/2603.05062). Can similar feedback filter beam IDs?
 - **Null accuracy:** at which angular separation and $`\sigma_{\theta_e}`$ does a projected null lose its advantage over sensing waveforms used as [artificial noise](https://arxiv.org/abs/2502.04912)?
 - **Sensing eavesdropper:** how much target information does an unauthorized receiver obtain? Use [mutual information](https://arxiv.org/abs/2312.00981) or [detection divergence](https://arxiv.org/abs/2512.19974) as the leakage measure, and test how it varies with the chosen beam ID.
 - **Beam ID leakage:** how accurately can an observer reconstruct a user's path from the sequence of indicated beam IDs, and does the switching margin reduce this? *(Own)*
-- **Model attacks:** what perturbation of RSRP or sensing input, in dB or degrees, moves the decision to a beam with higher $`\mathrm{SNR}_e`$? [Adversarial training](https://arxiv.org/abs/2305.09679) has been studied for beam prediction, but not identified here for secrecy-constrained selection.
-- **Power control:** once the user reaches peak MCS, how much should transmit power be reduced to improve secrecy, and what does this do to echo SNR? *(Own)*
+- **Model attacks:** what perturbation of RSRP or sensing input, in dB or degrees, moves the decision to a beam with higher $`\mathrm{SINR}_e`$? [Adversarial training](https://arxiv.org/abs/2305.09679) has been studied for beam prediction, but not identified here for secrecy-constrained selection.
+- **Power control:** once the user reaches peak MCS, how much should transmit power be reduced to improve secrecy, and what does this do to echo SINR? *(Own)*
 
 #### Scheduler, latency, and energy (M3 to M5)
 
