@@ -144,7 +144,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 1. Its "Done when" condition is met, and the evidence is named in the pull request.
 2. All tests and CI checks pass, and no test was weakened.
 3. Expected values come from the specification, and every new number is calculated, measured, or marked as assumed.
-4. Affected pages, the [decision log](decisions/README.md), and the [limitations](limitations.md) are updated.
+4. Affected pages, the [decision log](decisions/README.md), the [limitations](limitations.md), and the [traceability table](traceability.md) are updated.
 5. Training runs are logged, including failed ones.
 6. The owner has merged the change, and it contains the new status.
 

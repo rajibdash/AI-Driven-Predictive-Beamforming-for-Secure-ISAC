@@ -113,16 +113,7 @@ The events add no new record. They are views of the [`BeamDecision` and `Evaluat
 
 ## Graphs
 
-| ID | Graph | Horizontal axis | Vertical axis | What it decides |
-| --- | --- | --- | --- | --- |
-| **G14** | True and false switches | P0 to P3 | Decisions per minute, by class | Whether a policy switches correctly, or only more often |
-| **G15** | Rate lost by cause | P0 to P3 | Regret in points, stacked by cause | Where the remaining loss comes from |
-| **G16** | Blockage warning | False alarms per minute | Share of blockages with a warning, and warning time in a second panel | Whether sensing warns early enough |
-| **G17** | Trust gate errors | Sensing angle error | False accept and false reject rate | At which error sensing becomes harmful |
-| **G18** | Claimed against real secrecy | Predicted outage | Observed outage | Whether a secrecy claim can be trusted |
-| **G19** | Net gain against P0 | Each gain and cost | Points of net throughput | Whether the effort is worthwhile |
-
-G14 to G19 are also listed in the [evaluation plan](evaluation.md#planned-graphs).
+Graphs G14 to G19 show these KPIs. They are defined in the [evaluation plan](evaluation.md#planned-graphs).
 
 ## Simulation and live network
 

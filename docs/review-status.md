@@ -43,6 +43,7 @@ Listed in the proposed order of review. All have passed the format check.
 | [Operator benefits](operator-benefits.md) | Interruption times recalculated, others calculated once | Not yet | Gains use the simple model, and not the road scenario |
 | [Open-source models](open-source-models.md) | Licences checked on 2027-01-01 | Not yet | Licences of DeepSense 6G and LWM are unclear |
 | [AI safety](ai-safety.md) | Collected from the other pages | Not yet | New page. The window of SG11 is a starting value |
+| [Traceability](traceability.md) | All IDs checked for completeness | Not yet | Five gaps are listed on the page |
 | [Limitations](limitations.md) | Collected from the other pages | Not yet | New page |
 | [Vendors](vendors.md) | Public pages opened on 2027-01-01, except Ericsson | Not yet | New page. Vendor figures are not reproduced |
 | [Research notes](research-notes.md) | Sources not read in full | Not yet | **Novelty** against IEEE paper 11717704 is not resolved |

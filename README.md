@@ -159,6 +159,7 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 | [Scheduler deadlines and multi-user operation](docs/scheduler.md) | Deadlines T1 to T4, RRM algorithms, and timing profiles |
 | **Plan** | |
 | [Implementation roadmap](docs/roadmap.md) | Releases, milestones, and risks, and **one table with the status of all work** |
+| [Traceability](docs/traceability.md) | Links each hypothesis to its requirement, specification, work item, test, and graph |
 | [AI safety and guardrails](docs/ai-safety.md) | What limits the model when it is wrong, late, or attacked |
 | [Limitations](docs/limitations.md) | What the study cannot show, and how each limit affects the results |
 | [KPIs, counters, and events](docs/kpis.md) | Affected 3GPP counters, true and false decisions, and new KPIs (draft) |
