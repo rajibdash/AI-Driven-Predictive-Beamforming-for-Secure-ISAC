@@ -73,7 +73,7 @@ All pages were compared with each other and with the Release 17 texts on 2027-01
 | ID | Finding | Evidence | Decision |
 | --- | --- | --- | --- |
 | **F15** | **Slow users could stop or drive backwards.** Nothing limited the [speed variation](specs/scenario.md#road-and-movement), so the deviation grew with time | Counted with the simulator, 1,000 users per condition. At 30 km/h, 5% (25 m) to 35% (200 m) would stop before the end of the path. At 60 km/h it is 1% at 100 m and 5% at 200 m, and at 120 km/h none | **D34:** limit the speed to between 50% and 150% of its nominal value |
-| **F16** | **Names and inputs of some functions differ from the [software architecture](software-architecture.md#python-interfaces).** The page names `path_sinr(paths, layout)`, and the code has `path_sinr_db` with the unit in its name. Most functions also receive their settings as an input, such as `make_trajectory(radio, scenario, seed)` | Comparison of page and code after M0.5. Results are not affected | **Open.** Proposal: correct the page, as rule 2 forbids global variables, so settings must be passed in |
+| **F16** | **Names and inputs of some functions differ from the [software architecture](software-architecture.md#python-interfaces).** The page names `path_sinr(paths, layout)`, and the code has `path_sinr_db` with the unit in its name. Most functions also receive their settings as an input, such as `make_trajectory(radio, scenario, seed)` | Comparison of page and code after M0.5. Results are not affected | **D35:** correct the page. Rule 2 forbids global variables, so settings must be passed in |
 
 **Closed in baseline B1 (D22 to D32).** The proposals are kept as first written. The final choice is on the baseline page
 

@@ -87,6 +87,10 @@ def test_measurement(h1):  # specs/measurement.md
 def test_switch_timing(h1):  # specs/measurement.md, Timing
     s = h1.radio.switching
     assert (s.report_slot, s.inactive_extra_ms, s.lost_downlink_slots) == (9, 24.75, 2)
+    p = h1.radio.processing  # signalling.md, uplink timing and signalling delay
+    assert (p.report_symbols, p.decoding_symbols, p.grant_symbols) == (56, 24, 36)
+    assert (p.application_symbols, p.control_symbols, p.advance_slots) == (28, 1, 2)
+    assert (p.alignment_ms, p.policy_ms) == (0.25, 0.1)
     p0, ai = s.conventional, s.predicted
     assert (p0.dci_slot, p0.ack_slot, p0.use_slot) == (12, 19, 22)
     assert (ai.dci_slot, ai.ack_slot, ai.use_slot) == (23, 29, 32)

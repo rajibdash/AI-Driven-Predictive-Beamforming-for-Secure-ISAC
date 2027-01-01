@@ -43,6 +43,15 @@ measurement:
   known_beam_ms: 1280
   active_beams: 8
   ssb_period_ms: 20
+processing: # docs/signalling.md, uplink timing and signalling delay
+  report_symbols: 56 # from the CSI-RS to the beam report
+  decoding_symbols: 24 # from the data to the HARQ-ACK
+  grant_symbols: 36 # from the uplink grant to the uplink data
+  application_symbols: 28 # from the HARQ-ACK to the new beam
+  control_symbols: 1 # at the start of a slot. Assumed, 1 to 5 give the same slots
+  advance_slots: 2 # the scheduler works ahead
+  alignment_ms: 0.25
+  policy_ms: 0.1
 switching: # slots after the start of the narrow-beam measurement
   report_slot: 9
   conventional: {dci_slot: 12, ack_slot: 19, use_slot: 22} # P0

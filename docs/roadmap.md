@@ -86,8 +86,8 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M0.3** | Array and 64-beam codebook for 8 × 8 and 16 × 4 | 5 | v0.1 | M0.1 | Gain and beamwidth match theory | Done |
 | **M0.4** | Link, SINR, secrecy, and energy functions | 5 | v0.1 | M0.3 | Values of the [system budgets](system-budgets.md#system-budgets) are reproduced | Done |
 | **M0.5** | Trajectories and channel with LOS, NLOS, and blockage | 8 | v0.1 | M0.3 | Path loss follows TR 38.901 | Done |
-| **M0.6** | Slot timing with DDDSU and uplink limits | 5 | v0.1 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) | Ready |
-| **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | v0.1 | M0.4, M0.5 | Single-path test matches the analytical result | Planned |
+| **M0.6** | Slot timing with DDDSU and uplink limits | 5 | v0.1 | M0.2 | Slot assignments match the [uplink table](signalling.md#uplink-timing-and-3gpp-limits) | Done |
+| **M0.7** | Regret, outage, and throughput metrics with MCS selection and intervals | 5 | v0.1 | M0.4, M0.5 | Single-path test matches the analytical result | Ready |
 | **M0.8** | C++ build, C interface, and test that compares Python and C++ | 3 | v0.1 | M0.2, M0.6 | CI builds the library, and the deadline rule gives equal results | Planned |
 | **M1.1** | P0 with exhaustive and hierarchical search, and P0-SSB | 5 | v0.2 | M0.6, M0.7 | Measurement counts are 64 and 16, and regret matches the [P0 reference values](specs/measurement.md#reference-values-for-p0) | Planned |
 | **M1.2** | Dataset and split by trajectory, DeepMIMO adapter | 5 | v0.2 | M0.5 | No trajectory is shared between splits | Planned |

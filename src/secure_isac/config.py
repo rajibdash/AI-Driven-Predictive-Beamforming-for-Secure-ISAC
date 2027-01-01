@@ -159,6 +159,25 @@ class Measurement:
 
 
 @dataclass(frozen=True)
+class Processing:
+    """Processing times of the device and the base station. They decide the slot of each event."""
+
+    report_symbols: Literal[14, 28, 56]  # from the CSI-RS to the beam report
+    decoding_symbols: int  # from the data to the HARQ-ACK
+    grant_symbols: int  # from the uplink grant to the uplink data
+    application_symbols: int  # from the HARQ-ACK to the new beam
+    control_symbols: int  # at the start of a slot, carry the DCI
+    advance_slots: int  # how far the scheduler works ahead
+    alignment_ms: float  # of beam reports and sensing, before the forecast
+    policy_ms: float
+
+    def __post_init__(self):
+        _positive(self, "control_symbols")
+        _not_negative(self, "decoding_symbols", "grant_symbols", "application_symbols",
+                      "advance_slots", "alignment_ms", "policy_ms")
+
+
+@dataclass(frozen=True)
 class SwitchSlots:
     """Slots of one beam switch, counted from the start of the measurement."""
 
@@ -193,6 +212,7 @@ class Radio:
     link: Link
     array: Array
     measurement: Measurement
+    processing: Processing
     switching: Switching
 
     def __post_init__(self):

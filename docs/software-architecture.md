@@ -48,18 +48,18 @@ Only the runner connects the parts. `scenarios` and `evaluation` hold the true c
 
 ## Python interfaces
 
-Each part offers the functions below. Everything else in a part is internal.
+Each part offers the functions below. Everything else in a part is internal. Settings are passed in as an input, as global variables are not allowed. For functions that are not built yet, the table lists the other inputs only.
 
 | Part | Function | Returns |
 | --- | --- | --- |
-| `radio` | `beam_gain(layout, u_h, u_v)` | Gain of 64 beams |
-| | `path_sinr(paths, layout)` | SINR of 64 beams in dB |
-| | `spectral_efficiency(sinr_db)` | bit/s/Hz |
+| `radio` | `beam_gain(array, u_h, u_v)` | Gain of 64 beams |
+| | `path_sinr_db(array, aligned_constant_db, path_loss, u_h, u_v)` | SINR of 64 beams in dB |
+| | `spectral_efficiency(sinr, carrier)` | bit/s/Hz |
 | | `secrecy_table(eve, normals, limits)` | Lowest mean SINR, 64 beams × 59 deviations |
-| `timing` | `slot_kind(slot)` | Downlink, special, or uplink |
-| | `apply_slot(measured_slot, policy, active)` | First slot with the new beam |
-| | `is_late(decided_slot, apply_slot)` | `true` or `false` |
-| `scenarios` | `make_trajectory(condition, seed)` | True positions, paths, and blockage at each 5 ms step |
+| `timing` | `slot_kind(carrier, slot)` | Downlink, special, or uplink |
+| | `apply_slot(radio, measured_slot, policy, active)` | First slot with the new beam |
+| | `is_late(carrier, policy, decided_slot, apply)` | `true` or `false` |
+| `scenarios` | `make_trajectory(radio, scenario, seed)` | True positions, paths, and blockage at each 5 ms step |
 | `observations` | `observe(trajectory, t_slot, period, rng)` | `Observation` |
 | `trust` | `TrustGate.update(observation)` | `Observation` with accepted or masked sensing |
 | `predictors` | `Predictor.forecast(observation)` | Two `BeamForecast`: next interval and reserve |
