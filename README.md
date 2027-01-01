@@ -576,13 +576,74 @@ The vendor examples suggest concrete design choices for an AI study, not a singl
 
 ### Open questions for the next research pass
 
-The [initial design decisions](#initial-design-decisions) propose working answers to some of these. They still need to be confirmed.
+The [initial design decisions](#initial-design-decisions) propose working answers to some of the scope questions. The technical questions are grouped by topic, with the work package where each is most relevant.
+
+#### Scope and novelty
 
 - What is the exact novelty relative to the direct prior-work match above?
 - Which deployment is in scope (for example, vehicular, pedestrian mobility, or fixed wireless), and what prediction horizon and latency budget are realistic?
 - Which sensing observations are available to the predictor, where are they processed, and what privacy/security assumptions govern them?
 - Which adversary capabilities and security objective will be evaluated, and what baseline protection is assumed?
 - Which public data, simulator, channel model, or testbed can reproduce both the conventional and ISAC-assisted cases?
+
+#### Sensing waveform and resources (M3)
+
+- **Reference signals:** can existing NR signals (SSB, CSI-RS, PRS, SRS) give enough range, angle, and velocity accuracy, or are dedicated sensing symbols needed?
+- **Resolution:** 400 MHz of bandwidth gives about 0.4 m range resolution, and a 10 ms observation at 28 GHz gives about 0.5 m/s velocity resolution. Which of these actually limits beam prediction, or is angle accuracy the limit?
+- **Sensing range:** at 120 kHz subcarrier spacing, the normal cyclic prefix covers a monostatic echo from only about 88 m. How should longer echoes be handled?
+- **Update rate:** how old can a sensing update be, for a given angular speed, before it no longer improves the beam ranking?
+- **Pilot and data use:** does sensing with data symbols improve accuracy enough to justify the extra processing and the effect of random modulation?
+
+#### Sensing topology and hardware (M3, M5)
+
+- **Monostatic sensing:** how much self-interference isolation is needed for the base station to receive weak echoes while transmitting?
+- **Bistatic sensing:** how do clock, frequency, and phase offsets between nodes bias the target's range and velocity, and therefore the predicted beam ID?
+- **Array calibration:** how do phase errors, mutual coupling, and beam squint affect both the sensed angle and the actual beam direction?
+- **Hybrid arrays:** can one RF chain support communication and sensing together, or is time sharing required?
+
+#### Target tracking and association (M3)
+
+- **Multiple targets:** how reliably can a sensed object be matched to a user when several vehicles are close together?
+- **Extended targets:** a nearby vehicle produces several reflection points. Which one represents the antenna position that the beam should follow?
+- **Clutter and ghosts:** how do static clutter and multipath ghost targets change the beam ranking?
+- **Blockage:** can sensing detect an approaching blocker early enough to select a reflected path, and how is that path's beam ID found?
+
+#### Beam prediction (M1 to M3)
+
+- **When prediction matters:** at 120 km/h a user moves about 5.3 m in 160 ms. Seen side-on, this is about 15° at 20 m but only 3° at 100 m, compared with a beamwidth of about 13° for an 8-element row. At which distances and array sizes does the best beam change within the horizon?
+- **Information gain:** given the communication history, how much additional information about the best future beam does sensing provide?
+- **Fusion point:** should sensing be combined as raw range-Doppler maps, as tracked target states, or as a prior over beam IDs?
+- **Device side:** how do device rotation and receive-beam changes, which base-station sensing may not observe, limit the gain?
+- **Generalization:** can a model move to a new site, array, codebook, or carrier frequency without full retraining?
+
+#### Joint beamforming and waveform design (M4)
+
+- **Performance bounds:** what is the achievable region between communication rate and the Cramér–Rao bound on target angle, and how close do codebook beams come to it?
+- **Power split:** how should $\alpha$ adapt to target distance, given that echo power falls with the fourth power of range while the communication link falls more slowly?
+- **Robust weights:** how should the weights account for the predicted angle's uncertainty? Would a wider beam outperform a narrow beam that may miss?
+- **Interference:** how does a sensing beam affect users in the same cell and in neighbouring cells?
+
+#### Scheduler and protocol (M3 to M5)
+
+- **Sensing allocation:** should sensing slots be periodic, or triggered when forecast uncertainty increases?
+- **Joint scheduling:** how should the scheduler balance user fairness, sensing update rate, and secrecy limits within one slot structure?
+- **Link adaptation:** how should the MCS margin and HARQ strategy respond to forecast error?
+- **Handover:** can the predicted target path support beam selection in the next cell, and what information must be exchanged between cells?
+- **Signalling:** which measurements, reports, and indications can use existing NR procedures, and which would need specification changes?
+
+#### Security and privacy (M4)
+
+- **Target as eavesdropper:** if the sensed target is itself the eavesdropper, sensing it directs more signal power towards it. How should the beam limit its decoding ability while still tracking it?
+- **Sensing-assisted secrecy:** how accurate must the sensed eavesdropper angle be before a null improves secrecy more than artificial noise?
+- **Passive sensing by others:** what can an unauthorized receiver learn about targets from the transmitted signal and its echoes?
+- **Beam leakage:** can an observer infer a user's position or path from the sequence of selected beam IDs?
+- **Spoofed echoes:** which consistency checks between sensing and communication measurements can detect a false target, and at what false-alarm rate?
+
+#### Evaluation (M0, M3)
+
+- **Channel realism:** do the simulated communication and sensing channels share the same scatterers, so that their correlation is realistic?
+- **Proxy data:** how well do results with separate radar or LiDAR sensors, as in DeepSense 6G, predict results with sensing from the communication waveform?
+- **Fair comparison:** how should sensing power, time, and bandwidth be converted into an equivalent communication cost?
 
 ## Disclaimer
 
