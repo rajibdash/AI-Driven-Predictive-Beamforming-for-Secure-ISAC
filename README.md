@@ -6,10 +6,7 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 
 ## Table of Contents
 
-- [Objective](#objective)
-- [Purpose](#purpose)
-- [Vision](#vision)
-- [Goal](#goal)
+- [Research problem and objectives](#research-problem-and-objectives)
 - [Architecture](#architecture)
   - [Beam prediction and beam ID selection](#beam-prediction-and-beam-id-selection)
   - [Cross-layer design](#cross-layer-design)
@@ -29,33 +26,26 @@ This repository scopes a reproducible case study of whether sensing-derived cont
 - [Citation](#citation)
 - [License](#license)
 
-## Objective
+## Research problem and objectives
 
-To define a reproducible evaluation framework for **AI-driven predictive beamforming in secure Integrated Sensing and Communication (ISAC) networks**. This study compares conventional NR beam management, future beam prediction from communication side measurements and also prediction augmented with sensing derived context under matched latency, deadline, signaling, sensing resource and energy budgets.
+**Problem.** In mobile 28 GHz links, the best beam changes between measurement and use. Sensing can show where the user is moving, but it consumes radio time and energy, and illuminating a target can expose the user's data or the target's position. It is not yet established when sensing improves the future beam choice enough to repay these costs while meeting a secrecy limit.
 
-It evaluates whether _sensing context_ can improve **future-beam selection under mobility** while explicitly accounting for communication confidentiality and the risk of exposing sensitive information about sensed targets or environments. Performance is assessed across service quality, reliability, radio resource cost, sensing quality and security — not prediction accuracy alone.
+**Objective.** Define and test a reproducible method that predicts the quality of all 64 beam IDs at application time `t + Δ`, and selects the highest-rate ID that meets limits on secrecy, sensing error, latency, and energy.
 
-## Purpose
+**Measurable goals.** The targets are proposed values, to be fixed in M0.
 
-This repository provides a disciplined foundation for investigating a promising but unproven combination of AI, beam management, ISAC, and physical-layer security. It frames the research questions, identifies relevant 3GPP standards and prior work, and outlines the controls needed for a meaningful comparison.
+| Goal | Comparison | Measure and target | Package |
+| --- | --- | --- | --- |
+| Predict the future beam from RSRP history | P1 against P0 | At least 10% lower mean regret at equal probing overhead | M1 |
+| Identify a suitable open model | Granite TTM and Chronos-2 against a GRU | At least 5% lower mean regret at equal latency | M2 |
+| Determine when sensing repays its cost | P2 against P1 | At least 10% lower mean regret, and more than 5.1% higher spectral efficiency to cover 5% sensing time | M3 |
+| Keep communication confidential | P3 against P2 | Secrecy outage at or below 5%, with at most 10% throughput loss | M4 |
+| Limit what others learn from sensing | P3 against P2 | Adversary's target-position error, reported with the legitimate sensing error | M4 |
+| Act before the beam is needed | Full decision path | 99th percentile time below `Δ`, with energy per decision reported | M5 |
 
-The purpose is to help researchers and network engineers distinguish genuine system level gains from improvements that come at the cost of extra overhead, latency, energy, or information leakage. This framework encourages transparent assumptions, scope, defined threat models, scenario-separated evaluation, feature ablations, and metrics such as throughput, beam selection regret, outage, sensing error, secrecy, and leakage.
+**Conditions.** Results are reported by speed (30 to 120 km/h), horizon (20 to 160 ms), distance (50 to 200 m), and LOS, NLOS, or blockage, using trajectories not seen in training. This matters because a 3 dB beam error costs no rate at 100 m LOS but 28% at 100 m NLOS.
 
-## Vision
-
-Enable future wireless networks to make **timely, context-aware beam decisions** that sustain high-quality communication and useful sensing—even as users, objects, and radio conditions change—without treating security or operator constraints as afterthoughts.
-
-The long-term vision is a practical, auditable design path from research hypothesis to deployment evaluation: models that generalize across mobility and environments, can meet inference and resource budgets at the RAN edge, and balance communication, sensing, privacy, and resilience objectives. This repository establishes a basis for testing that vision; it does not claim that the combined system or its security benefits have already been demonstrated.
-
-## Goal
-
-Develop a reproducible case study that:
-
-- Establishes a conventional NR beam-management baseline and compares it with communication-history and sensing-aided AI predictors.
-- Tests predictions at the beam’s **actual application time**, across mobility, prediction horizons, sensing and CSI quality, and changing channel conditions.
-- Measures operator-relevant outcomes: throughput, spectral efficiency, beam regret, outage or beam failure, signaling and probing overhead, inference latency, energy, and sensing performance.
-- Defines and evaluates security objectives separately, including protection from eavesdropping and limits on inference from sensing data; considers relevant integrity and availability risks such as spoofed observations and jamming.
-- Uses fair resource constraints, documented assumptions, scenario-separated train/test splits, and ablations to identify where sensing inputs or security mechanisms contribute—and where their costs outweigh their benefits.
+**Intended use.** The work is meant to help researchers and network engineers decide where sensing-aided beam prediction is worth deploying, and to give an auditable path from hypothesis to edge evaluation. It does not claim that the combined system or its security benefit has already been demonstrated.
 
 ## Architecture
 
@@ -80,23 +70,23 @@ All predictors, from the Kalman filter and GRU to Granite TTM and Chronos-2, rec
 ### System view
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
 flowchart TB
-    CH["Scenario: Sionna RT, DeepMIMO, or DeepSense 6G"] --> CM["SSB and CSI-RS measurement: L1-RSRP of 8 to 16 beams"]
-    CH --> SE["Sensing: target range, angle, Doppler"]
-    CM --> OB["Observation record: aligned RSRP history, sensing state, age of each input"]
-    SE --> OB
-    OB --> TG{"Trust gate: sensing fresh, plausible, and matched to user?"}
-    TG -->|no| P1["Communication-only predictor"]
-    TG -->|yes| P2["Sensing-aided predictor"]
-    P1 --> BF["BeamForecast record: RSRP and uncertainty of 64 beam IDs at t + Δ"]
+    CH["Scenario: Sionna RT, DeepMIMO, or DeepSense 6G"]
+    CH --> CM["L1-RSRP of 8 to 16 measured beams"]
+    CH --> SE["Target range, angle, Doppler"]
+    CM --> P1["Communication-only predictor"]
+    CM --> P2["Sensing-aided predictor"]
+    SE --> TG{{"Trust gate passed?"}}
+    TG -->|no| P1
+    TG -->|yes| P2
+    P1 --> BF["Forecast: RSRP and deviation of 64 beam IDs at t + Δ"]
     P2 --> BF
-    BF --> PO["Beam policy: secrecy, sensing, and probing limits"]
-    PO --> DQ{"Allowed beam ID found before the deadline?"}
-    DQ -->|yes| BD["BeamDecision record: selected beam ID and reason code"]
-    DQ -->|no| P0["Conventional NR beam management"]
-    P0 --> BD
-    BD --> EV["Evaluator: regret, secrecy outage, net throughput, energy"]
-    CH -->|"true channel at t + Δ"| EV
+    BF --> PO{{"Allowed beam ID before deadline?"}}
+    PO -->|yes| BD["Selected beam ID"]
+    PO -->|no| P0["Conventional NR beam management"]
+    BD --> EV["Evaluate against the true channel at t + Δ"]
+    P0 --> EV
 ```
 
 ### Components and interfaces
@@ -146,43 +136,69 @@ Here $`R^{\text{sec}}_b = \left[R_b - \max_e R_{e,b}\right]^+`$ is the secrecy r
 
 This section shows how a beam ID gets from measurement to transmission. The codebook has $`N`$ beams, and each **beam ID** is the index of one fixed beam direction. The examples use $`N = 64`$.
 
+**Stage A: predict and apply limits**
+
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
 flowchart TB
-    S1["Step 1: Measure L1-RSRP of 8 to 16 beam IDs on SSB or CSI-RS"] --> S2["Step 2: Add to RSRP history and tag measurement age"]
-    SN["Trusted target angle and geometric beam ID, if available"] --> S3
-    S2 --> S3["Step 3: Predict mean RSRP and standard deviation of all 64 beam IDs at t + Δ"]
-    S3 --> S4["Step 4: Convert RSRP to SNR and expected rate per beam ID"]
-    S4 --> S5["Step 5: Rank by expected rate and keep Top-K, K = 4"]
-    S5 --> S6["Step 6: Remove IDs over the secrecy outage, sensing error, or probing limit"]
-    S6 --> D1{"Any allowed ID in Top-K?"}
-    D1 -->|no| S6B["Apply the same limits to all 64 IDs"]
-    S6B --> D2{"Any allowed ID?"}
-    D2 -->|no| F0{"PDCP ciphering active?"}
-    F0 -->|no| F3["Pause user data, log the event"]
-    F0 -->|yes| F1["Secrecy infeasible: use P0 beam with PDCP ciphering, count as secrecy outage"]
-    D1 -->|yes| D3
-    D2 -->|yes| D3{"Step 7: Probability that the top allowed ID is best at least 0.9?"}
+    S1["Step 1: Measure L1-RSRP of 8 to 16 beam IDs"] --> S2["Step 2: Add to RSRP history and tag age"]
+    S2 --> S3["Step 3: Predict RSRP mean and deviation of 64 IDs at t + Δ"]
+    SN["Trusted target angle from sensing, if available"] --> S3
+    S3 --> S4["Step 4: Convert to SNR and expected rate"]
+    S4 --> S5["Step 5: Keep Top-4 IDs by expected rate"]
+    S5 --> S6["Step 6: Remove IDs over the secrecy, sensing, or probing limit"]
+    S6 --> D1{{"Allowed ID in Top-4?"}}
+    D1 -->|yes| OK(["Allowed IDs: go to Stage B"])
+    D1 -->|no| D2{{"Allowed ID among all 64?"}}
+    D2 -->|yes| OK
+    D2 -->|no| NO(["No allowed ID: go to Stage D"])
+```
+
+**Stage B: confirm the choice**
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
+flowchart TB
+    IN(["Allowed IDs from Stage A"]) --> D3{{"Step 7: Top-1 probability at least 0.9?"}}
     D3 -->|yes| S9["Step 9: Select allowed ID with highest expected rate"]
-    D3 -->|no| D4{"Step 8: Probability that the best ID is in the shortlist at least 0.9?"}
+    D3 -->|no| D4{{"Step 8: Top-K probability at least 0.9?"}}
     D4 -->|yes| PR["Probe the shortlisted IDs"]
-    D4 -->|no| SW["Run hierarchical search, 16 beams"]
-    PR --> UP["Update RSRP and reapply the limits of Step 6"]
+    D4 -->|no| SW["Hierarchical search, 16 beams"]
+    PR --> UP["Update RSRP and reapply limits"]
     SW --> UP
-    UP --> D5{"Any allowed ID?"}
-    D5 -->|no| F0
+    UP --> D5{{"Any allowed ID?"}}
     D5 -->|yes| S9
-    S9 --> D6{"Step 10: Current beam ID still within limits?"}
-    D6 -->|no| D8
-    D6 -->|yes| D7{"RSRP gain of new ID above switching margin?"}
+    D5 -->|no| NO(["No allowed ID: go to Stage D"])
+    S9 --> OK(["Selected ID: go to Stage C"])
+```
+
+**Stage C: switch in time**
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 230, "padding": 10}}}%%
+flowchart TB
+    IN(["Selected ID"]) --> D6{{"Step 10: Current beam within limits?"}}
+    D6 -->|yes| D7{{"RSRP gain at least 3 dB?"}}
     D7 -->|no| K1["Keep current beam ID"]
-    D7 -->|yes| D8{"Step 11: Time left covers TCI indication and beam switching?"}
-    D8 -->|no| F2["Deadline missed: keep current beam, start P0 search, log the event"]
-    D8 -->|yes| S12["Step 12: Indicate TCI state and transmit on new beam ID at t + Δ"]
-    S12 --> S13["Step 13: Record regret, secrecy margin, and reason code"]
-    K1 --> S13
-    F1 --> S13
-    F3 --> S13
+    D7 -->|yes| D8{{"Step 11: Time left for TCI and switching?"}}
+    D6 -->|no| D8
+    D8 -->|yes| S12["Step 12: Indicate TCI state, switch beam"]
+    D8 -->|no| F2["Keep current beam, start P0 search"]
+    K1 --> S13["Step 13: Record regret, secrecy margin, reason code"]
+    S12 --> S13
     F2 --> S13
+```
+
+**Stage D: no allowed beam ID**
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 230, "padding": 10}}}%%
+flowchart TB
+    NO(["No allowed ID from Stage A or B"]) --> F0{{"PDCP ciphering active?"}}
+    F0 -->|yes| F1["Use P0 beam, count secrecy outage"]
+    F0 -->|no| F3["Pause user data"]
+    F1 --> S13["Step 13: Record regret, secrecy margin, reason code"]
+    F3 --> S13
 ```
 
 #### How beams are predicted
@@ -199,24 +215,35 @@ The model predicts a **quality value for every beam ID**, not a single ID. This 
 
 #### From sensed target to beam ID
 
+**Stage A: detect, track, and match the target**
+
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
 flowchart TB
-    A["Step 1: Receive echoes of SSB, CSI-RS, or sensing symbols"] --> B["Step 2: Form range-Doppler-angle map and suppress static clutter"]
-    B --> C{"Step 3: Target detected above CFAR threshold?"}
-    C -->|no| X["No sensing input: use P1 with RSRP history only"]
-    C -->|yes| D["Step 4: Estimate range, angle, and radial speed with their variances"]
-    D --> E{"Step 5: Measurement age within limit and consistent with the track?"}
+    A["Step 1: Receive echoes of SSB, CSI-RS, or sensing symbols"] --> B["Step 2: Form range-Doppler-angle map, suppress clutter"]
+    B --> C{{"Step 3: Target above CFAR threshold?"}}
+    C -->|yes| D["Step 4: Estimate range, angle, radial speed, variances"]
+    D --> E{{"Step 5: Fresh and consistent with track?"}}
+    E -->|yes| F["Step 6: Update Kalman track"]
+    F --> G{{"Step 7: Range matches timing advance, angle matches serving beam?"}}
+    G -->|yes| OK(["Trusted track: go to Stage B"])
+    C -->|no| X(["Use P1 with RSRP history only"])
     E -->|no| X
-    E -->|yes| F["Step 6: Update Kalman track: position and velocity"]
-    F --> G{"Step 7: Range matches timing advance and angle matches serving beam?"}
     G -->|no| X
-    G -->|yes| H["Step 8: Project angle and its variance to t + Δ"]
-    H --> I{"Step 9: Line of sight expected at t + Δ?"}
-    I -->|no| J["Pass track and blockage flag; omit geometric beam ID"]
-    I -->|yes| K{"Step 10: Angle error below a quarter of the beamwidth?"}
-    K -->|no| L["Pass track and variance; omit geometric beam ID"]
+```
+
+**Stage B: convert the track to a beam ID**
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 230, "padding": 10}}}%%
+flowchart TB
+    IN(["Trusted track from Stage A"]) --> H["Step 8: Project angle and variance to t + Δ"]
+    H --> I{{"Step 9: Line of sight expected?"}}
+    I -->|no| J["Pass track and blockage flag"]
+    I -->|yes| K{{"Step 10: Angle error below a quarter beamwidth?"}}
+    K -->|no| L["Pass track and variance"]
     K -->|yes| M["Step 11: Map angle to geometric beam ID"]
-    J --> N["Step 12: P2 predicts RSRP of all 64 beam IDs"]
+    J --> N["Step 12: P2 predicts RSRP of 64 beam IDs"]
     L --> N
     M --> N
 ```
@@ -239,7 +266,7 @@ Here $`\mathbf{a}`$ is the array response and $`\mathbf{w}_b`$ is the beam with 
 
 #### How the beam ID is chosen
 
-The flowchart above uses these definitions. The numeric values are proposed and are tuned on validation data.
+The flowcharts above use these definitions. The numeric values are proposed and are tuned on validation data.
 
 | Term | Definition | Proposed value |
 | --- | --- | --- |
@@ -475,19 +502,20 @@ With 1 W transmit power and 20% amplifier efficiency, the amplifier draws 5 W:
 Each layer receives a quantity from the layer before it and passes one on. Together they connect a sensed target to secure user throughput. The examples use the assumptions in [System budgets](#system-budgets), a user at 120 km/h, and a 10% block error rate.
 
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
 flowchart TB
-    RRC["RRC: CSI-RS resource sets, report period, TCI state list"] --> PHY
-    CH["Channel: paths, Doppler, beam dwell time"] -->|channel vector| RF["RF and beamforming: weights with phase and squint loss"]
-    RF -->|"received power per beam"| PHY["PHY: quantized L1-RSRP of measured beams"]
-    CH -->|target echoes| SEN["Sensing: target angle and variance"]
-    PHY -->|RSRP history| AI["AI predictor: RSRP of 64 beam IDs at t + Δ"]
-    SEN -->|angle at t + Δ| AI
-    AI -->|"mean and deviation per beam ID"| SEC["Security: remove IDs over the secrecy outage limit"]
-    SEC -->|allowed beam IDs| MAC["MAC beam control: select beam ID, probe if uncertain"]
-    MAC -->|"TCI state for t + Δ"| RF
-    MAC -->|beam ID and measurement overhead| SCH["MAC scheduler: users, MCS back-off, sensing share"]
-    SCH -->|net throughput| UP["RLC and PDCP: buffer during outage, ciphering"]
+    CH["Channel: paths and Doppler"] -->|echoes| SEN["Sensing: target angle, variance"]
+    CH -->|channel vector| PHY["RF, beamforming, PHY: L1-RSRP"]
+    RRC["RRC: CSI-RS sets, TCI list"] --> PHY
+    SEN --> AI["AI predictor: RSRP of 64 beam IDs at t + Δ"]
+    PHY -->|RSRP history| AI
+    AI -->|mean and deviation| SEC["Security: remove IDs over secrecy limit"]
+    SEC -->|allowed IDs| MAC["MAC beam control: beam ID and TCI state"]
+    MAC -->|beam ID, overhead| SCH["MAC scheduler: users, MCS, sensing share"]
+    SCH -->|net throughput| UP["RLC and PDCP: buffering, ciphering"]
 ```
+
+The selected TCI state sets the RF and beamforming weights used at `t + Δ`, which closes the loop.
 
 | Layer | Input | Output passed on |
 | --- | --- | --- |
@@ -866,24 +894,34 @@ docs/decisions/     Architecture decision records
 
 Compare P0 to P3 under the same channel, mobility, antenna, and resource assumptions.
 
+**Stage A: prepare the data**
+
 ```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
 flowchart TB
-    A["Step 1: Fix array, codebook, link budget, speeds, horizons, and eavesdropper model"] --> B["Step 2: Generate user, target, and eavesdropper trajectories in one scene"]
-    B --> C["Step 3: Compute true RSRP of all 64 beam IDs and the best ID at t + Δ"]
-    C --> D["Step 4: Create inputs up to time t: RSRP subset, quantization, sensing error, and age"]
-    D --> E["Step 5: Split by trajectory into training, validation, and test"]
-    E --> F{"Step 6: Any input newer than t, or trajectory shared between splits?"}
-    F -->|yes| D
-    F -->|no| G["Step 7: Train P1 and P2 predictors with five seeds; tune on validation set"]
-    G --> H["Step 8: Run P0, P1, P2, and P3 on the same test trajectories"]
-    H --> I["Step 9: Compute regret, secrecy outage, net throughput, sensing error, latency, and energy"]
-    I --> J["Step 10: Group by speed, horizon, distance, and LOS or NLOS; compute 95% intervals"]
-    J --> K{"Step 11: Threshold of the tested hypothesis met and interval supports it?"}
-    K -->|no| N["Hypothesis not supported: report the conditions"]
-    K -->|yes| L["Step 12: Repeat with the tested input or limit masked, delayed, or shuffled"]
-    L --> M{"Gain disappears as expected?"}
-    M -->|no| N2["Gain has another cause: report as unexplained"]
-    M -->|yes| O["Hypothesis supported for these conditions"]
+    A["Step 1: Fix array, link budget, speeds, and eavesdropper model"] --> B["Step 2: Generate user, target, and eavesdropper trajectories"]
+    B --> C["Step 3: Compute true RSRP of 64 IDs and best ID at t + Δ"]
+    C --> D["Step 4: Create inputs up to time t with quantization, noise, age"]
+    D --> E["Step 5: Split by trajectory: train, validation, test"]
+    E --> F{{"Step 6: Inputs newer than t, or shared trajectories?"}}
+    F -->|yes| X(["Correct them: return to Step 4"])
+    F -->|no| OK(["Valid data: go to Stage B"])
+```
+
+**Stage B: test the hypothesis**
+
+```mermaid
+%%{init: {"flowchart": {"nodeSpacing": 30, "rankSpacing": 28, "wrappingWidth": 400, "padding": 10}}}%%
+flowchart TB
+    G["Step 7: Train P1 and P2 with five seeds"] --> H["Step 8: Run P0 to P3 on the same test trajectories"]
+    H --> I["Step 9: Compute regret, secrecy, throughput, latency, energy"]
+    I --> J["Step 10: Group by speed, horizon, distance, LOS; 95% intervals"]
+    J --> K{{"Step 11: Threshold met with interval support?"}}
+    K -->|no| N["Not supported: report conditions"]
+    K -->|yes| L["Step 12: Mask, delay, or shuffle the tested input"]
+    L --> M{{"Gain disappears?"}}
+    M -->|yes| O["Supported for these conditions"]
+    M -->|no| P["Gain has another cause"]
 ```
 
 - **Vary:** mobility, prediction horizon, sensing and CSI quality and age, feedback or probing budget, and eavesdropper or attacker assumptions.
