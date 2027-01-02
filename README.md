@@ -187,10 +187,16 @@ The [open-source models](docs/open-source-models.md) page lists the tools, datas
 
 ## Repository structure
 
-Most folders for the study contain only descriptions so far. Each one names its task, input, output, specification, and work items. `tools/` holds the scripts of the [CI pipeline](tools/README.md).
+The repository separates study specifications and supporting descriptions from runnable Python and C++ code. `tools/` holds the scripts of the [CI pipeline](tools/README.md).
 
 ```text
 ├── .github/workflows/            CI pipeline: validation, security, build, package, deployment
+├── cpp/                          C++ beam-core and interface implementation
+│   ├── include/                  Public C API headers
+│   ├── measurements/             Latency and throughput tools
+│   ├── runtime/                  Runtime support
+│   ├── src/                      Beam core and signalling implementation
+│   └── tests/                    C++ unit and interface tests
 ├── configs/                      Settings for each run
 ├── data/                         Generated and downloaded data, not in Git
 ├── docs/                         Design, analysis, and plan
@@ -213,6 +219,11 @@ Most folders for the study contain only descriptions so far. Each one names its 
 │       ├── trust/                Tracking and acceptance of sensing
 │       ├── predictors/           Baselines, GRU, and later open models
 │       ├── policies/             P0 to P3 beam selection
+│       ├── signalling/           L1/L2/L3 beam signalling
+│       ├── simulation/           Closed-loop and message-loop simulation
+│       ├── studies/              Forecast, probability, and secrecy studies
+│       ├── training/             Network training and trajectory sets
+│       ├── native/               Python interface to the C++ beam core
 │       └── evaluation/           Comparison with the true channel
 ├── tests/                        Unit, reference, and corner case tests
 ├── tools/
