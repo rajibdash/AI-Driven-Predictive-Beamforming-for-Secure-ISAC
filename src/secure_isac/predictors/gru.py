@@ -35,9 +35,9 @@ class GruPredictor(Predictor):
 
     def __init__(self, settings, radio, weights):
         super().__init__(settings, radio)
-        self.network, self.scale, seed = load_weights(weights, settings)
+        self.network, self.scale, self.seed = load_weights(weights, settings)
         # Name, version, and training seed (docs/specs/records.md). The checksum is the version
-        self.model_id = f"gru-{checksum(weights)[:12]}-seed{seed}"
+        self.model_id = f"gru-{checksum(weights)[:12]}-seed{self.seed}"
 
     def predict(self, rsrp_dbm, mask, horizon_s):
         """See Predictor.predict."""

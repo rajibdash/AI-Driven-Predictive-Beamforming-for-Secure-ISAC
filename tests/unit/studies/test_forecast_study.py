@@ -8,9 +8,17 @@ import numpy as np
 import pytest
 
 from secure_isac.config import load_datasets, load_predictor
+from secure_isac.predictors.gru import save_weights
+from secure_isac.predictors.network import Network
 from secure_isac.simulation.closed_loop import random_start, run_policy, with_period
 from secure_isac.studies import forecast_study
-from secure_isac.studies.forecast_study import Study, check_no_test_data, study, table
+from secure_isac.studies.forecast_study import (
+    Study,
+    check_no_test_data,
+    mean_of_seeds,
+    study,
+    table,
+)
 from secure_isac.training import trajectory_set
 
 
@@ -111,13 +119,41 @@ def test_result_is_close_to_the_closed_loop(data, h1, last_best):
     assert s.regret[0] == pytest.approx(p0, abs=0.06)
 
 
+def one(method, *regret, period=160, seed=None, error_std=1.0):
+    return Study(method, period, dict(enumerate(regret)), 0.5, 0.75, 0.6, error_std, seed)
+
+
 def test_table(h1):
-    def one(method, *regret):
-        return Study(method, 160, dict(enumerate(regret)), 0.5, 0.75, 0.6, 1.0)
-    text = table([one("last_best", 0.10, 0.20), one("bayes", 0.05, 0.15)], h1.statistics)
+    text = table([one("last_best", 0.10, 0.20), one("bayes", 0.05, 0.15)], h1.statistics,
+                 "last_best")
     first, second = text.splitlines()[2:]
     assert "| 15.0% (10.0 to 20.0) | Reference | 50% | 75% | 60% | 1.00 |" in first
     assert "| 10.0% (5.0 to 15.0) | -5.0 (-5.0 to -5.0) points |" in second
+
+
+def test_best_simple_method_is_chosen_for_each_period(h1):
+    """ML11 compares the GRU with the best simple method of the same period, never with itself."""
+    studies = [one("last_best", 0.1, 0.2, period=20), one("bayes", 0.2, 0.3, period=20),
+               one("gru", 0.0, 0.1, period=20, seed=3),
+               one("last_best", 0.3, 0.4), one("bayes", 0.2, 0.3), one("gru", 0.1, 0.2, seed=3)]
+    rows = table(studies, h1.statistics).splitlines()[2:]
+    assert ["Reference" in r for r in rows] == [True, False, False, False, True, False]
+    assert all("| gru seed 3 |" in rows[i] and "-10.0 (-10.0 to -10.0) points" in rows[i]
+               for i in (2, 5))
+
+
+def test_mean_of_seeds(h1):
+    """Each trajectory counts once, with the mean of its regret over the seeds."""
+    studies = [one("bayes", 0.5, 0.5), one("gru", 0.0, 0.2, seed=0, error_std=0.9),
+               one("gru", 0.2, 0.4, seed=1, error_std=1.2), one("gru", 0.6, 0.6, period=20, seed=0)]
+    (mean,) = mean_of_seeds(studies)  # one seed alone needs no mean
+    assert (mean.label, mean.period_ms) == ("gru, mean of 2 seeds", 160)
+    assert mean.regret == pytest.approx({0: 0.1, 1: 0.3})
+    assert mean.error_std == pytest.approx(1.05)
+    with pytest.raises(ValueError, match="same trajectories"):
+        mean_of_seeds([one("gru", 0.1, seed=0), one("gru", 0.1, 0.2, seed=1)])
+    with pytest.raises(ValueError, match="seed 1 occurs twice"):
+        mean_of_seeds([one("gru", 0.1, seed=1), one("gru", 0.1, seed=1)])
 
 
 def test_test_data_is_refused(data, configs):
@@ -138,3 +174,20 @@ def test_command(data, tmp_path, configs, capsys):
     assert lines[0] == f"small.npz: SHA-256 {digest}" and len(lines) == 6
     with pytest.raises(SystemExit):
         forecast_study.main([*arguments, "4"])
+
+
+def test_command_with_several_networks(data, tmp_path, configs, capsys):
+    """Two seeds, their mean, and the best simple method as the reference."""
+    settings = load_predictor(configs / "predictor" / "gru.yaml")
+    data.save(tmp_path / "small.npz")
+    files = []
+    for seed in (0, 1):
+        files.append(str(tmp_path / f"{seed}.npz"))
+        save_weights(files[-1], Network.create(settings, np.random.default_rng(seed)), 1.0, seed)
+    forecast_study.main(["small", "--configs", str(configs), "--data", str(tmp_path), "--workers",
+                         "1", "--periods", "160", "--methods", "last_best", "--every", "25",
+                         "--weights", *files])
+    lines = capsys.readouterr().out.splitlines()
+    assert [line.split(":")[0] for line in lines[:3]] == ["small.npz", "0.npz", "1.npz"]
+    assert [line.split(" | ")[1] for line in lines[6:]] == [
+        "last_best", "gru seed 0", "gru seed 1", "gru, mean of 2 seeds"]

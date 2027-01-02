@@ -38,8 +38,10 @@ Here $`r_n`$ is a report, $`a_n`$ its age, $`u_n`$ the angle of the hypothesis a
 
 ```bash
 python -m secure_isac.training.train_gru gru-seed-0 --seed 0 --reason "First full run"
-python -m secure_isac.studies.forecast_study validation_primary --every 11 --weights results/gru-seed-0/gru.npz
+python -m secure_isac.studies.forecast_study validation_primary --every 11 --weights results/gru-seed-*/gru.npz
 ```
+
+With several networks, the table also has the mean of all seeds. Each row is compared with the best simple method of the same period, as ML11 requires. `--reference last_best` chooses another reference.
 
 Each run gets its own folder in `results/` and one row in `results/training_log.md`, also if it fails or is stopped. The same seed gives the same model on the same computer and version of NumPy.
 
