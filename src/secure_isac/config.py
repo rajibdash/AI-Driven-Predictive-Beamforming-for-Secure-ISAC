@@ -626,6 +626,24 @@ class Policy:
         _positive(self, "probability_samples")
 
 
+# Free weights --------------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Weights:
+    """Optimization of free antenna weights for secrecy and sensing."""
+
+    min_rate: float  # lowest worst-case secrecy rate, bit/s/Hz
+    penalty: float  # factor of the squared shortfall below min_rate
+    sharpness: float  # of the smooth minimum. Its error is ln(number of links) / sharpness
+    max_steps: int
+    memory: int  # a step may not be worse than the worst of this many before it
+    tolerance: float  # stop if 50 steps gain less than this
+
+    def __post_init__(self):
+        _not_negative(self, "min_rate", "penalty", "tolerance")
+        _positive(self, "sharpness", "max_steps", "memory")
+
+
 # Data sets -----------------------------------------------------------------------------
 
 @dataclass(frozen=True)
@@ -832,6 +850,11 @@ def load_predictor(path):
 def load_policy(path):
     """Load a file of configs/policy."""
     return _load(Policy, path)
+
+
+def load_weights(path):
+    """Load a file of configs/weights."""
+    return _load(Weights, path)
 
 
 def load_datasets(path):

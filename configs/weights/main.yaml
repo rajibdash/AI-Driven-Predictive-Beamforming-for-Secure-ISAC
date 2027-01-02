@@ -1,0 +1,7 @@
+# src/secure_isac/radio/README.md, Secure weights. Not part of baseline B1
+min_rate: 1 # bit/s/Hz, as in docs/specs/policy.md and in the article
+penalty: 10 # of the article
+sharpness: 20 # of the smooth minimum. Assumed
+max_steps: 3000 # Assumed
+memory: 10 # steps that a new value is compared with. Assumed
+tolerance: 1.0e-6 # lowest gain over 50 steps. Assumed
