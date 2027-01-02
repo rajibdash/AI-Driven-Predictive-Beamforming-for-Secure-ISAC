@@ -1,6 +1,6 @@
 # C++ beam core
 
-**Status:** M0.8, M1.5, and M1.8 to M1.11. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The L1 and L2 messages are a library of their own (M1.8), which also writes and reads RRC messages (L3, M1.9), and sets up a device from them. It also holds the messages inside the base station, checks slot commands (M1.10), and holds the messages between network units with the ciphering state and the limits (M1.11). The beam decision follows in M1.7, and the secrecy table in v1.0.
+**Status:** M0.8, M1.5, and M1.7 to M1.11. The slot rules, the deadline rule, the slot timer, the forward pass of the GRU, and the beam probability exist. Forecasts for many users run on several threads. The L1 and L2 messages are a library of their own (M1.8), which also writes and reads RRC messages (L3, M1.9), and sets up a device from them. It also holds the messages inside the base station, checks slot commands (M1.10), and holds the messages between network units with the ciphering state and the limits (M1.11). The [beam decision](#beam-decision) covers P0, P0-SSB, P1, and P2 (M1.7). P3 and the secrecy table follow in v1.0.
 
 The core contains the parts that a base station must run on time. Its rules are in the [software architecture](../docs/software-architecture.md#c-beam-core). Python is still the reference: both languages must give equal results.
 
@@ -11,6 +11,8 @@ The core contains the parts that a base station must run on time. Its rules are 
 | `src/beam_core/slot_timer.cpp` | Start of each slot, missed slots, decision times, work budget, and frame numbers |
 | `src/beam_core/gru.cpp` | GRU forecast of mean and deviation for 64 beam IDs |
 | `src/beam_core/probability.cpp` | Top-1 and Top-4 probability, and their calibration |
+| `src/beam_core/decide.cpp` | Beam decision of P0, P0-SSB, P1, and P2, with the state of each user |
+| `src/beam_core/model_check.cpp` | Both guardrails of a model: valid forecast, and error within its stated deviation |
 | `include/beam_messages.h` | The C interface of the messages |
 | `src/messages/l1/beam_report.cpp`, `src/messages/l1/dci.cpp`, `src/messages/l2/mac.cpp` | [Beam report, DCI, and MAC control elements](../src/secure_isac/signalling/README.md), with all checks of received bits |
 | `src/messages/l3/rrc.cpp`, `src/messages/l3/rrc_setup.cpp` | RRC messages, and the setup of a device |
@@ -20,9 +22,10 @@ The core contains the parts that a base station must run on time. Its rules are 
 | `runtime/forecast_pool.hpp` | Forecasts for many users on several threads |
 | `runtime/latest.hpp` | Passes the newest forecast between two threads without a lock |
 | `runtime/slot_loop.cpp` | Real-time loop that uses all of these parts |
+| `runtime/main_settings.hpp` | Main setting for programs without Python. A test compares it with `configs/` |
 | `src/contract.hpp` | `BM_EXPECT`, which finds mistakes in our own code. Only in the sanitizer builds |
 | `tests/` | Tests in C++ and C, in the same folders as the sources |
-| `measurements/` | Time of the GRU, and of the forecasts on several threads |
+| `measurements/` | Time of the GRU, of a beam decision, and of the forecasts on several threads |
 
 ## Build and test
 
@@ -74,6 +77,42 @@ The tests require exactly the same numbers for 1, 2, and 4 threads as for single
 
 The [scheduler page](../docs/scheduler.md#condition-for-several-users) plans 1.1 ms for 64 users, and 17 ms for a whole cycle. One thread is too slow for this (finding F30). Repeat with `build/cpp/measure_pool 8`, where 8 is the number of reports in the history.
 
+## Beam decision
+
+`bc_decide` chooses the beam of one user for the next 20 ms, with the rules of the [policy](../docs/specs/policy.md):
+
+```mermaid
+flowchart TD
+    A["Check settings, input,<br>and state"] --> B{"P1 or P2, and<br>model in use?"}
+    B -- No --> C["Rule of P0: strongest reported beam,<br>at least 1 dB better"]
+    B -- Yes --> D{"Forecast ready before T2,<br>and valid?"}
+    D -- Yes --> E["Newest forecast"]
+    D -- No --> F["Reserve of the last decision,<br>reason LATE or INVALID"]
+    E --> G["Order the next 8 active beams.<br>Best active beam at least 1 dB better?"]
+    F --> G
+    F -- No valid reserve --> H["Keep the beam"]
+    G -- No --> H
+    G -- Yes --> I{"Extended setting,<br>and forecast not sure?"}
+    I -- No --> J["Change the beam<br>after 32 slots"]
+    I -- Yes --> K["Return the measurement that is needed.<br>The second call completes the decision"]
+```
+
+| Property | How it is reached |
+| --- | --- |
+| The function never waits | If a measurement is needed, it returns with the state unchanged. The same call with the result completes the decision |
+| A refused input changes nothing | The function works on a copy of the state, and writes it back at the end |
+| Several threads | Each user has a state of its own, and the library has none. Tested with 16 users on 4 threads and the thread sanitizer |
+| Equal to Python | 10,000 random decisions, both sides of each limit, and complete trajectories. Beams, reasons, slots, and states are equal, and probabilities agree within 1e-6 |
+
+**Measured** on the laptop below while three trainings were running, with `build/cpp/measure_decision`: median of 20,000 decisions of P1.
+
+| Setting | Median | 99% below |
+| --- | ---: | ---: |
+| Without probabilities, as in the slot loop | 4.1 µs | 6.0 µs |
+| With the probabilities of 256 samples | 32.2 µs | 75.6 µs |
+
+64 users therefore need about 0.26 ms without the probabilities, which is more than one slot. Their decisions must be spread over several slots, or over several threads.
+
 ## Slot timer
 
 A slot lasts 125 µs at 120 kHz. At the start of each slot, the loop does the following:
@@ -83,8 +122,8 @@ flowchart TD
     A["Wait for the slot start<br>slot 0 + n × 125 µs"] --> B["Tick: slot number, frame,<br>D, S, or U, missed slots"]
     B --> C["Read the newest forecast<br>without waiting"]
     C --> D{"Forecast ready<br>before T2?"}
-    D -- Yes --> E["Use the new forecast"]
-    D -- No, T2 passed --> F["Use the older forecast<br>reason code LATE"]
+    D -- Yes --> E["bc_decide with<br>the new forecast"]
+    D -- No, T2 passed --> F["bc_decide with the older<br>forecast, reason LATE"]
     D -- No, still time --> G["Check again in the next slot"]
     E --> H{"Decision time<br>every 160 slots?"}
     F --> H
@@ -109,13 +148,14 @@ flowchart TD
 
 ## Measured on a laptop
 
-Intel Mac with four cores and macOS, on 2027-01-01, **while three trainings and other programs were running**. The values show what the program measures. They are not a result of the study, and do not say what a base station reaches.
+Intel Mac with four cores and macOS, on 2027-01-02 (GRU: 2027-01-01), **while three trainings and other programs were running**. The values show what the program measures. They are not a result of the study, and do not say what a base station reaches.
 
 | Quantity | Value |
 | --- | --- |
-| Slots that were started, in 5 s | 31,257 of 40,000. The other 8,743 were counted as missed |
-| Start of a slot after its time | Median 6.6 µs, 99% below 113.7 µs |
-| Decisions with a forecast on time | 235 of 250. The other 15 used the older forecast |
+| Slots that were started, in 5 s | 36,217 of 40,003. The other 3,786 were counted as missed |
+| Start of a slot after its time | Median 3.8 µs, 99% below 89.1 µs |
+| Decisions with a forecast on time | 242 of 246. The other 4 used the older forecast, or kept the beam |
+| Beam decision in the slot loop | Median 7.1 µs, largest 18.3 µs |
 | GRU forecast of one user, median | 0.13 ms at a 160 ms period, 0.26 ms at 80 ms, 0.52 ms at 40 ms, 1.03 ms at 20 ms |
 
 A general operating system can stop a program at any time, so it cannot keep 125 µs in each slot. A base station uses reserved cores and a real-time system. The loop must be measured there in M5.

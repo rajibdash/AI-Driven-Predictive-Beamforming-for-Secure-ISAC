@@ -12,7 +12,7 @@ import numpy as np
 import pytest
 
 from secure_isac.config import load_policy, load_predictor
-from secure_isac.native import beam_core
+from secure_isac.native import beam_core, beam_decision, core_structures
 from secure_isac.native.beam_core import BeamCore, BeamCoreError
 from secure_isac.policies import Calibration, Logistic
 from secure_isac.policies.probability import shares
@@ -37,15 +37,19 @@ def test_header_and_python_agree(root):
     header = (root / "cpp" / "include" / "beam_core.h").read_text("utf-8")
     numbers = dict(re.findall(r"\b(BC_\w+) (?:= )?(-?\d+)\b", header))
     assert int(numbers["BC_INTERFACE_VERSION"]) == beam_core.INTERFACE_VERSION
-    assert int(numbers["BC_MAX_PATTERN"]) == beam_core.MAX_PATTERN
+    assert int(numbers["BC_MAX_PATTERN"]) == core_structures.MAX_PATTERN
     assert (int(numbers["BC_BEAMS"]), int(numbers["BC_GRU_INPUTS"])) == (64, 129)
+    for name in ("SHORTLIST", "ACTIVE_BEAMS", "MAX_ORDERS"):
+        assert int(numbers["BC_" + name]) == getattr(beam_decision, name)
+    for i, name in enumerate(beam_decision.REASONS):
+        assert int(numbers["BC_" + name]) == i
     assert int(numbers["BC_SYMBOLS_PER_SLOT"]) == slots.SYMBOLS
     for i, name in enumerate(beam_core.POLICIES):
         assert int(numbers["BC_" + name.replace("-", "_")]) == i
     for i, name in enumerate(slots.SLOT_KINDS.values()):
         assert int(numbers["BC_" + name.upper()]) == i
     errors = {int(v) for k, v in numbers.items() if k.startswith("BC_ERR")}
-    assert errors == set(beam_core.ERRORS)
+    assert errors == set(core_structures.ERRORS)
 
 
 def test_slots(core, radio):
@@ -247,7 +251,7 @@ def test_another_library_is_refused(root, library, tmp_path, monkeypatch):
     with pytest.raises(BeamCoreError, match="not the expected library"):
         BeamCore(wrong)
     monkeypatch.setattr(beam_core, "INTERFACE_VERSION", 99)
-    with pytest.raises(BeamCoreError, match="interface version 2, and not 99"):
+    with pytest.raises(BeamCoreError, match="interface version 3, and not 99"):
         BeamCore(built(root, "beam_core"))
 
 

@@ -95,7 +95,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M1.4** | GRU forecast of mean and deviation for 64 beam IDs | 8 | v0.2 | M1.2 | Trains from a fixed seed, calibration is reported | In progress |
 | **M1.5** | Selection: Top-1, Top-K probing, search, switching margin | 5 | v0.2 | M1.1, M1.4 | CC7, CC11, and CC12 pass | In review |
 | **M1.6** | H1 experiment and graphs | 5 | v0.2 | M1.3, M1.5 | Regret and net throughput by measurement period, and P0 at its best period | Planned |
-| **M1.7** | C++ forecast check, model check, and policies P0 to P2 | 5 | v0.2 | M0.8, M1.5 | [Equal results](software-architecture.md#c-beam-core) for 10,000 inputs | Planned |
+| **M1.7** | C++ forecast check, model check, and policies P0 to P2 | 5 | v0.2 | M0.8, M1.5 | [Equal results](software-architecture.md#c-beam-core) for 10,000 inputs | In review |
 | **M1.8** | L1 and L2 messages for beams: L1-RSRP and L1-SINR report, DCI formats 1_1 and 0_1, TCI activation, and beam failure | 8 | v0.2 | M0.8 | Bits match TS 38.212 and TS 38.321, and Python and C++ agree for 10,000 inputs | In review |
 | **M1.9** | L3 messages: device capability, beam measurement, TCI states, SRS, DRX, security activation, and re-establishment | 13 | v0.2 | M1.8 | RRC messages are written and read as defined in TS 38.331, and a device can be set up from them alone | In review |
 | **M1.10** | Messages inside the base station: slot commands, beam ID and weights to the radio, echo data, and sensing results | 8 | v0.2 | M1.8 | Each message has a format, and formats of this study are marked | In review |

@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "beam_core.h"
+#include "main_settings.hpp"
 
 static std::atomic<long> allocations{0};
 
@@ -37,12 +38,8 @@ void check(bool passed, const char* text, int line) {
 
 const double kNan = std::numeric_limits<double>::quiet_NaN();
 
-bc_timing main_setting() {
-    return {{'D', 'D', 'D', 'S', 'U'}, 5, 56, 24, 36, 28, 1, 2, 22, 32, 24.75, 0.125};
-}
-
 void test_slots() {
-    const bc_timing t = main_setting();
+    const bc_timing t = main_timing();
     int64_t slot = -1;
     int32_t kind = -1;
     const std::array<int32_t, 5> kinds{BC_DOWNLINK, BC_DOWNLINK, BC_DOWNLINK, BC_SPECIAL,
@@ -67,7 +64,7 @@ void test_slots() {
 }
 
 void test_switch() {
-    const bc_timing t = main_setting();
+    const bc_timing t = main_timing();
     bc_switch_slots s{};
     CHECK(bc_derive_switch(&t, 0.0, &s) == BC_OK);
     CHECK(s.dci_slot == 12 && s.ack_slot == 19 && s.use_slot == 22);
@@ -81,7 +78,7 @@ void test_switch() {
 }
 
 void test_deadline() {
-    const bc_timing t = main_setting();
+    const bc_timing t = main_timing();
     int32_t late = -1;
     // 1 ms, or 8 slots, before the use in slot 32
     CHECK(bc_is_late(&t, 1.0, 24, 32, &late) == BC_OK && late == 0);
@@ -91,7 +88,7 @@ void test_deadline() {
 }
 
 void test_errors() {
-    const bc_timing good = main_setting();
+    const bc_timing good = main_timing();
     int64_t slot = 77;
     int32_t late = 77;
     bc_switch_slots s{77, 77, 77};
@@ -124,7 +121,7 @@ void test_errors() {
 }
 
 void test_slot_timer() {
-    const bc_timing t = main_setting();
+    const bc_timing t = main_timing();
     constexpr int64_t start = 1000000;
     bc_slot_timer timer{};
     bc_slot_event e{};

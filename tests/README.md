@@ -1,6 +1,6 @@
 # Tests
 
-**Status:** all modules built so far have tests, up to M1.12. The [roadmap](../docs/roadmap.md#work-breakdown) shows which parts exist.
+**Status:** all modules built so far have tests, up to M1.12, and with M1.7. The [roadmap](../docs/roadmap.md#work-breakdown) shows which parts exist.
 
 | Subfolder | What is tested | Source of the expected result |
 | --- | --- | --- |

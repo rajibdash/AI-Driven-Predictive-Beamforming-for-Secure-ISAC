@@ -4,9 +4,9 @@
 //
 //   slot_loop [SECONDS]
 //
-// The slot thread starts each slot by the clock, reads the newest forecast, and applies the
-// deadline rule. It never waits for the forecast (docs/scheduler.md). Every 20 ms it asks for a
-// new one. This program shows that the parts work together, and measures how exactly a slot can
+// The slot thread starts each slot by the clock, reads the newest forecast, and decides about the
+// beam as soon as it has arrived, or when its deadline has passed. It never waits for the forecast
+// (docs/scheduler.md). Every 20 ms it asks for a new one. This program shows that the parts work together, and measures how exactly a slot can
 // be started on this computer. A general operating system gives no guarantee, so the result is
 // not a proof for a base station.
 //
@@ -17,12 +17,13 @@
 #include <chrono>
 #include <cstdio>
 #include <cstdlib>
-#include <random>
 #include <thread>
 #include <vector>
 
 #include "beam_core.h"
 #include "latest.hpp"
+#include "main_settings.hpp"
+#include "random_users.hpp"
 
 namespace {
 
@@ -30,9 +31,9 @@ using Clock = std::chrono::steady_clock;
 
 constexpr int64_t kDecisionSlots = 160;    // 20 ms
 constexpr int64_t kBudgetNs = 105000;      // 125 us without the reserve of 20 us
+constexpr int64_t kTargetSlots = 112;      // to the middle of the next interval, 14 ms
 constexpr int64_t kSpinNs = 30000;         // the end of each pause is spent in a loop
 constexpr int64_t kUseAfterSlots = 32;     // first slot of a predicted beam, docs/signalling.md
-constexpr double kMarginMs = 1.0;          // decision before use, configs/policy
 constexpr int kSteps = 8;                  // measurement period of 160 ms
 constexpr int kUnits = 128;
 
@@ -43,36 +44,13 @@ int64_t now_ns() {
 
 struct Forecast {
     int64_t decision_slot;
-    float mean_dbm[BC_BEAMS];
-    float std_db[BC_BEAMS];
-};
-
-// Network of the specified size. Random weights are enough, as the time does not depend on them.
-struct RandomNetwork {
-    std::mt19937 random{0};
-    std::vector<float> input = matrix(BC_GRU_INPUTS * 3 * kUnits);
-    std::vector<float> state = matrix(kUnits * 3 * kUnits);
-    std::vector<float> dense = matrix((kUnits + 1) * kUnits);
-    std::vector<float> out = matrix(kUnits * 2 * BC_BEAMS);
-    std::vector<float> bias = matrix(3 * kUnits);
-
-    std::vector<float> matrix(size_t size) {
-        std::uniform_real_distribution<float> weight(-0.08F, 0.08F);
-        std::vector<float> m(size);
-        std::generate(m.begin(), m.end(), [&] { return weight(random); });
-        return m;
-    }
-    bc_gru view() const {
-        return {kUnits, kUnits, input.data(), bias.data(), state.data(), bias.data(),
-                dense.data(), bias.data(), out.data(), bias.data(), -100.0F, 15.0F, 1.0F, 0.5F,
-                15.0F};
-    }
+    bc_forecast intervals[2];  // next one, and reserve
 };
 
 // Second thread: waits for a request, calculates, and publishes
 void predict(const std::atomic<int64_t>& requested, const std::atomic<bool>& stop,
              std::atomic<int>& errors, Latest<Forecast>& latest) {
-    const RandomNetwork network;
+    const RandomNetwork network(kUnits);  // the time does not depend on the weights
     const bc_gru gru = network.view();
     std::vector<float> work(static_cast<size_t>(bc_gru_work_size(&gru)));
     const std::vector<float> history(static_cast<size_t>(kSteps) * BC_GRU_INPUTS, 0.1F);
@@ -84,10 +62,16 @@ void predict(const std::atomic<int64_t>& requested, const std::atomic<bool>& sto
             continue;
         }
         Forecast& f = latest.next();
-        if (bc_gru_forecast(&gru, history.data(), kSteps, 0.074F, work.data(),
-                            static_cast<int64_t>(work.size()), f.mean_dbm, f.std_db) != BC_OK) {
-            ++errors;
-            return;
+        for (int i = 0; i < 2; ++i) {
+            bc_forecast& interval = f.intervals[i];
+            interval.target_slot = wanted + kTargetSlots + i * kDecisionSlots;
+            const float horizon_s = static_cast<float>(interval.target_slot - wanted) * 125e-6F;
+            if (bc_gru_forecast(&gru, history.data(), kSteps, horizon_s, work.data(),
+                                static_cast<int64_t>(work.size()), interval.mean_dbm,
+                                interval.std_db) != BC_OK) {
+                ++errors;
+                return;
+            }
         }
         f.decision_slot = done = wanted;
         latest.publish();
@@ -116,8 +100,10 @@ int main(int count, char** arguments) {
         return 2;
     }
     const auto slots = static_cast<int64_t>(seconds * 8000.0);
-    const bc_timing timing{{'D', 'D', 'D', 'S', 'U'}, 5,  56, 24,    36,   28, 1,
-                           2,                         22, 32, 24.75, 0.125};
+    const bc_timing timing = main_timing();
+    const bc_policy policy = main_policy(BC_P1);
+    bc_beam_state user{};
+    user.beam = 24;
     Latest<Forecast> latest;
     std::atomic<int64_t> requested{-1};
     std::atomic<bool> stop{false};
@@ -126,7 +112,9 @@ int main(int count, char** arguments) {
 
     std::vector<int64_t> lateness;
     lateness.reserve(static_cast<size_t>(slots) + 1);  // no allocation inside of the loop
-    int64_t decisions = 0, on_time = 0, late = 0, pending = -1;
+    std::vector<int64_t> decision_ns;
+    decision_ns.reserve(static_cast<size_t>(slots / kDecisionSlots) + 1);
+    int64_t requests = 0, on_time = 0, late = 0, pending = -1;
     bc_slot_timer timer{};
     bc_slot_event event{};
     int32_t status = bc_slot_timer_start(&timing, now_ns() + 5000000, kDecisionSlots, kBudgetNs,
@@ -140,20 +128,27 @@ int main(int count, char** arguments) {
         const Forecast* newest = latest.read();
         if (pending >= 0) {
             int32_t missed = 0;
-            status = bc_is_late(&timing, kMarginMs, event.slot, pending + kUseAfterSlots, &missed);
+            status = bc_is_late(&timing, policy.decision_margin_ms, event.slot,
+                                pending + kUseAfterSlots, &missed);
             const bool ready = newest != nullptr && newest->decision_slot == pending;
-            if (missed) {        // the older forecast is used, reason code LATE
-                ++late;
-                pending = -1;
-            } else if (ready) {
-                ++on_time;
+            if (status == BC_OK && (ready || missed)) {
+                // A forecast that is too late is passed on too: its reserve is still of use
+                bc_decision_input input{};
+                input.slot = pending;
+                input.ready_slot = event.slot;
+                input.forecasts = ready ? newest->intervals : nullptr;
+                input.forecast_count = ready ? 2 : 0;
+                bc_decision decision{};
+                const int64_t begin = now_ns();
+                status = bc_decide(&timing, &policy, &input, &user, &decision);
+                decision_ns.push_back(now_ns() - begin);
+                ++(decision.reason == BC_LATE ? late : on_time);
                 pending = -1;
             }
         }
-        if (event.decision_slot >= 0) {
-            if (pending >= 0) ++late;
+        if (status == BC_OK && event.decision_slot >= 0) {
             pending = event.decision_slot;
-            ++decisions;
+            ++requests;
             requested.store(pending, std::memory_order_release);
         }
         int32_t overrun = 0;
@@ -166,6 +161,7 @@ int main(int count, char** arguments) {
         return 1;
     }
     std::sort(lateness.begin(), lateness.end());
+    std::sort(decision_ns.begin(), decision_ns.end());
     std::printf("slots %lld, started %lld, missed %lld, over budget %lld\n",
                 static_cast<long long>(timer.next_slot), static_cast<long long>(timer.ticks),
                 static_cast<long long>(timer.missed_slots),
@@ -174,7 +170,12 @@ int main(int count, char** arguments) {
                 quantile(lateness, 0.5), quantile(lateness, 0.99), quantile(lateness, 1.0));
     const int64_t due = (timer.next_slot + kDecisionSlots - 1) / kDecisionSlots;
     std::printf("decisions %lld, skipped %lld: on time %lld, late %lld, open at the end %d\n",
-                static_cast<long long>(decisions), static_cast<long long>(due - decisions), static_cast<long long>(on_time),
-                static_cast<long long>(late), pending >= 0 ? 1 : 0);
+                static_cast<long long>(requests), static_cast<long long>(due - requests),
+                static_cast<long long>(on_time), static_cast<long long>(late),
+                pending >= 0 ? 1 : 0);
+    if (!decision_ns.empty()) {
+        std::printf("time of a beam decision: median %.1f us, largest %.1f us\n",
+                    quantile(decision_ns, 0.5), quantile(decision_ns, 1.0));
+    }
     return 0;
 }

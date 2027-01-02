@@ -26,7 +26,7 @@ extern "C" {
 #define BC_NOEXCEPT
 #endif
 
-#define BC_INTERFACE_VERSION 2  // raised with every change of a structure or function
+#define BC_INTERFACE_VERSION 3  // raised with every change of a structure or function
 #define BC_BEAMS 64
 #define BC_GRU_INPUTS 129       // 64 values, 64 mask values, and the time
 #define BC_SYMBOLS_PER_SLOT 14
@@ -34,6 +34,8 @@ extern "C" {
 #define BC_MAX_SLOT ((int64_t)1 << 40)  // more than 4 years of 0.125 ms. Prevents overflow
 #define BC_FRAMES 1024          // the system frame number (SFN) starts again after this
 #define BC_SHORTLIST 4
+#define BC_ACTIVE_BEAMS 8       // that a DCI can select
+#define BC_MAX_ORDERS 8         // sets of active beams that are ordered, and not in use yet
 #define BC_MAX_SAMPLES 100000   // for the beam probability
 #define BC_MAX_SYMBOLS 100000   // highest processing time. Prevents overflow
 
@@ -200,6 +202,155 @@ BC_API int32_t bc_beam_probability(const float* mean_dbm, const float* std_db,
                                    const uint8_t* usable, const double* normals,
                                    int32_t samples, const bc_probability_calibration* calibration,
                                    int32_t* shortlist, double* top1, double* top4) BC_NOEXCEPT;
+
+// Beam decision (M1.7, docs/specs/policy.md and docs/specs/measurement.md) -----------------
+//
+// One call of bc_decide for each user every 20 ms. Each user has a state of its own, so several
+// threads can decide for different users at the same time.
+
+// In the order of the numbers in the messages (beam_messages.h)
+enum {
+    BC_KEEP = 0, BC_DIRECT = 1, BC_PROBE = 2, BC_SEARCH = 3, BC_LATE = 4, BC_AI_OFF = 5,
+    BC_MODEL_CHECK = 6, BC_INVALID = 7, BC_NOT_SECURE = 8
+};
+
+// Settings of one policy, filled from configs/policy, radio, and predictor.
+typedef struct {
+    int32_t policy;               // BC_P0 to BC_P2. BC_P3 follows with the secrecy table
+    int32_t extended;             // 1: an unsure decision may ask for a measurement
+    int32_t ai_enabled;           // 0: a person has switched the AI off
+    int32_t columns;              // beams in one row of the codebook
+    int32_t active_beams;         // at most BC_ACTIVE_BEAMS
+    int32_t wide_of[BC_BEAMS];    // wide beam that covers each narrow beam
+    double switching_margin_db;
+    double wide_beam_margin_db;   // for P0-SSB between two searches
+    double decision_margin_ms;    // T2
+    double top1_limit;
+    double top4_limit;
+    double known_beam_ms;         // a beam is known for this time after its report
+    int64_t target_slots;         // from a decision to the target of its first forecast
+    int64_t extra_slots;          // from a decision to the measurement that it asks for
+    float max_mean_dbm;           // limits of a valid forecast
+    float min_std_db;
+    float max_std_db;
+} bc_policy;
+
+typedef struct {
+    int64_t target_slot;
+    float mean_dbm[BC_BEAMS];
+    float std_db[BC_BEAMS];
+} bc_forecast;
+
+// Reported beams, strongest first. count is 0 if the report was lost.
+typedef struct {
+    int64_t slot;
+    int32_t count;
+    int32_t beams[BC_BEAMS];      // narrow beams, or numbers of wide beams
+    double rsrp_dbm[BC_BEAMS];
+} bc_report;
+
+typedef struct {
+    int32_t symbols;              // downlink symbols that it takes
+    int32_t has_wide;             // 0 for an exhaustive search
+    bc_report wide;
+    bc_report narrow;
+} bc_search;
+
+// Set of active beams that the device can use from first_slot on
+typedef struct {
+    int64_t first_slot;
+    int32_t count;
+    int32_t beams[BC_ACTIVE_BEAMS];
+} bc_active_set;
+
+// What lasts from one decision to the next. It belongs to the caller, and only bc_decide writes
+// it. To start a user, set all bytes to 0, and then beam.
+typedef struct {
+    int32_t beam;                            // in use
+    int32_t has_pending;                     // 1: a beam is ordered, and not in use yet
+    int32_t pending;
+    int32_t last_report_count;
+    int32_t last_report[BC_SHORTLIST];       // strongest beams of the last report
+    int64_t pending_slot;                    // first slot with the pending beam
+    int64_t reported_after[BC_BEAMS];        // slot of the last report + 1, or 0 if none
+    int64_t wide_reported_after[BC_BEAMS];
+    bc_active_set active;                    // count 0: the neighbours of the beam, as for P0
+    int32_t ordered_count;
+    int32_t forecast_count;
+    bc_active_set ordered[BC_MAX_ORDERS];    // oldest order first
+    int64_t forecasts_ready;                 // slot from which on these could be used
+    bc_forecast forecasts[2];                // newest ones: next interval, and reserve
+} bc_beam_state;
+
+// Input of one decision. Pointers may be null if there is no such input.
+typedef struct {
+    int64_t slot;                  // start of a TDD period
+    int64_t ready_slot;            // from which on the forecasts can be used
+    const bc_search* search;       // null between two measurements
+    const bc_report* ssb;          // wide beams, for P0-SSB between two searches only
+    const bc_forecast* forecasts;  // next interval, and reserve
+    int32_t forecast_count;        // 0 if they did not arrive
+    int32_t model_failed;          // 1 after a failed model check
+    const double* normals;         // samples x 64 normal random values
+    int32_t samples;               // 0 in the main setting: the probabilities are left out
+    int32_t extra_kind;            // BC_PROBE or BC_SEARCH if extra is given
+    const bc_search* extra;        // result of the measurement that this decision asked for
+    bc_probability_calibration calibration;
+} bc_decision_input;
+
+typedef struct {
+    int64_t apply_slot;            // first slot with the beam
+    int32_t beam;
+    int32_t reason;                // BC_KEEP to BC_INVALID
+    int32_t active_beams[BC_ACTIVE_BEAMS];  // filled with -1
+    int32_t shortlist[BC_SHORTLIST];        // highest mean first, filled with -1
+    int32_t symbols;               // downlink symbols of all measurements
+    int32_t measure;               // BC_PROBE or BC_SEARCH if a measurement is needed, or 0
+    int32_t measure_beams[BC_SHORTLIST];    // for BC_PROBE, filled with -1
+    int64_t measure_slot;
+    double top1;                   // 0 without a forecast, or without samples
+    double top4;
+} bc_decision;
+
+// Guardrail 1: valid is 1 if all values are numbers within their limits, for expected_slot.
+BC_API int32_t bc_check_forecast(const bc_policy* policy, const bc_forecast* forecast,
+                                 int64_t expected_slot, int32_t* valid) BC_NOEXCEPT;
+
+// Decision for the next interval, and the new state.
+//
+// In the extended setting, the decision can need a measurement. measure is then not 0, the state
+// is unchanged, and the current beam stays in use. The same call again, with the result in
+// extra, completes the decision. The function therefore never waits.
+BC_API int32_t bc_decide(const bc_timing* timing, const bc_policy* policy,
+                         const bc_decision_input* input, bc_beam_state* state,
+                         bc_decision* decision) BC_NOEXCEPT;
+
+// Guardrail 2: compares the errors of a model with the deviation that it states.
+typedef struct {
+    int32_t window;                // measurement periods
+    int32_t failures;              // windows in a row outside of the limits
+    double min_std;
+    double max_std;
+} bc_model_limits;
+
+// One state for each model, over all users. Set all bytes to 0 to start, or to switch a failed
+// model on again, which only a person may do.
+typedef struct {
+    int32_t periods;               // in the current window
+    int32_t outside;               // windows in a row outside of the limits
+    int32_t failed;
+    int32_t windows;               // complete ones
+    int64_t values;
+    double total;
+    double squares;
+    double window_std;             // of the last complete window
+} bc_model_state;
+
+// Errors of one measurement period: reported minus forecast RSRP, divided by the square root of
+// the variance of the forecast plus that of the measurement. An error that is not a number
+// makes its window fail. Without an error, as after a lost report, nothing changes.
+BC_API int32_t bc_model_check_update(const bc_model_limits* limits, const double* errors,
+                                     int32_t count, bc_model_state* state) BC_NOEXCEPT;
 
 #ifdef __cplusplus
 }

@@ -85,8 +85,8 @@ If no beam ID is secure, the policy uses the conventional beam with PDCP cipheri
 | Item | Value |
 | --- | --- |
 | **Scenario** | Straight road, one base station at 10 m height, one vehicle that is both user and sensed target |
-| **Radio** | 28 GHz, 400 MHz, 120 kHz subcarrier spacing, TDD pattern DDDSU |
-| **Antenna** | 16 × 4 elements, 64 beam IDs |
+| **Radio** | 5G NR at 28 GHz (FR2-1), 400 MHz with 264 resource blocks, 120 kHz subcarrier spacing, TDD pattern DDDSU ([carrier and frame](docs/sensing-and-antennas.md#carrier-and-tdd-frame)) |
+| **Antenna** | 16 × 4 elements, 1 baseband port, 64 beam IDs, and 1 port for each CSI-RS ([ports](docs/sensing-and-antennas.md#radio-antenna-ports-and-csi-rs-ports)) |
 | **Primary condition** | 120 km/h, 100 m, NLOS, measurement period of 160 ms |
 | **Blockage condition** | The same in LOS, with a truck that blocks the direct path. Used to test sensing |
 | **Predictors** | Last-best beam, Kalman filter, and GRU |
@@ -142,7 +142,7 @@ Story points (SP) express relative effort. The [roadmap](docs/roadmap.md) lists 
 
 **To follow or join the work:** the configuration, the data records, the codebook, the radio functions, the simulated road and channel, the slot timing, the metrics, the conventional policies P0 and P0-SSB, the data sets for training, and three [forecasts without machine learning](src/secure_isac/predictors/README.md#results-on-validation-data) exist, with their tests. The GRU is built, but not fully trained yet ([run the tests](tests/README.md#run-the-tests)). The design is frozen, and the [review status](docs/review-status.md) lists known open points. One table shows the [status of all work](docs/roadmap.md#work-breakdown). The [C++ beam core](cpp/README.md) has the slot rules, the slot timer, and the GRU forecast. [P1](src/secure_isac/policies/README.md#first-results-of-the-closed-loop) runs in the closed loop with a forecast. The [messages of L1, L2, and L3](src/secure_isac/signalling/README.md) are written and read as bits in Python and C++: beam reports, DCI, MAC control elements, and RRC. A device can be set up for the beam procedures from the received RRC message alone. The messages inside the base station and between network units follow, and the simulation does not use the messages yet.
 
-**Work items in progress or in review:** M1.4, M1.5, M1.8, M1.9, M1.10, M1.11, and M1.12.
+**Work items in progress or in review:** M1.4, M1.5, M1.7, M1.8, M1.9, M1.10, M1.11, and M1.12.
 
 **Known gaps:** the [findings](docs/review-status.md#findings-of-the-cross-check) F17, F30, F38, and F39 are open.
 
@@ -156,7 +156,7 @@ The [open-source models](docs/open-source-models.md) page lists the tools, datas
 | [Architecture](docs/architecture.md) | Design principles, components, decision rule, and threats |
 | [Software architecture](docs/software-architecture.md) | Python and C++ parts, their functions, build, errors, and test levels |
 | [Use cases and corner cases](docs/use-cases.md) | UC1 to UC8, and CC1 to CC19 with their expected reactions |
-| [Sensing modes, beams, and antennas](docs/sensing-and-antennas.md) | Seven sensing modes, four beamforming modes, array layouts, and the role of SRS |
+| [Sensing modes, beams, and antennas](docs/sensing-and-antennas.md) | Seven sensing modes, four beamforming modes, radio and carrier, antenna and CSI-RS ports, why 64 beams, and the role of SRS |
 | [Beam prediction and beam ID selection](docs/beam-selection.md) | Flowcharts from measurement to beam switch, and a worked example |
 | **Analysis** | |
 | [System budgets and SINR evaluation](docs/system-budgets.md) | Link, sensing, secrecy, pointing, radio resource, and energy budgets, and SINR per beam ID |
