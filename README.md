@@ -1,6 +1,6 @@
 # AI-Driven Predictive Beamforming for Secure ISAC
 
-![Poster: a base station predicts that a moving car will be in beam 18 and avoids beam 19, where an eavesdropper listens. One decision passes through RIC, CU, DU, and RU in six steps](docs/images/poster.jpg)
+![Poster: a base station at night sends beam 18 to the place where a moving car will be, and avoids beam 19, where an eavesdropper listens. Below, one beam decision passes through the RAN in six steps: measure, sense, predict, secure, select, and send](docs/images/poster.jpg)
 
 This repository scopes a reproducible case study of whether sensing-derived context can improve future NR beam choices and selections under mobility while protecting communication confidentiality and limiting sensing information leakage. It compares conventional NR beam management, AI prediction from communication-side history, and AI prediction using ISAC sensing inputs with an explicit security policy. The comparisons here should hold latency, signaling, sensing-resource, and energy budgets constant, and report throughput, beam selection regret, outage/beam failure, sensing error or SCNR, and secrecy or information leakage. [Vendor work](docs/vendors.md#public-work-of-vendors) informs the baseline, KPIs, metrics, RF and test conditions. It does not demonstrate this combined system or establish its security.
 
