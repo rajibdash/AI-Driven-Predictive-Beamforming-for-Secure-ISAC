@@ -14,6 +14,7 @@ from secure_isac.config import (
     load_datasets,
     load_experiment,
     load_policy,
+    load_predictor,
     load_radio,
     load_scenario,
 )
@@ -160,6 +161,14 @@ def test_trust_gate(h3):  # specs/sensing.md, Tracking and trust gate
     assert (t.max_range_difference_m, t.max_angle_beamwidths) == (25, 1.5)
     assert (t.acceleration_std, t.truck_length_m) == (1, 12)
     assert (t.warning_horizon_ms, t.warning_step_ms) == (1500, 20)
+
+
+def test_predictors_differ_only_in_the_method(configs):
+    """All methods are compared with the same input, loss, and training."""
+    files = sorted((configs / "predictor").glob("*.yaml"))
+    settings = [load_predictor(f) for f in files]
+    assert [s.method for s in settings] == [f.stem for f in files]
+    assert len({replace(s, method="gru") for s in settings}) == 1
 
 
 def test_predictor(h1):  # specs/predictor.md

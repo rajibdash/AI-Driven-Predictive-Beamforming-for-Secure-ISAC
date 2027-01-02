@@ -1,0 +1,42 @@
+# Not part of baseline B1. Input, loss, and training are those of docs/specs/predictor.md
+method: attention
+history_ms: 1280
+next_ms: 14
+reserve_ms: 34
+inference_us: 1000 # planned value
+min_std_db: 0.5
+max_std_db: 15
+rsrp_offset_dbm: -100
+rsrp_scale_db: 15
+rsrp_floor_dbm: -125
+gru_units: 128 # not used
+dense_units: 128
+ranking_weight: 0.1
+training:
+  learning_rate: 0.001
+  batch_size: 256
+  max_epochs: 50
+  patience: 5
+  decisions_per_trajectory: 100
+  seeds: [0, 1, 2, 3, 4]
+attention: # used by the method "attention" only (src/secure_isac/predictors/README.md)
+  beam_rows: 4 # of the 16 x 4 array
+  channels: 4
+  heads: 4
+  width: 64
+  forward_units: 64
+  lstm_units: 64
+simple: # used by last_best, kalman, and bayes only. Fitted on training data (M1.3)
+  value_std_db: 3.5
+  value_drift_db: 20
+  unseen_std_db: 6
+  gain_floor_db: -20
+  angle_std: 0.04 # 0.32 of a beam
+  rate_noise: 0.6
+  prior_rate: 0.6
+  memory_s: 0.25
+  outlier_share: 0.05
+  difference_std_db: 2
+  missing_above_db: 18
+  missing_width_db: 2.5
+  residual_s: 0.5

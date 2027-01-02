@@ -18,6 +18,7 @@ from .. import config
 from ..evaluation import metrics, quality
 from ..evaluation.intervals import mean_interval, paired_interval
 from ..predictors import METHODS, create
+from ..predictors.trained import method_of
 from ..radio import link
 from ..records import checksum
 from ..records.types import INTERVAL_MS
@@ -38,7 +39,7 @@ class Study:
     top_4: float
     within_1_db: float  # share with a loss of at most 1 dB (TR 38.843)
     error_std: float    # ML12: 1 if the stated deviation is right
-    seed: int | None = None  # training seed of a GRU
+    seed: int | None = None  # training seed of a network
     seeds: int = 1           # number of networks that this is the mean of
 
     @property
@@ -163,7 +164,7 @@ def main(arguments=None):
     parser.add_argument("--periods", nargs="+", type=int, default=[20, 40, 80, 160])
     parser.add_argument("--every", type=int, default=1, help="use every n-th decision")
     parser.add_argument("--weights", type=Path, nargs="+", default=[],
-                        help="trained GRUs, which are then compared too")
+                        help="trained networks, which are then compared too")
     parser.add_argument("--reference", choices=METHODS,
                         help="default: the best simple method of each period")
     parser.add_argument("--workers", type=int)
@@ -173,7 +174,9 @@ def main(arguments=None):
         parser.error("--every must be odd")
     if options.reference and options.reference not in options.methods:
         parser.error("the reference must be one of the methods")
-    models = [(m, None) for m in options.methods] + [("gru", w) for w in options.weights]
+    any_method = config.load_predictor(options.configs / "predictor" / "gru.yaml")
+    models = ([(m, None) for m in options.methods]
+              + [(method_of(w, any_method), w) for w in options.weights])
     experiment = config.load_experiment(options.configs / "experiment" / "h1_prediction.yaml")
     path = options.data / f"{options.name}.npz"
     check_no_test_data(TrajectorySet.load(path),

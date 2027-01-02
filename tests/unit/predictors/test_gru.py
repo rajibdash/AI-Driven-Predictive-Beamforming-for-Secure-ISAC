@@ -11,11 +11,11 @@ import yaml
 
 from secure_isac.config import load_predictor
 from secure_isac.predictors import create, history_features
-from secure_isac.predictors.gru import load_weights, save_weights
-from secure_isac.predictors.network import Adam, Network
+from secure_isac.predictors.network import Adam, GruNetwork
+from secure_isac.predictors.trained import load_weights, save_weights
 from secure_isac.studies.forecast_study import study
-from secure_isac.training import train_gru, trajectory_set
-from secure_isac.training.train_gru import calibrate, train, validation_loss
+from secure_isac.training import train_network, trajectory_set
+from secure_isac.training.train_network import calibrate, train, validation_loss
 
 
 @pytest.fixture(scope="module")
@@ -41,7 +41,7 @@ def sets(h1, settings):
 
 def batch(settings, samples=5, steps=4, dtype=np.float64):
     rng = np.random.default_rng(3)
-    network = Network.create(settings, rng, dtype)
+    network = GruNetwork.create(settings, rng, dtype)
     return (network, rng.normal(size=(samples, steps, 129)).astype(dtype),
             rng.uniform(0.01, 0.17, samples), rng.uniform(-125, -70, (samples, 64)),
             rng.integers(0, 64, samples))
@@ -49,7 +49,7 @@ def batch(settings, samples=5, steps=4, dtype=np.float64):
 
 def test_number_of_parameters(settings):
     """132,608 parameters for P1, as specified."""
-    network = Network.create(settings, np.random.default_rng(0))
+    network = GruNetwork.create(settings, np.random.default_rng(0))
     assert sum(v.size for v in network.parameters.values()) == 132_608
 
 
@@ -144,7 +144,7 @@ def test_adam():
 
 def test_start_of_the_network(settings):
     """A stated deviation of about 8 dB, and weights within their limits."""
-    network = Network.create(settings, np.random.default_rng(0))
+    network = GruNetwork.create(settings, np.random.default_rng(0))
     p = network.parameters
     assert network.std(p["out_bias"][64:]) == pytest.approx(8)
     for name, inputs in (("input", 128), ("state_bias", 128), ("dense", 129), ("out", 128)):
@@ -187,7 +187,7 @@ def test_training_repeats_from_its_seed(sets, small, h1):
         assert np.array_equal(value, b.network.parameters[name])
     assert a.losses[-1][0] < a.losses[0][0]
     # The network of the best epoch is kept
-    check = list(sets[1].batches(small, train_gru.seeds.generator(0, "validation"), 100, 64))
+    check = list(sets[1].batches(small, train_network.seeds.generator(0, "validation"), 100, 64))
     assert validation_loss(a.network, check) == pytest.approx(min(v for _, v in a.losses))
     assert a.losses[a.best_epoch - 1][1] == min(v for _, v in a.losses)
 
@@ -197,8 +197,8 @@ def test_reported_losses_are_means_over_samples(sets, small, h1):
     s = replace(small, training=replace(small.training, max_epochs=1, learning_rate=1e-30,
                                         decisions_per_trajectory=70))
     result = train(*sets, s, h1.statistics, seed=1)
-    for own, part, reported in ((sets[0], train_gru.seeds.generator(1, "training/samples"), 0),
-                                (sets[1], train_gru.seeds.generator(0, "validation"), 1)):
+    for own, part, reported in ((sets[0], train_network.seeds.generator(1, "training/samples"), 0),
+                                (sets[1], train_network.seeds.generator(0, "validation"), 1)):
         values = []
         for b in own.batches(s, part, 70, 64):
             mean, log_variance = result.network.forward(b.history, b.horizon_s)
@@ -224,7 +224,7 @@ def test_continued_training_gives_the_same_model(sets, small, h1, tmp_path, epoc
 
 def test_no_epoch_is_added_after_the_end(sets, small, h1, tmp_path, monkeypatch):
     values = iter([3, 9, 9, 1])
-    monkeypatch.setattr(train_gru, "validation_loss", lambda *_: next(values))
+    monkeypatch.setattr(train_network, "validation_loss", lambda *_: next(values))
     s = replace(small, training=replace(small.training, patience=2, decisions_per_trajectory=2))
     for _ in range(2):  # stopped between the last epoch and the calibration
         result = train(*sets, s, h1.statistics, 0, checkpoint=tmp_path / "c.npz")
@@ -233,7 +233,7 @@ def test_no_epoch_is_added_after_the_end(sets, small, h1, tmp_path, monkeypatch)
 
 def test_training_stops_without_progress(sets, small, h1, monkeypatch):
     values = iter([5, 4, 4.5, 4, 3, 9, 9, 9, 1])
-    monkeypatch.setattr(train_gru, "validation_loss", lambda *_: next(values))
+    monkeypatch.setattr(train_network, "validation_loss", lambda *_: next(values))
     s = replace(small, training=replace(small.training, max_epochs=9, patience=3,
                                         decisions_per_trajectory=2))
     result = train(*sets, s, h1.statistics, seed=0)
@@ -242,7 +242,7 @@ def test_training_stops_without_progress(sets, small, h1, monkeypatch):
 
 def test_calibration(sets, small, h1):
     """With the factor, the normalized error has a deviation of 1 (ML12)."""
-    network = Network.create(small, np.random.default_rng(0))
+    network = GruNetwork.create(small, np.random.default_rng(0))
     check = list(sets[1].batches(small, np.random.default_rng(0), 50, 64))
     scale = calibrate(network, check, h1.statistics)
     normalized = []
@@ -255,7 +255,7 @@ def test_calibration(sets, small, h1):
 
 def test_predictor_uses_the_input_of_the_training(sets, small, h1, tmp_path):
     """The forecast in operation is the one that was trained, for all periods."""
-    network = Network.create(small, np.random.default_rng(0))
+    network = GruNetwork.create(small, np.random.default_rng(0))
     save_weights(tmp_path / "gru.npz", network, 1.5, 3)
     data = sets[0]
     for period in (20, 160):
@@ -280,7 +280,7 @@ def test_predictor_uses_the_input_of_the_training(sets, small, h1, tmp_path):
 
 
 def test_weights_are_checked(small, settings, tmp_path):
-    network = Network.create(small, np.random.default_rng(0))
+    network = GruNetwork.create(small, np.random.default_rng(0))
     save_weights(tmp_path / "a.npz", network, 1.0, 4)
     again, scale, seed = load_weights(tmp_path / "a.npz", small)
     assert scale == 1 and seed == 4 and all(np.array_equal(v, network.parameters[k])
@@ -303,7 +303,7 @@ def arguments(tmp_path, configs, sets, small, monkeypatch):
     """Command with a small network and few trajectories."""
     for name, data in zip(("training", "validation"), sets, strict=True):
         data.save(tmp_path / f"{name}.npz")
-    monkeypatch.setattr(train_gru.config, "load_predictor", lambda _: small)
+    monkeypatch.setattr(train_network.config, "load_predictor", lambda _: small)
     return ["--seed", "0", "--reason", "test", "--configs", str(configs), "--data",
             str(tmp_path), "--results", str(tmp_path / "results")]
 
@@ -314,16 +314,16 @@ def test_command(tmp_path, arguments, small, sets, h1, monkeypatch):
         raise KeyboardInterrupt
 
     with monkeypatch.context() as m:
-        m.setattr(train_gru, "calibrate", stop)
+        m.setattr(train_network, "calibrate", stop)
         with pytest.raises(KeyboardInterrupt):
-            train_gru.main(["run", *arguments])
+            train_network.main(["run", *arguments])
     other = replace(small, ranking_weight=0.2)
     with monkeypatch.context() as m:
-        m.setattr(train_gru.config, "load_predictor", lambda _: other)
+        m.setattr(train_network.config, "load_predictor", lambda _: other)
         with pytest.raises(ValueError, match="other code, settings, or data"):
-            train_gru.main(["run", *arguments, "--resume"])
+            train_network.main(["run", *arguments, "--resume"])
     with pytest.raises(ValueError, match="other code, settings, or data"):
-        train_gru.main(["run", *arguments[2:], "--seed", "1", "--resume"])
+        train_network.main(["run", *arguments[2:], "--seed", "1", "--resume"])
     folder = tmp_path / "results" / "run"
     # Changed data is refused, and the stored checksums are those of the files
     original = (tmp_path / "validation.npz").read_bytes()
@@ -332,13 +332,13 @@ def test_command(tmp_path, arguments, small, sets, h1, monkeypatch):
         ).save(tmp_path / "other.npz")
     (tmp_path / "other.npz").replace(tmp_path / "validation.npz")
     with pytest.raises(ValueError, match="other code, settings, or data"):
-        train_gru.main(["run", *arguments, "--resume"])
+        train_network.main(["run", *arguments, "--resume"])
     (tmp_path / "validation.npz").write_bytes(original)
     stored = yaml.safe_load((folder / "run.yaml").read_text("utf-8"))["configuration"]["data"]
     assert stored == {name: hashlib.sha256((tmp_path / f"{name}.npz").read_bytes()).hexdigest()
                       for name in ("training", "validation")}
 
-    train_gru.main(["run", *arguments, "--resume"])
+    train_network.main(["run", *arguments, "--resume"])
     result = yaml.safe_load((folder / "result.yaml").read_text("utf-8"))
     assert result["weights_sha256"] == hashlib.sha256((folder / "gru.npz").read_bytes()
                                                       ).hexdigest()
@@ -351,11 +351,11 @@ def test_command(tmp_path, arguments, small, sets, h1, monkeypatch):
     assert len(rows) == 4 and rows[2].endswith("| stopped |") and "| 1.000 |" in rows[2]
     assert rows[3].endswith(f"| {scale:.3f} | finished |") and "| 0 | 4 (" in rows[3]
     with pytest.raises(FileExistsError, match="finished"):
-        train_gru.main(["run", *arguments, "--resume"])
+        train_network.main(["run", *arguments, "--resume"])
 
 
 def test_missing_values_in_the_weights(small, tmp_path):
-    network = Network.create(small, np.random.default_rng(0))
+    network = GruNetwork.create(small, np.random.default_rng(0))
     np.savez(tmp_path / "old.npz", calibration=1.0, **network.parameters)
     with pytest.raises(ValueError, match="no seed"):
         load_weights(tmp_path / "old.npz", small)
@@ -363,26 +363,27 @@ def test_missing_values_in_the_weights(small, tmp_path):
 
 def test_training_stops_if_a_loss_is_not_a_number(sets, small, h1, monkeypatch):
     with monkeypatch.context() as m:
-        m.setattr(train_gru, "validation_loss", lambda *_: float("nan"))
+        m.setattr(train_network, "validation_loss", lambda *_: float("nan"))
         with pytest.raises(FloatingPointError, match="validation loss"):
             train(*sets, small, h1.statistics, seed=0)
-    monkeypatch.setattr(Network, "gradients", lambda *_: (float("nan"), {}))
+    monkeypatch.setattr(GruNetwork, "gradients", lambda *_: (float("nan"), {}))
     with pytest.raises(FloatingPointError, match="epoch 1"):
         train(*sets, small, h1.statistics, seed=0)
 
 
 def test_command_refuses_wrong_input(tmp_path, arguments):
     with pytest.raises(SystemExit):
-        train_gru.main(["a", *arguments[2:], "--seed", "5"])  # not in the configuration
+        train_network.main(["a", *arguments[2:], "--seed", "5"])  # not in the configuration
     (tmp_path / "validation.npz").write_bytes((tmp_path / "training.npz").read_bytes())
     with pytest.raises(ValueError, match="share a trajectory"):
-        train_gru.main(["a", *arguments])
+        train_network.main(["a", *arguments])
     assert not (tmp_path / "results").exists()
 
 
 def test_log_shows_the_best_epoch(tmp_path):
-    result = train_gru.Result(None, 1.25, [(3.0, 2.0), (2.5, 1.5), (2.0, 1.75)], 2)
-    train_gru.log_row(tmp_path / "log.md", "a", "0123456789abcdef", "x|y", "None", 4, result, "ok")
+    result = train_network.Result(None, 1.25, [(3.0, 2.0), (2.5, 1.5), (2.0, 1.75)], 2)
+    train_network.log_row(tmp_path / "log.md", "a", "0123456789abcdef", "x|y", "None", 4, result,
+                          "ok")
     row = (tmp_path / "log.md").read_text("utf-8").splitlines()[-1]
     assert "| a |" in row and "| 0123456789 | x/y | None | 4 | 3 (2) | 1.5000 | 1.250 | ok |" in row
 
@@ -391,10 +392,10 @@ def test_failed_runs_are_logged(tmp_path, arguments, monkeypatch):
     def fail(*_):
         raise FloatingPointError("the loss is not a number")
 
-    monkeypatch.setattr(train_gru, "train", fail)
+    monkeypatch.setattr(train_network, "train", fail)
     with pytest.raises(FloatingPointError):
-        train_gru.main(["first", *arguments])
+        train_network.main(["first", *arguments])
     log_text = (tmp_path / "results" / "training_log.md").read_text("utf-8")
     assert log_text.splitlines()[-1].endswith("| failed |") and "| first |" in log_text
     with pytest.raises(FileExistsError):
-        train_gru.main(["first", *arguments])
+        train_network.main(["first", *arguments])

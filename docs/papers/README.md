@@ -37,11 +37,26 @@ The article is the closest prior work. It lets a network output the antenna weig
 
 Equations and results: [radio functions](../../src/secure_isac/radio/README.md#secure-weights). None of this changes P0 to P3 or a hypothesis of v1.0.
 
+## The network as a second opponent
+
+The article's network (TLSTM) outputs antenna weights. Its layers are used here to **forecast the 64 beams** ([attention.py](../../src/secure_isac/predictors/attention.py), M1.13). This shows if another type of network forecasts better than the GRU:
+
+| Layer | Article | Here |
+| --- | --- | --- |
+| Input | Channel matrices | The input of the GRU: values, mask, and age of each report |
+| Convolution | 3 × 3, 4 channels, leaky ReLU, 2 × 2 maximum | The same, on the beams as 4 rows and 16 columns |
+| Order of the steps | Sine and cosine of the step | Sine and cosine of the **age**, as the period changes from 20 to 160 ms |
+| Attention | 4 heads, and two dense layers | The same, with a width of 64 |
+| LSTM | 16 units | 64 units, as the state must describe 64 beams |
+| Output | Weights for the next interval | Mean and deviation of 64 beams, as in the GRU |
+| Training | Without labels | Loss and training of the [GRU](../specs/predictor.md#loss) |
+
+The sizes were chosen before any training, and are not tuned. P1 and H1 stay with the GRU. A change would need a decision of the owner.
+
 ## Not taken over
 
 | Point | Reason |
 | --- | --- |
-| **The network (TLSTM)** | Its weights need a digital array. Its layers could forecast the 64 beams instead, as a second opponent for the GRU. **Proposal:** compare it after M1.4, with the same data, loss, and five seeds |
 | **Signalling cost of O(1)** | The article also uses channel estimates of the last 10 intervals as input. In NR, each needs reference symbols and a report, so this study charges them |
 | **Inference time below the coherence time** | The article compares 0.050 ms with a coherence time of 0.136 to 0.161 ms, but its beams are updated every 20 ms. That is more than 100 coherence times. Such a beam can follow the angle, but not the phase of several paths |
 | **Random split into 70%, 20%, and 10%** | The article does not say if samples of one trajectory can be in two sets. Here, sets never share a trajectory |

@@ -543,10 +543,30 @@ class SimplePredictors:
 
 
 @dataclass(frozen=True)
-class Predictor:
-    """Forecast method, its input and output, and the size of the GRU."""
+class Attention:
+    """Size of the network with convolution, attention, and LSTM."""
 
-    method: Literal["last_best", "kalman", "bayes", "gru"]
+    beam_rows: int  # the 64 beams as a picture of rows x columns
+    channels: int  # of the convolution
+    heads: int
+    width: int  # of one step in the attention layer
+    forward_units: int
+    lstm_units: int
+
+    def __post_init__(self):
+        _positive(self, *(f.name for f in fields(self)))
+        _require(64 % self.beam_rows == 0 and self.beam_rows % 2 == 0
+                 and 64 // self.beam_rows % 2 == 0,
+                 "beam_rows must divide 64 beams into an even number of rows and columns")
+        _require(self.width % self.heads == 0 and self.width % 2 == 0,
+                 "width must be even, and a multiple of heads")
+
+
+@dataclass(frozen=True)
+class Predictor:
+    """Forecast method, its input and output, and the size of the networks."""
+
+    method: Literal["last_best", "kalman", "bayes", "gru", "attention"]
     history_ms: int
     next_ms: int  # from the decision to the middle of the next interval
     reserve_ms: int  # to the middle of the interval after it
@@ -560,6 +580,7 @@ class Predictor:
     dense_units: int
     ranking_weight: float  # weight of the second part of the loss
     training: Training
+    attention: Attention
     simple: SimplePredictors
 
     def __post_init__(self):

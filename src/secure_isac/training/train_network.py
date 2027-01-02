@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # Author: Rajib Dash
-"""Training of the GRU (docs/specs/predictor.md, Training).
+"""Training of a network (docs/specs/predictor.md, Training).
 
 Each run writes its model, settings, and Git commit to a new folder, and one row to the run
 log, also if it fails or is stopped (AGENTS.md, Run log).
@@ -18,8 +18,8 @@ import yaml
 
 from .. import config, seeds
 from ..evaluation import quality
-from ..predictors.gru import save_weights
 from ..predictors.network import Adam, Network
+from ..predictors.trained import NETWORKS, save_weights
 from ..records import checksum, save_run
 from ..studies.forecast_study import check_no_test_data
 from .trajectory_set import TrajectorySet
@@ -84,7 +84,7 @@ def load_checkpoint(path, network: Network, adam: Adam, rng, result: Result):
         state = json.loads(str(data["state"]))
     for kind, own in (("now", network.parameters), ("first", adam.first),
                       ("second", adam.second)):
-        Network(network.settings, groups[kind])  # refuses a wrong shape or value
+        type(network)(network.settings, groups[kind])  # refuses a wrong shape or value
         for name, value in groups[kind].items():
             own[name][...] = value
     adam.step, result.best_epoch = state["step"], state["best_epoch"]
@@ -102,7 +102,7 @@ def train(training: TrajectorySet, validation: TrajectorySet, settings: config.P
     then the same as without the interruption.
     """
     t = settings.training
-    network = Network.create(settings, seeds.generator(seed, "training/start"))
+    network = NETWORKS[settings.method].create(settings, seeds.generator(seed, "training/start"))
     result = result or Result(network)
     adam = Adam(network.parameters, t.learning_rate)
     rng = seeds.generator(seed, "training/samples")
@@ -138,7 +138,7 @@ def train(training: TrajectorySet, validation: TrajectorySet, settings: config.P
             raise FloatingPointError("the validation loss is not a number")
         if checkpoint:
             save_checkpoint(checkpoint, network, adam, best, rng, result)
-    result.network = Network(settings, best)
+    result.network = type(network)(settings, best)
     result.error_std = result.scale = calibrate(result.network, check_batches(), statistics)
     return result
 
@@ -151,10 +151,15 @@ class Run:
     settings: config.Predictor
     data: dict  # SHA-256 of each data file
 
+    @property
+    def weights_file(self):
+        """Name of the file of weights. A finished run has one."""
+        return f"{self.settings.method}.npz"
+
 
 def check_same_run(folder: Path, run: Run, commit: str):
     """Refuse to continue a finished run, or one with other code, settings, or data."""
-    if (folder / "gru.npz").exists():
+    if (folder / run.weights_file).exists():
         raise FileExistsError(f"{folder} is finished")
     old = yaml.safe_load((folder / "run.yaml").read_text("utf-8"))
     new = json.loads(json.dumps(asdict(run)))  # lists in place of tuples
@@ -162,9 +167,9 @@ def check_same_run(folder: Path, run: Run, commit: str):
         raise ValueError(f"{folder} was started with other code, settings, or data")
 
 
-def save_result(folder: Path, result: Result):
+def save_result(folder: Path, weights: Path, result: Result):
     """Losses of all epochs, and the checksum that links them to the weights."""
-    data = {"weights_sha256": checksum(folder / "gru.npz"), "best_epoch": result.best_epoch,
+    data = {"weights_sha256": checksum(weights), "best_epoch": result.best_epoch,
             "calibration": float(result.scale),
             "error_std_before_calibration": float(result.error_std),
             "training_loss": [float(a) for a, _ in result.losses],
@@ -189,9 +194,10 @@ def log_row(path, run, commit, reason, change, seed, result, outcome):
 
 
 def main(arguments=None):
-    """Train one seed: python -m secure_isac.training.train_gru RUN --seed 0 --reason "..." """
+    """Train one seed: python -m secure_isac.training.train_network RUN --seed 0 --reason "..." """
     parser = argparse.ArgumentParser(description=main.__doc__)
     parser.add_argument("run", help="name of the new folder in the results")
+    parser.add_argument("--method", choices=NETWORKS, default="gru")
     parser.add_argument("--seed", type=int, required=True)
     parser.add_argument("--reason", required=True, help="what is expected, in one sentence")
     parser.add_argument("--change", default="None", help="setting that differs from the last run")
@@ -200,7 +206,7 @@ def main(arguments=None):
     parser.add_argument("--data", type=Path, default=Path("data/generated"))
     parser.add_argument("--results", type=Path, default=Path("results"))
     options = parser.parse_args(arguments)
-    settings = config.load_predictor(options.configs / "predictor" / "gru.yaml")
+    settings = config.load_predictor(options.configs / "predictor" / f"{options.method}.yaml")
     experiment = config.load_experiment(options.configs / "experiment" / "h1_prediction.yaml")
     sets = config.load_datasets(options.configs / "dataset" / "road.yaml")
     if options.seed not in settings.training.seeds:
@@ -225,8 +231,9 @@ def main(arguments=None):
         train(training, validation, settings, experiment.statistics, options.seed,
               lambda text: print(text, flush=True), result, folder / "checkpoint.npz")
         assert result.network is not None  # set by train
-        save_weights(folder / "gru.npz", result.network, result.scale, options.seed)
-        save_result(folder, result)
+        weights = folder / run.weights_file
+        save_weights(weights, result.network, result.scale, options.seed)
+        save_result(folder, weights, result)
         outcome = "finished"
     except KeyboardInterrupt:
         outcome = "stopped"

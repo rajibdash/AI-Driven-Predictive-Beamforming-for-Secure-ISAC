@@ -12,7 +12,7 @@ import numpy as np
 
 from .. import config
 from ..policies.probability import Calibration
-from ..predictors.network import BEAMS, INPUTS, Network
+from ..predictors.network import BEAMS, INPUTS, GruNetwork
 from ..records.types import POLICIES
 from ..timing.slots import SLOT_KINDS
 from . import library
@@ -111,7 +111,7 @@ class BeamCore:
         """Check of the forecast errors of one model."""
         return CoreModelCheck(self._library, limits)
 
-    def gru(self, network: Network, calibration: float):
+    def gru(self, network: GruNetwork, calibration: float):
         """Forward pass with the weights of a trained network."""
         return Gru(self._library, network, calibration)
 
@@ -204,7 +204,9 @@ class SlotTimer:
 class Gru:
     """Forecast of one sample. An object must not be used by two threads at once."""
 
-    def __init__(self, library, network: Network, calibration: float):
+    def __init__(self, library, network: GruNetwork, calibration: float):
+        if not isinstance(network, GruNetwork):
+            raise BeamCoreError("only the GRU exists in C++")
         s = network.settings
         self._library = library
         # These copies must live as long as the structure that points to them

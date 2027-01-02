@@ -8,8 +8,8 @@ import numpy as np
 import pytest
 
 from secure_isac.config import load_datasets, load_predictor
-from secure_isac.predictors.gru import save_weights
-from secure_isac.predictors.network import Network
+from secure_isac.predictors.network import GruNetwork
+from secure_isac.predictors.trained import save_weights
 from secure_isac.simulation.closed_loop import random_start, run_policy, with_period
 from secure_isac.studies import forecast_study
 from secure_isac.studies.forecast_study import (
@@ -183,7 +183,7 @@ def test_command_with_several_networks(data, tmp_path, configs, capsys):
     files = []
     for seed in (0, 1):
         files.append(str(tmp_path / f"{seed}.npz"))
-        save_weights(files[-1], Network.create(settings, np.random.default_rng(seed)), 1.0, seed)
+        save_weights(files[-1], GruNetwork.create(settings, np.random.default_rng(seed)), 1.0, seed)
     forecast_study.main(["small", "--configs", str(configs), "--data", str(tmp_path), "--workers",
                          "1", "--periods", "160", "--methods", "last_best", "--every", "25",
                          "--weights", *files])

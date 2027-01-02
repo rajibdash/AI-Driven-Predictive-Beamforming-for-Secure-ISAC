@@ -1,6 +1,6 @@
 # Predictors
 
-**Status:** the [model input](features.py) (M1.2) and three predictors without machine learning (M1.3) are built. The GRU and its training are built (M1.4), and the full training is running.
+**Status:** the [model input](features.py) (M1.2) and three predictors without machine learning (M1.3) are built. The GRU and its training are built (M1.4), and the full training is running. A second network is built (M1.13), and is trained after it.
 
 Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output, so that they can be exchanged.
 
@@ -9,7 +9,7 @@ Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output
 | **Input** | `Observation` and target time |
 | **Output** | Two `BeamForecast`: for the next interval, and for the one after it as a reserve |
 | **Specification** | [predictor.md](../../../docs/specs/predictor.md) |
-| **Work items** | M1.3, M1.4, M3.3; M2.1 and M2.2 in v1.1 |
+| **Work items** | M1.3, M1.4, M1.13, M3.3; M2.1 and M2.2 in v1.1 |
 | **Done when** | Training repeats from a fixed seed, calibration is reported, and P2 equals P1 without sensing |
 
 ## Methods
@@ -19,8 +19,10 @@ Forecasts the RSRP of 64 beam IDs. All predictors have the same input and output
 | **Last-best beam** | [last_best.py](last_best.py) | Each beam keeps its last reported RSRP. A beam that is missing in the newest report is at most one step (2 dB) below the weakest beam in it |
 | **Kalman filter** | [kalman.py](kalman.py) | State: $`u_h`$ and its rate. Each report gives one measured angle, the power-weighted mean over the reported beams in row 1 |
 | **Bayesian tracker** | [bayes.py](bayes.py) | Compares 17,622 pairs of an angle and a speed with all reports of the last 1.28 s. |
+| **GRU** | [network.py](network.py) | Network of 132,608 parameters, trained by [train_network.py](../training/train_network.py). Forward pass, gradients through time, and the Adam optimizer are written in NumPy |
+| **Attention network** | [attention.py](attention.py) | Network of 87,500 parameters: convolution, attention, and LSTM. [Second opponent](../../../docs/papers/README.md#the-network-as-a-second-opponent) for the GRU, outside of baseline B1, and not trained yet |
 
-| **GRU** | [gru.py](gru.py), [network.py](network.py) | Network of 132,608 parameters, trained by [training.py](../training/train_gru.py). Forward pass, gradients through time, and the Adam optimizer are written in NumPy |
+[trained.py](trained.py) loads the weights of both networks and recognizes the type from the file. The C++ library has the GRU only.
 
 Both trackers share [angle.py](angle.py), which converts an uncertain angle to the mean and deviation of 64 beams.
 
@@ -34,14 +36,14 @@ p(u, \dot{s} \mid r_1 \dots r_N) \propto \prod_{n=1}^{N} \left[(1-\epsilon)\,p(r
 
 Here $`r_n`$ is a report, $`a_n`$ its age, $`u_n`$ the angle of the hypothesis at that time, $`\epsilon`$ = 0.05 the share of reports that fit to no angle, $`M`$ the number of possible reports, and $`\tau`$ = 0.25 s the memory. On a straight road at constant speed, $`s`$ changes evenly with time, and $`u`$ does not.
 
-## Training of the GRU
+## Training of the networks
 
 ```bash
-python -m secure_isac.training.train_gru gru-seed-0 --seed 0 --reason "First full run"
+python -m secure_isac.training.train_network gru-seed-0 --seed 0 --reason "First full run"
 python -m secure_isac.studies.forecast_study validation_primary --every 11 --weights results/gru-seed-*/gru.npz
 ```
 
-With several networks, the table also has the mean of all seeds. Each row is compared with the best simple method of the same period, as ML11 requires. `--reference last_best` chooses another reference.
+`--method attention` trains the second network. With several networks, the table also has the mean of all seeds. Each row is compared with the best simple method of the same period, as ML11 requires. `--reference last_best` chooses another reference.
 
 Each run gets its own folder in `results/` and one row in `results/training_log.md`, also if it fails or is stopped. The same seed gives the same model on the same computer and version of NumPy.
 

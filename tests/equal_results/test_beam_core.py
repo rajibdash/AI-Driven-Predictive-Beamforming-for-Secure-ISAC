@@ -17,7 +17,7 @@ from secure_isac.native.beam_core import BeamCore, BeamCoreError
 from secure_isac.policies import Calibration, Logistic
 from secure_isac.policies.probability import shares
 from secure_isac.predictors import history_features
-from secure_isac.predictors.network import Network
+from secure_isac.predictors.network import GruNetwork
 from secure_isac.timing import slots
 from tests.equal_results.conftest import built
 
@@ -170,7 +170,7 @@ def test_gru_forecast(core, configs):
     rng = np.random.default_rng(3)
     largest = np.zeros(2)
     for steps in (8, 16, 32, 64):
-        network = Network.create(settings, rng)
+        network = GruNetwork.create(settings, rng)
         for name in ("input", "state", "out"):   # larger, as after a training
             network.parameters[name] *= 2
         cpp, number = core.gru(network, 1.13), INPUTS // 4
@@ -227,7 +227,7 @@ def test_errors_reach_python(core, radio, configs, tmp_path):
         core.timing(radio).ack_slot(4)
     with pytest.raises(BeamCoreError, match="policy"):
         core.timing(radio).apply_slot(0, "P9", True)
-    network = Network.create(load_predictor(configs / "predictor" / "gru.yaml"),
+    network = GruNetwork.create(load_predictor(configs / "predictor" / "gru.yaml"),
                              np.random.default_rng(0))
     with pytest.raises(BeamCoreError, match="range"):
         core.gru(network, 0.0)

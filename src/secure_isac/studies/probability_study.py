@@ -24,7 +24,7 @@ from .. import config, seeds
 from ..evaluation import quality
 from ..policies.conventional import SHORTLIST
 from ..policies.probability import Calibration, Logistic, log_odds
-from ..predictors import METHODS
+from ..predictors import METHODS, NETWORKS
 from ..records import checksum, new_file
 from ..simulation.closed_loop import with_period
 from ..training.trajectory_set import TrajectorySet
@@ -190,12 +190,12 @@ def _forecasts(job):
 def main(arguments=None):
     """Calibrate one model: python -m secure_isac.studies.probability_study bayes"""
     parser = argparse.ArgumentParser(description=main.__doc__)
-    parser.add_argument("method", choices=[*METHODS, "gru"])
+    parser.add_argument("method", choices=[*METHODS, *NETWORKS])
     parser.add_argument("--configs", type=Path, default=Path("configs"))
     parser.add_argument("--data", type=Path, default=Path("data/generated"))
     parser.add_argument("--set", default="validation", help="data set for the calibration")
     parser.add_argument("--every", type=int, default=23, help="use every n-th decision")
-    parser.add_argument("--weights", type=Path, help="trained GRU")
+    parser.add_argument("--weights", type=Path, help="trained network")
     parser.add_argument("--output", type=Path, help="new file for the factors")
     parser.add_argument("--workers", type=int, default=3)
     options = parser.parse_args(arguments)

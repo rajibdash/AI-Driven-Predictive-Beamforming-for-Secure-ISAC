@@ -19,6 +19,13 @@ training:
   patience: 5
   decisions_per_trajectory: 100
   seeds: [0, 1, 2, 3, 4]
+attention: # used by the method "attention" only (src/secure_isac/predictors/README.md)
+  beam_rows: 4 # of the 16 x 4 array
+  channels: 4
+  heads: 4
+  width: 64
+  forward_units: 64
+  lstm_units: 64
 simple: # used by last_best, kalman, and bayes only. Fitted on training data (M1.3)
   value_std_db: 3.5
   value_drift_db: 20

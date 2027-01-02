@@ -34,8 +34,9 @@ The first release is a **thin but complete version** of the whole idea: from mea
 | **Network** | One base station, one user | Several users and cells | v2.0 |
 | **Radio** | 28 GHz, 120 kHz, DDDSU, 16 × 4 array, 64 beam IDs | Other numerologies and bands | Not planned |
 | **Hardware** | Analog beamforming, one beam at a time. Separate 16-channel receiver for echoes, modelled by its errors | 32 baseband ports | v2.0 |
-| **Prediction** | Last-best beam, Kalman filter, GRU | Granite TTM, Chronos-2 | v1.1 |
+| **Prediction** | Last-best beam, Kalman filter, Bayesian tracker, GRU, and a second network for comparison | Granite TTM, Chronos-2 | v1.1 |
 | **Sensing** | Angle and range of the user and of one blocker, with controlled error, age, and loss | Ray-traced echoes, SRS sensing, measured data | v2.0 |
+| **Users** | Vehicles on a road | Drones (UC9) | v2.0 |
 | **Security** | One passive eavesdropper, secrecy limit, PDCP fallback | Spoofing, jamming, sensing privacy, joint and null weights | v2.0 |
 | **Timing** | Modelled slot timing and deadlines | Measured latency and energy on hardware | v3.0 |
 | **Deliverable** | Code, tests, configurations, graphs, and report | Live radio, product code, or new 3GPP messages | Not planned |
@@ -52,15 +53,15 @@ The first release is a **thin but complete version** of the whole idea: from mea
 
 ## Milestones and objectives
 
-![Release plan on a cumulative story point axis: first release 170 points, later releases 131 points](images/release-roadmap.svg)
+![Release plan on a cumulative story point axis: first release 178 points, later releases 152 points](images/release-roadmap.svg)
 
 | Milestone | Objective | What is delivered | Complete when | Decision that follows |
 | --- | --- | --- | --- | --- |
 | **v0.1 Trusted evaluation** (M0) | Calculate the true best beam at `t + Δ` and score any policy | Codebook, channel, slot timing, metrics, tests | Budget functions match the [system budgets](system-budgets.md#system-budgets) within 0.1 dB, the simulated channel matches them within 0.5 dB, the [P0 reference values](specs/measurement.md#reference-values-for-p0) are reproduced within 0.5 points, and CC14 passes | Is the simulator correct enough to compare policies? |
-| **v0.2 Prediction from history** (M1) | Find out how much RSRP history alone improves the beam choice | P0, P1, baselines, GRU, selection logic, and the [messages of all layers](../src/secure_isac/signalling/README.md) | H1 is tested with five seeds and 95% intervals on unseen trajectories | Which predictor and measurement period go into v1.0? |
+| **v0.2 Prediction from history** (M1) | Find out how much RSRP history alone improves the beam choice | P0, P1, baselines, GRU, a second network, selection logic, and the [messages of all layers](../src/secure_isac/signalling/README.md) | H1 is tested with five seeds and 95% intervals on unseen trajectories | Which predictor and measurement period go into v1.0? |
 | **v1.0 Secure sensing-aided beam** (M3 and M4, first part) | Show the gain from sensing and the cost of secrecy in one scenario | P2, P3, trust gate, eavesdropper model, report | P0 to P3 are compared on UC1 to UC4, and all v1.0 corner cases pass | At which angle error and sensing period does sensing stop helping? |
 | **v1.1 Open models** (M2) | Find out whether pretraining beats the GRU | Granite TTM and Chronos-2 adapters | H2 is tested at equal latency | Keep the GRU or change the model? |
-| **v2.0 Full sensing and security** (M3 and M4, second part) | Replace the sensing model with echoes and add active attacks | Modes A and D, joint beams, UC5 to UC8 | H3 and H4 are tested over all planned conditions | Which sites justify sensing? |
+| **v2.0 Full sensing and security** (M3 and M4, second part) | Replace the sensing model with echoes and add active attacks | Modes A and D, joint beams, UC5 to UC9 | H3 and H4 are tested over all planned conditions | Which sites justify sensing? |
 | **v3.0 Edge feasibility** (M5) | Show whether decisions arrive in time | Exported model, latency and energy report | H5 is tested at the 99th percentile and under load | Is a field trial justified? |
 
 v1.0 gives first results for H3 and H4 with modelled sensing. Final conclusions on both wait for v2.0.
@@ -101,6 +102,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M1.10** | Messages inside the base station: slot commands, beam ID and weights to the radio, echo data, and sensing results | 8 | v0.2 | M1.8 | Each message has a format, and formats of this study are marked | In review |
 | **M1.11** | Messages between network units: context and QoS, ciphering state, limits, model version, neighbour beams, and counters | 8 | v0.2 | M1.9 | I1, I2, I15, and I16 pass as messages, and a missing ciphering state counts as off | In review |
 | **M1.12** | Closed loop through messages | 8 | v0.2 | M1.5, M1.9, M1.10 | Results are equal with and without messages, and lost or damaged messages are handled | In review |
+| **M1.13** | Second network for the forecast, after the [closest article](papers/README.md#the-network-as-a-second-opponent): convolution, attention, and LSTM | 8 | v0.2 | M1.4 | Five seeds are compared with the GRU on validation data, with the same input, loss, and training | In progress |
 | **M3.1** | Sensed position of user and blocker, with error, age, and loss | 5 | v1.0 | M0.5 | Error statistics match the configuration | Planned |
 | **M3.2** | Target matching and trust gate | 5 | v1.0 | M3.1 | CC3, CC4, and CC5 pass | Planned |
 | **M3.3** | P2 and the geometric baseline | 5 | v1.0 | M1.5, M3.2 | P2 without sensing equals P1 | Planned |
@@ -121,6 +123,9 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M3.6** | Mode D sensing with SRS | 8 | v2.0 | R1.3 | Angle error and uplink cost are reported next to mode A | Planned |
 | **M3.7** | Check against measured data | 8 | v2.0 | M3.5 | Results on measured data are reported with the differences to the simulation | Planned |
 | **M3.8** | H3 over speed, horizon, and angle error | 5 | v2.0 | M3.5, M3.6 | H3 result for all planned conditions, and CC8 passes | Planned |
+| **M3.9** | [Drone scenario](use-cases.md#uc9-drone) (UC9): movement in three dimensions, and an air-to-ground channel | 8 | v2.0 | R1.3 | Path loss follows the chosen 3GPP model, and the road results do not change | Planned |
+| **M3.10** | Sensing of elevation, and a tracker in three dimensions | 8 | v2.0 | M3.5, M3.9 | The tracker is compared with its [error bound](../src/secure_isac/radio/README.md#error-bound-of-a-target), extended by the height | Planned |
+| **M3.11** | UC9 experiment, with networks trained on drone flights | 5 | v2.0 | M3.10 | P0 to P2 are compared by height and speed, also with the networks trained on roads only | Planned |
 | **M4.5** | Joint and secure-null weights | 8 | v2.0 | R1.3 | Rate and secrecy are compared with codebook beams | Planned |
 | **M4.6** | Separate target and beam pair (UC5) | 8 | v2.0 | M3.5, M4.5 | Question of UC5 is answered | Planned |
 | **M4.7** | Spoofing, jamming, and false SRS (CC6) | 8 | v2.0 | M3.5, M3.6 | CC6 passes, and the detection rate is reported | Planned |
@@ -133,7 +138,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 | **M5.3** | Scheduler timing and load test with many users | 8 | v3.0 | M4.8, M5.2 | T2 misses are reported against the number of users | Planned |
 | **M5.4** | H5 result and field-trial recommendation | 3 | v3.0 | M5.3 | H5 result | Planned |
 
-**Totals:** v0.1 has 37 SP, v0.2 has 81, and v1.0 has 52, or 170 SP for the first release. v1.1 has 21, v2.0 has 89, and v3.0 has 21, or 131 SP for later releases. Design review items have no story points. "Needs" and "Done when" of the later releases are proposals.
+**Totals:** v0.1 has 37 SP, v0.2 has 89, and v1.0 has 52, or 178 SP for the first release. v1.1 has 21, v2.0 has 110, and v3.0 has 21, or 152 SP for later releases. Design review items have no story points. "Needs" and "Done when" of the later releases are proposals.
 
 ### How the status is kept
 
@@ -159,7 +164,7 @@ Story points (SP) express relative effort on the scale 1, 2, 3, 5, 8, 13. An ite
 
 The status changes in the same pull request as the work, so the Git history of this table shows the progress. Dates and percentages are not added by hand.
 
-**Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 9 sprints for v1.0 and 16 for the full plan. The real rate is measured during v0.1.
+**Planning rule:** the number of sprints is the remaining story points divided by the points completed per sprint. For example, a team that completes 20 SP per sprint needs 9 sprints for v1.0 and 17 for the full plan. The real rate is measured during v0.1.
 
 **Critical path to v1.0:** M0.1 → M0.3 → M0.5 → M1.2 → M1.4 → M1.5 → M3.3 → M4.3 → M4.4 → R1.2 → R1.3. M3.1, M3.2, M4.1, and M4.2 can run in parallel with it.
 

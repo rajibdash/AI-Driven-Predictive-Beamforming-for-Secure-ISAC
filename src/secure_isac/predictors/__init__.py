@@ -4,19 +4,19 @@
 from .. import config
 from .bayes import BayesTracker
 from .features import history_features, observation_features
-from .gru import GruPredictor
 from .kalman import KalmanFilter
 from .last_best import LastBest
+from .trained import NETWORKS, TrainedPredictor
 
 METHODS = {"last_best": LastBest, "kalman": KalmanFilter, "bayes": BayesTracker}
 
-__all__ = ["METHODS", "create", "history_features", "observation_features"]
+__all__ = ["METHODS", "NETWORKS", "create", "history_features", "observation_features"]
 
 
 def create(settings: config.Predictor, radio: config.Radio, weights=None):
-    """The predictor that is named in the settings. Only the GRU needs a file of weights."""
-    if settings.method == "gru":
+    """The predictor that is named in the settings. Only networks need a file of weights."""
+    if settings.method in NETWORKS:
         if weights is None:
-            raise ValueError("the predictor gru needs trained weights")
-        return GruPredictor(settings, radio, weights)
+            raise ValueError(f"the predictor {settings.method} needs trained weights")
+        return TrainedPredictor(settings, radio, weights)
     return METHODS[settings.method](settings, radio)

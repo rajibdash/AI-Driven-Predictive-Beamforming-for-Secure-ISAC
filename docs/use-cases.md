@@ -25,6 +25,22 @@ The figure shows one decision from measurement to transmission. It uses the valu
 | **UC6** | Many users in one cell | Do deadlines and fairness hold? | P0 to P3 | T2 misses, 5th percentile rate | v2.0, v3.0 |
 | **UC7** | Beam collision with a neighbouring cell | Does predicted interference change the beam ID? | P1, P3 | SINR | v2.0 |
 | **UC8** | Sensing privacy | What can an outsider learn about the target? | P2, P3 | Adversary's position error | v2.0 |
+| **UC9** | Drone as the user, and as the target. Not in the figure | Do beam prediction and sensing also work in three dimensions? | P0, P1, P2 | Regret and position error, by height | v2.0 |
+
+### UC9: drone
+
+The study is built for vehicles on a road. This table shows what a drone needs in addition. Nothing of it is built:
+
+| Part | State today | Needed for UC9 | Work item |
+| --- | --- | --- | --- |
+| **Beams** | The 16 × 4 array has one row of beams centred 29° above the horizon. For heights up to 120 m at 50 to 200 m ground distance, the calculated gain is 3.9 to 7.5 dB below the peak, straight ahead and between two columns. On the road it is 3.9 to 4.2 dB. A constant element gain is assumed | Element pattern at high angles, and a check of the array tilt | M3.9 |
+| **Movement** | Straight lane at a height of 1.5 m | Flights with climbs, turns, hovering, and wind | M3.9 |
+| **Channel** | Street path loss with walls and scatterers near the road | Air-to-ground model. Candidates to check: TR 36.777, and the sensing channel of TR 38.901 in Release 19 | M3.9 |
+| **Sensing** | Azimuth, range, and radial speed, [but not elevation](specs/sensing.md#receiver). A small drone reflects 30 dB less than a car | Receive channels in both directions, or a beam sweep in elevation | M3.10 |
+| **Tracking** | Position and speed along and across the road | Height and vertical speed | M3.10 |
+| **Forecast** | Networks trained on roads | New training data. The result of the road networks is reported next to it | M3.11 |
+
+**Two cases are kept apart.** A drone that is a user reports its RSRP. A drone that is only a target does not, so it can be found by echoes only.
 
 ## Corner cases
 

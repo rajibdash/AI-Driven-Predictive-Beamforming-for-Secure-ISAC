@@ -27,6 +27,7 @@ This page collects what the first release (v1.0) cannot show. Values and reasons
 | **L1** | The strongest NLOS path comes from the user's direction | **Favours** the Kalman filter, P1, and P2 over P0 | [Channel](specs/scenario.md#channel) | M3.5 |
 | **L2** | One cell and one user | No result on fairness, cell capacity, or beam collisions. A collision can cost 13 to 17 dB | [SINR](system-budgets.md) | M4.8, M4.9 |
 | **L3** | Straight road, one truck, and no turns or stops | **Favours** predictors, as the motion is regular | [Movement](specs/scenario.md#road-and-movement) | M3.7 |
+| **L27** | Users are on a road at a height of 1.5 m. Drones are not covered by movement, channel, sensing, or training data | No claim for drones, neither as users nor as targets | [UC9](use-cases.md#uc9-drone) | M3.9 to M3.11 |
 | **L4** | One carrier, TDD pattern, and array | Results do not transfer to other bands or arrays without a new calculation | [Constants](specs/README.md#common-constants) | M4.11 in part |
 | **L5** | The device uses one fixed wide beam | Loss by rotation or a hand is missing for all policies | [CC16](use-cases.md#corner-cases) | M4.9 |
 | **L6** | Blockage and foliage losses are assumed | Size of the blockage loss is uncertain, and with it the possible gain of P2 | [Blockage](specs/scenario.md#blockage) | M3.7 |

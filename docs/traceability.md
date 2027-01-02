@@ -81,6 +81,7 @@ R1.2 and R1.3 use all of them. Work items of v1.1 and later have no specificatio
 | **UC6** Many users | H5 | CC9 | v2.0, v3.0 |
 | **UC7** Neighbouring cell | None | CC16 | v2.0 |
 | **UC8** Sensing privacy | H4 | CC6 | v2.0 |
+| **UC9** Drone | H1, H3 | None | v2.0 |
 
 CC9, CC10, CC12, CC14, and CC17 to CC19 apply to every use case. CC13 belongs to H2.
 
